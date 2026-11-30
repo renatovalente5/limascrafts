@@ -9,7 +9,7 @@ total, os portes e a forma de pagamento.
   com o seu logótipo, cabeçalho, rodapé, início, loja e ficha (o conteúdo, o pedido e os textos legais são os mesmos):
   - A «Azulejo» na raiz — branco de barro e azul-cobalto, o peixe-esqueleto da travessa dela; Aleo + Nunito Sans;
   - B «Assinatura» em `/propostas/b/` — o nome manuscrito com um coração, verde-oliva e terracota; Epilogue;
-  - C «Marafada» em `/propostas/c/` — a cara das «meninas sonhadoras», turquesa e coral; Shantell Sans + Inclusive Sans.
+  - C «Marafada» em `/propostas/c/` — a cara das «meninas sonhadoras», turquesa e coral; Shantell Sans + Signika.
 - Conteúdo: `content/marca.json` e `content/pecas.json` (41 peças em 5 categorias, com as publicações de origem). O que
   a Clarisa ainda não disse aparece «[por confirmar: …]» e o `testar.mjs --final` não deixa ir para o ar assim.
 - Imagens: `media/fotos/` (recortes 4:5 das fotografias dela, sem os preços escritos por cima) → `scripts/imagens.py` →

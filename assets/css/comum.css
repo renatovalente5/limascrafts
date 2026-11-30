@@ -51,3 +51,5 @@ h1, h2, h3, p, ul, ol, figure, blockquote { margin: 0; }
 /* o aviso do preço em falta pode partir (nas grelhas estreitas do telemóvel) */
 .preco--falta { white-space: normal; }
 .por-confirmar { max-width: 100%; overflow-wrap: anywhere; }
+/* com a barrinha das propostas à vista, o aviso sobe para não ficar por cima dela */
+body:has(.propostas) .aviso { bottom: 76px; }

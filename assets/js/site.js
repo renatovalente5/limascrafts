@@ -95,7 +95,7 @@
       var j = l.find(function (i) { return i.id === item.id && i.opcao === item.opcao; });
       if (j && unica) { avisar('Esta peça é única e já está no pedido.'); }
       else if (j) { j.qtd = Math.min(20, j.qtd + item.qtd); gravar(l); avisar('Juntei mais ' + item.qtd + ' ao pedido.'); }
-      else { l.push(item); gravar(l); avisar('«' + f.dataset.nome + '» está no pedido.'); }
+      else { l.push(item); gravar(l); avisar((/«/.test(f.dataset.nome) ? f.dataset.nome : '«' + f.dataset.nome + '»') + ' está no pedido.'); }
       var ok = $('[data-juntado]', f);
       if (ok) ok.hidden = false;
     });
@@ -202,6 +202,7 @@
       $$('[data-separadores] a').forEach(function (a) {
         if (a.getAttribute('href') === href) a.setAttribute('aria-current', 'page'); else a.removeAttribute('aria-current');
       });
+      mostrarSeparador();
       if (empurrar) history.pushState({ loja: href }, '', href);
     }).catch(function () { location.href = href; });
   }
@@ -212,9 +213,19 @@
       trocar(a.getAttribute('href'), true);
     });
   });
+  /** O separador atual à vista na fila (no telemóvel a fila desliza; só mexe na fila, nunca na página). */
+  function mostrarSeparador() {
+    $$('[data-separadores-fila]').forEach(function (fila) {
+      var a = $('a[aria-current]', fila);
+      if (!a || fila.scrollWidth <= fila.clientWidth) return;
+      var r = a.getBoundingClientRect(), rf = fila.getBoundingClientRect();
+      if (r.left < rf.left || r.right > rf.right) fila.scrollLeft += r.left - rf.left - (rf.width - r.width) / 2;
+    });
+  }
   if ($('[data-separadores]')) {
     history.replaceState({ loja: location.pathname }, '', location.href);
     window.addEventListener('popstate', function (e) { if (e.state && e.state.loja) trocar(e.state.loja, false); });
+    mostrarSeparador();
   }
 
   // ——— vídeos: só a tocar quando estão à vista; parados para quem pediu menos movimento ———
@@ -235,14 +246,14 @@
     if (document.readyState === 'complete') io.observe(v); else window.addEventListener('load', function () { io.observe(v); });
   });
 
-  // ——— filas que deslizam (setas) ———
-  $$('[data-fila]').forEach(function (fila) {
-    var faixa = $('[data-fila-faixa]', fila);
-    $$('[data-fila-seta]', fila).forEach(function (b) {
-      b.addEventListener('click', function () {
-        faixa.scrollBy({ left: (b.dataset.filaSeta === 'esq' ? -1 : 1) * faixa.clientWidth * 0.8, behavior: menos ? 'auto' : 'smooth' });
-      });
-    });
+  // ——— filas que deslizam (setas): um só ouvinte, para continuarem a funcionar depois de o painel da loja mudar ———
+  document.addEventListener('click', function (e) {
+    var b = e.target.closest && e.target.closest('[data-fila-seta]');
+    if (!b) return;
+    var fila = b.closest('[data-fila]');
+    var faixa = fila && $('[data-fila-faixa]', fila);
+    if (!faixa) return;
+    faixa.scrollBy({ left: (b.dataset.filaSeta === 'esq' ? -1 : 1) * faixa.clientWidth * 0.8, behavior: menos ? 'auto' : 'smooth' });
   });
 
   // ——— a barrinha das propostas sai de cena quando a última linha do rodapé lhe chega ———
