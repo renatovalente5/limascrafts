@@ -1,0 +1,59 @@
+# A PRÉ-VISUALIZAÇÃO do site da Limas'Crafts no GitHub Pages: https://renatovalente5.github.io/limascrafts/
+#
+# Cada envio para a main constrói as três propostas de desenho (A «Azulejo» na raiz, B «Assinatura» e C «Marafada»
+# em /propostas/b/ e /propostas/c/), sempre com noindex; o que a Clarisa ainda não disse aparece «[por confirmar: …]».
+# As imagens e os logótipos já vão feitos no repositório (scripts/imagens.py e _cliente/ferramentas/ correm-se à mão).
+name: Pré-visualização
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions: {}
+
+concurrency:
+  group: pre-visualizacao
+  cancel-in-progress: true
+
+jobs:
+  construir:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with:
+          node-version: 22
+      - name: Construir as três propostas
+        run: sh scripts/construir.sh /limascrafts https://renatovalente5.github.io
+      - name: Testar
+        run: node scripts/testar.mjs _site /limascrafts
+      - name: Conferir o que sai
+        run: |
+          set -euo pipefail
+          for f in _site/index.html _site/404.html _site/pecas.json; do
+            test -f "$f" || { echo "FALTA $f"; exit 1; }
+          done
+          grep -q 'name="robots" content="noindex' _site/index.html || { echo "a pré-visualização tem de ser noindex"; exit 1; }
+          echo "ok: $(find _site -type f | wc -l | tr -d ' ') ficheiros"
+      - uses: actions/configure-pages@983d7736d9b0ae728b81ab479565c72886d7745b # v5
+      - uses: actions/upload-pages-artifact@56afc609e74202658d3ffba0e8f6dda462b719fa # v3
+        with:
+          path: ./_site
+
+  publicar:
+    needs: construir
+    runs-on: ubuntu-latest
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.publicacao.outputs.page_url }}
+    steps:
+      - id: publicacao
+        uses: actions/deploy-pages@d6db90164ac5ed86f2b6aed7e0febac5b3c0c03e # v4

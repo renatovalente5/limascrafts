@@ -1,0 +1,8 @@
+/* As letras das três propostas (Google Fonts, licença OFL; alojadas aqui, só o latim). */
+@font-face { font-family: 'Aleo'; font-style: normal; font-weight: 300 800; font-display: swap; src: url(aleo.woff2) format('woff2'); }
+@font-face { font-family: 'Aleo'; font-style: italic; font-weight: 400 600; font-display: swap; src: url(aleo-italico.woff2) format('woff2'); }
+@font-face { font-family: 'Atkinson Hyperlegible Next'; font-style: normal; font-weight: 300 700; font-display: swap; src: url(atkinson-next.woff2) format('woff2'); }
+@font-face { font-family: 'Epilogue'; font-style: normal; font-weight: 300 800; font-display: swap; src: url(epilogue.woff2) format('woff2'); }
+@font-face { font-family: 'Epilogue'; font-style: italic; font-weight: 400; font-display: swap; src: url(epilogue-italico.woff2) format('woff2'); }
+@font-face { font-family: 'Shantell Sans'; font-style: normal; font-weight: 300 800; font-display: swap; src: url(shantell-sans.woff2) format('woff2'); }
+@font-face { font-family: 'Inclusive Sans'; font-style: normal; font-weight: 300 700; font-display: swap; src: url(inclusive-sans.woff2) format('woff2'); }

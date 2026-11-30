@@ -1,0 +1,53 @@
+/* O que as três propostas têm em comum (o aspeto de cada uma está em a.css, b.css e c.css). */
+*, *::before, *::after { box-sizing: border-box; }
+html { -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
+body { margin: 0; min-height: 100vh; min-height: 100dvh; display: flex; flex-direction: column; font-variant-numeric: lining-nums; -webkit-font-smoothing: antialiased; }
+body > main { flex: 1 0 auto; }
+img, video, svg { display: block; max-width: 100%; }
+img, video { height: auto; }
+a { color: inherit; }
+button, input, select, textarea { font: inherit; color: inherit; }
+button { cursor: pointer; }
+h1, h2, h3, p, ul, ol, figure, blockquote { margin: 0; }
+ul[class], ol[class] { list-style: none; padding: 0; }
+[hidden] { display: none !important; }
+:focus-visible { outline: 2px solid currentColor; outline-offset: 3px; }
+.icone { width: 1.25em; height: 1.25em; flex: none; }
+.saltar { position: absolute; left: 12px; top: -60px; z-index: 100; padding: 10px 14px; background: #fff; color: #111; border-radius: 8px; text-decoration: none; }
+.saltar:focus { top: 12px; }
+.por-confirmar { display: inline-block; padding: 0 .35em; border-radius: 4px; background: #fff3b0; color: #6a5200; font-size: .86em; font-weight: 600; font-style: normal; letter-spacing: 0; text-transform: none; }
+.preco { font-variant-numeric: lining-nums tabular-nums; white-space: nowrap; }
+.vh { position: absolute !important; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+
+/* o aviso curto (pedido) */
+.aviso { position: fixed; left: 50%; bottom: 24px; z-index: 60; transform: translate(-50%, 12px); max-width: min(92vw, 420px); padding: 12px 18px; border-radius: 14px; background: #1d1d1f; color: #fff; font-size: 15px; line-height: 1.35; box-shadow: 0 10px 30px rgba(0,0,0,.18); opacity: 0; transition: opacity .25s, transform .25s; }
+.aviso--visivel { opacity: 1; transform: translate(-50%, 0); }
+
+/* a barrinha das propostas (só na pré-visualização) */
+.propostas { position: fixed; z-index: 50; left: 50%; bottom: 14px; transform: translateX(-50%); display: flex; align-items: center; gap: 4px; padding: 5px; border-radius: 999px; background: rgba(29,29,31,.9); color: #fff; font: 500 13px/1 system-ui, -apple-system, sans-serif; box-shadow: 0 8px 24px rgba(0,0,0,.2); transition: opacity .2s; }
+.propostas > span { padding: 0 8px 0 10px; opacity: .7; }
+.propostas a { padding: 8px 12px; border-radius: 999px; text-decoration: none; white-space: nowrap; }
+.propostas a[aria-current] { background: #fff; color: #1d1d1f; }
+.propostas.no-fim { opacity: 0; visibility: hidden; pointer-events: none; }
+@media (max-width: 420px) { .propostas > span { display: none; } .propostas a { padding: 8px 10px; } }
+
+/* as páginas legais (o texto da legal-comum) */
+.legal-texto { max-width: 720px; }
+.legal-texto h2 { margin: 2em 0 .6em; font-size: 1.2rem; }
+.legal-texto p, .legal-texto li { line-height: 1.6; }
+.legal-texto p + p { margin-top: .8em; }
+.legal-texto ol, .legal-texto ul { padding-left: 1.2em; }
+.legal-texto li + li { margin-top: .4em; }
+.legal-texto pre { white-space: pre-wrap; padding: 16px; border-radius: 10px; background: rgba(0,0,0,.04); font: 14px/1.5 ui-monospace, SFMono-Regular, Menlo, monospace; }
+.identificacao li span { display: inline-block; min-width: 5.5em; opacity: .7; }
+
+/* o Livro de Reclamações (classe da legal-comum) */
+.lr-discreto { display: inline-flex; align-items: center; gap: .4em; text-decoration: none; }
+.lr-discreto:hover, .lr-discreto:focus-visible { text-decoration: underline; }
+.lr-discreto svg { width: 1.1em; height: 1.1em; }
+.lr-sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+
+@media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation: none !important; transition: none !important; scroll-behavior: auto !important; } }
+/* o aviso do preço em falta pode partir (nas grelhas estreitas do telemóvel) */
+.preco--falta { white-space: normal; }
+.por-confirmar { max-width: 100%; overflow-wrap: anywhere; }

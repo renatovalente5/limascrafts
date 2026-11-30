@@ -1,0 +1,7 @@
+_cliente/
+_site/
+_site-*/
+_propostas/
+node_modules/
+.DS_Store
+*.tmp
