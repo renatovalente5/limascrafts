@@ -1,5 +1,5 @@
 // Proposta A «Azulejo»: branco de barro e azul-cobalto, como os azulejos e a travessa do peixe-esqueleto que ela
-// pinta. Logótipo: o nome em Aleo com o peixe-esqueleto por baixo. Letras: Aleo (títulos) + Atkinson Hyperlegible
+// pinta. Logótipo: o nome em Aleo com o peixe-esqueleto por baixo. Letras: Aleo (títulos) + Nunito Sans (texto); antes Atkinson Hyperlegible
 // Next (texto). Capa com o vídeo das mãos dela a pintar um prato, num quadro com os cantos dos azulejos.
 import {
   MARCA, ANO, esc, url, asset, foto, preco, icone, logotipo, categorias, pecasDe, destaques, urlCategoria, urlPeca, peca,
@@ -290,7 +290,7 @@ const erro = () => `
 export const variante = {
   nome: 'Azulejo',
   tema: '#ffffff',
-  fontes: ['aleo.woff2', 'atkinson-next.woff2'],
+  fontes: ['aleo.woff2', 'nunito-sans.woff2'],
   cabecalho, rodape, inicio, loja, peca: pecaPg, pedido, porEncomenda, sobre, encomendar, contactos, legal, erro,
 };
 export { peca, urlPeca };

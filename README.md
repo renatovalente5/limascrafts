@@ -7,7 +7,7 @@ total, os portes e a forma de pagamento.
 
 - Pré-visualização: https://renatovalente5.github.io/limascrafts/ (noindex). Três sites para a marca escolher, cada um
   com o seu logótipo, cabeçalho, rodapé, início, loja e ficha (o conteúdo, o pedido e os textos legais são os mesmos):
-  - A «Azulejo» na raiz — branco de barro e azul-cobalto, o peixe-esqueleto da travessa dela; Aleo + Atkinson Hyperlegible Next;
+  - A «Azulejo» na raiz — branco de barro e azul-cobalto, o peixe-esqueleto da travessa dela; Aleo + Nunito Sans;
   - B «Assinatura» em `/propostas/b/` — o nome manuscrito com um coração, verde-oliva e terracota; Epilogue;
   - C «Marafada» em `/propostas/c/` — a cara das «meninas sonhadoras», turquesa e coral; Shantell Sans + Inclusive Sans.
 - Conteúdo: `content/marca.json` e `content/pecas.json` (41 peças em 5 categorias, com as publicações de origem). O que

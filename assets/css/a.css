@@ -1,5 +1,5 @@
 /* Proposta A «Azulejo» — branco de barro e azul-cobalto (o peixe-esqueleto da travessa), com o amarelo das paredes
-   do atelier só em pormenores. Aleo nos títulos, Atkinson Hyperlegible Next no texto. */
+   do atelier só em pormenores. Aleo nos títulos, Nunito Sans no texto. */
 :root {
   --fundo: #ffffff;
   --barro: #fbf8f1;
@@ -14,7 +14,7 @@
   --largura: 1200px;
   --margem: clamp(18px, 4vw, 40px);
   --titulo: 'Aleo', Georgia, serif;
-  --texto: 'Atkinson Hyperlegible Next', system-ui, -apple-system, sans-serif;
+  --texto: 'Nunito Sans', system-ui, -apple-system, sans-serif;
   --topo: 76px;
 }
 @media (max-width: 760px) { :root { --topo: 62px; } }
