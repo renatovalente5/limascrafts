@@ -44,10 +44,10 @@ export const LINHAS_DA_FICHA = [
 
 export const ENCOMENDAR = {
   titulo: 'Como encomendar',
-  frase: 'Escolhe as peças, junta-as ao pedido e envia-mo por email ou pelo Instagram. Respondo com o total, os portes e a forma de pagamento.',
+  frase: 'Escolha as peças, junte-as ao pedido e envie-mo por email ou pelo Instagram. Respondo com o total, os portes e a forma de pagamento.',
   passos: [
-    { t: 'Escolhe as peças', d: 'Junta ao pedido as peças que queres. As peças únicas só existem uma vez.' },
-    { t: 'Envia o pedido', d: 'Por email ou por mensagem no Instagram, já escrito pelo site.' },
+    { t: 'Escolha as peças', d: 'Junte ao pedido as peças que quer. As peças únicas só existem uma vez.' },
+    { t: 'Envie o pedido', d: 'Por email ou por mensagem no Instagram, já escrito pelo site.' },
     { t: 'Confirmo e envio', d: 'Respondo com o total e os portes; depois de pago, embalo com cuidado e envio.' },
   ],
   envios: () => [
