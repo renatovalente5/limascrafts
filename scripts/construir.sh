@@ -8,10 +8,10 @@ cd "$(dirname "$0")/.."
 B="${1:-}"
 S="${2:-http://127.0.0.1:8981}"
 V="$(date +%s | tail -c 7)"
-# a barrinha para trocar de proposta mostra as que existem
-P="{\"a\":\"$B\""
-for v in b c; do [ -f "src/$v.mjs" ] && P="$P,\"$v\":\"$B/propostas/$v\""; done
-P="$P}"
+# A barrinha para trocar de proposta mostra as que estão no P. À Clarisa só vão a B e a C (o Renato, 1 dez 2026:
+# «Manda só a B e a C»): a A continua construída na raiz, mas sem barrinha e sem ligação a partir da B e da C.
+# Para mostrar as três outra vez: P="{\"a\":\"$B\",\"b\":\"$B/propostas/b\",\"c\":\"$B/propostas/c\"}"
+P="{\"b\":\"$B/propostas/b\",\"c\":\"$B/propostas/c\"}"
 node src/build.mjs --variante=a --base="$B" --base-img="$B" --site="$S" --propostas="$P" --saida=_site --versao="$V"
 for v in b c; do
   if [ -f "src/$v.mjs" ]; then

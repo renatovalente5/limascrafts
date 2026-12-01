@@ -63,6 +63,16 @@ for (const f of paginas) {
   if (!/data-pedido-contador/.test(h)) falha(f, 'o cabeçalho não tem o contador do pedido');
   if (/(gerad[oa]s? (por|com) (IA|inteligência artificial))/i.test(texto)) falha(f, 'menção a imagens de IA');
   if (final && /por-confirmar/.test(h)) falha(f, 'ainda tem «[por confirmar]» (não pode ir para o ar assim)');
+  // à Clarisa só foram a B e a C (1 dez 2026): a A (na raiz) sem barrinha, e a B e a C sem nenhuma ligação à A
+  const naB_C = f.startsWith(join(site, 'propostas') + '/');
+  if (!naB_C && /class="propostas"/.test(h)) falha(f, 'a A tem a barrinha das propostas (à Clarisa só foram a B e a C)');
+  if (naB_C) {
+    for (const [, href] of h.matchAll(/href="([^"]+)"/g)) {
+      let c = href;
+      if (base && c.startsWith(base)) c = c.slice(base.length);
+      if (c.startsWith('/') && !c.startsWith('/assets/') && !c.startsWith('/propostas/')) falha(f, `a B ou a C liga à A: ${href}`);
+    }
+  }
 }
 // as peças do pedido: uma por peça em cada proposta, com fotografia e ligação que existem
 for (const v of propostas) {
