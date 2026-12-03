@@ -1,48 +1,80 @@
-// O conteúdo que as três propostas partilham (cada uma arruma-o à sua maneira): as frases do site, como se encomenda
-// e as páginas legais. Os textos da lei vêm da legal-comum; o que a Clarisa ainda não disse aparece «[por
-// confirmar: …]» (só na pré-visualização). A identificação NÃO vai no rodapé: Contactos, Termos e Privacidade. O
-// Livro de Reclamações só no rodapé, discreto.
+// O conteúdo do site nas duas línguas: as frases, como se encomenda e as páginas legais. Os textos da lei vêm da
+// legal-comum (em inglês, de src/legal-en.mjs, com a nota de que prevalece o português); o que a Clarisa ainda não
+// disse aparece «[por confirmar: …]» (só na pré-visualização). A identificação NÃO vai no rodapé: Contactos, Termos e
+// Privacidade. O Livro de Reclamações só no rodapé, discreto.
+// Este módulo lê a língua da construção (CFG.lingua) quando é carregado: o build.mjs corre uma vez por língua.
 import {
   COMO_SE_FAZ_A_ENCOMENDA, LIVRE_RESOLUCAO, SEM_LIVRE_RESOLUCAO_PERSONALIZADO, FORMULARIO_LIVRE_RESOLUCAO, textoGarantia,
   ralHtml, destinatariosHtml, direitosHtml, LIVRO_URL, livroReclamacoes,
 } from '../legal-comum/index.mjs';
-import { MARCA, esc, url, porConfirmar, mailto, instagramUrl, instagramDm, facebookUrl, icone } from './util.mjs';
+import { MARCA, esc, url, porConfirmar, mailto, instagramUrl, instagramDm, facebookUrl, icone, emIngles, tx } from './util.mjs';
+import { termosEn, privacidadeEn } from './legal-en.mjs';
 
+const EN = emIngles();
 const e = MARCA.empresa;
 const valor = (v, falta) => (typeof v === 'string' && v.trim() ? esc(v.trim()) : porConfirmar(falta));
 export const emailHtml = `<a href="mailto:${esc(MARCA.email)}">${esc(MARCA.email)}</a>`;
 const paragrafos = (t) => t.split('\n\n').map((x) => `<p>${esc(x)}</p>`).join('');
 
-export const identificacao = () => `<ul class="identificacao">
+export const identificacao = () => (EN ? `<ul class="identificacao">
+  <li><span>Name</span> ${valor(e.nome, 'name or business name of the seller')}</li>
+  <li><span>Tax number (NIF)</span> ${valor(e.nif, 'tax number')}</li>
+  <li><span>Address</span> ${valor(e.morada, 'address')}</li>
+  <li><span>Email</span> ${emailHtml}</li>
+</ul>` : `<ul class="identificacao">
   <li><span>Nome</span> ${valor(e.nome, 'nome ou firma de quem vende')}</li>
   <li><span>NIF</span> ${valor(e.nif, 'NIF')}</li>
   <li><span>Morada</span> ${valor(e.morada, 'morada')}</li>
   <li><span>Email</span> ${emailHtml}</li>
-</ul>`;
+</ul>`);
 
-export const livro = () => livroReclamacoes({ variante: 'discreto' });
+export const livro = () => (EN
+  ? livroReclamacoes({ variante: 'discreto', texto: 'Complaints book', lingua: 'en' })
+  : livroReclamacoes({ variante: 'discreto' }));
 
-// ——— A página inicial (as frases; cada proposta arruma-as) ———
-export const INICIO = {
-  sobretitulo: 'Cerâmica artística · Paderne, Algarve',
-  titulo: 'Feito à mão, sem pressa.',
+export const LEMA = tx(MARCA, 'lema');
+export const HISTORIA = tx(MARCA, 'historia');
+export const ATELIER = tx(MARCA, 'atelier');
+export const ENVIOS = tx(MARCA, 'envios');
+
+// ——— A página inicial ———
+export const INICIO = EN ? {
+  frase: 'Plates, fish, masks and wind chimes shaped and painted one by one in my studio in Paderne.',
+} : {
   frase: 'Pratos, peixes, máscaras e espanta-espíritos moldados e pintados um a um, no meu atelier em Paderne.',
-  assinatura: 'Clarisa Lima',
 };
 
 // ——— Como se encomenda (uma frase por coisa, no sítio onde se decide) ———
 export const PAGAMENTOS = MARCA.pagamentos;
-export const pagamentosHtml = () => (PAGAMENTOS.length ? esc(PAGAMENTOS.join(', ')) : porConfirmar('formas de pagamento'));
-export const portesHtml = () => (MARCA.portes ? esc(MARCA.portes) : porConfirmar('portes'));
-export const prazoHtml = () => (MARCA.prazo ? esc(MARCA.prazo) : porConfirmar('prazo de envio'));
+export const pagamentosHtml = () => (PAGAMENTOS.length ? esc(PAGAMENTOS.join(', ')) : porConfirmar(EN ? 'payment methods' : 'formas de pagamento'));
+export const portesHtml = () => (MARCA.portes ? esc(MARCA.portes) : porConfirmar(EN ? 'shipping costs' : 'portes'));
+export const prazoHtml = () => (MARCA.prazo ? esc(MARCA.prazo) : porConfirmar(EN ? 'delivery time' : 'prazo de envio'));
 
 /** As duas linhas por baixo do botão da ficha de uma peça: o envio e o feito à mão. */
-export const LINHAS_DA_FICHA = [
+export const LINHAS_DA_FICHA = EN ? [
+  { icone: 'carrinha', html: 'Shipping across Portugal and to Europe' },
+  { icone: 'mao', html: 'Handmade: it may differ slightly from the photo' },
+] : [
   { icone: 'carrinha', html: 'Envio para todo o país e para a Europa' },
   { icone: 'mao', html: 'Feita à mão: pode ter pequenas diferenças da fotografia' },
 ];
 
-export const ENCOMENDAR = {
+export const ENCOMENDAR = EN ? {
+  titulo: 'How to order',
+  frase: 'Choose the pieces, add them to your order and send it to me by email or on Instagram. I’ll reply with the total, the shipping costs and how to pay.',
+  passos: [
+    { t: 'Choose the pieces', d: 'Add the pieces you want to your order. One-of-a-kind pieces exist only once.' },
+    { t: 'Send the order', d: 'By email or by message on Instagram, already written by the site.' },
+    { t: 'I confirm and ship', d: 'I reply with the total and the shipping costs; once it’s paid, I pack it carefully and send it.' },
+  ],
+  envios: () => [
+    { t: 'Where to', d: esc(ENVIOS) },
+    { t: 'Shipping', d: portesHtml() },
+    { t: 'Delivery time', d: prazoHtml() },
+    { t: 'Payment', d: pagamentosHtml() },
+    { t: 'At the studio', d: `You can also collect your order at the studio in ${esc(ATELIER)}, by arrangement.` },
+  ],
+} : {
   titulo: 'Como encomendar',
   frase: 'Escolha as peças, junte-as ao pedido e envie-mo por email ou pelo Instagram. Respondo com o total, os portes e a forma de pagamento.',
   passos: [
@@ -51,17 +83,32 @@ export const ENCOMENDAR = {
     { t: 'Confirmo e envio', d: 'Respondo com o total e os portes; depois de pago, embalo com cuidado e envio.' },
   ],
   envios: () => [
-    { t: 'Para onde', d: esc(MARCA.envios) },
+    { t: 'Para onde', d: esc(ENVIOS) },
     { t: 'Portes', d: portesHtml() },
     { t: 'Prazo', d: prazoHtml() },
     { t: 'Pagamento', d: pagamentosHtml() },
-    { t: 'No atelier', d: `Também pode levantar a encomenda no atelier, em ${esc(MARCA.atelier)}, combinando antes.` },
+    { t: 'No atelier', d: `Também pode levantar a encomenda no atelier, em ${esc(ATELIER)}, combinando antes.` },
   ],
-  legal: () => COMO_SE_FAZ_A_ENCOMENDA({ canal: 'email', pagamentos: PAGAMENTOS, urlTermos: url('/termos/'), classe: 'passos-legais' }),
 };
+ENCOMENDAR.legal = () => COMO_SE_FAZ_A_ENCOMENDA({ canal: 'email', pagamentos: PAGAMENTOS, urlTermos: url('/termos/'), classe: 'passos-legais' });
 
 // ——— Por encomenda (peças personalizadas) e lojas ———
-export const POR_ENCOMENDA = {
+export const POR_ENCOMENDA = EN ? {
+  titulo: 'Custom orders',
+  frase: 'Your ideas and my hands: nativity scenes, plates with a message, your family in clay or a soap dish for six soaps.',
+  exemplos: [
+    { foto: 'encomenda-presepio', t: 'A nativity that flew to France' },
+    { foto: 'encomenda-coracao', t: 'A plate with a message' },
+    { foto: 'encomenda-familia', t: 'Children and grandchildren, in clay' },
+    { foto: 'encomenda-saboneteira', t: 'A giant soap dish' },
+  ],
+  lojas: {
+    titulo: 'For shops',
+    frase: tx(MARCA, 'revenda'),
+    foto: 'loja-casinhas',
+    detalhe: 'I’ve made exclusive lines for shops from the Algarve to Buçaco. Tell me what you’re looking for and I’ll send you my wholesale terms.',
+  },
+} : {
   titulo: 'Por encomenda',
   frase: 'As vossas ideias e as minhas mãos: presépios, pratos com mensagens, a família em barro ou uma saboneteira para seis sabonetes.',
   exemplos: [
@@ -77,30 +124,27 @@ export const POR_ENCOMENDA = {
     detalhe: 'Já fiz linhas exclusivas para lojas do Algarve ao Buçaco. Diga-me o que procura e mando as condições de revenda.',
   },
 };
-export const mailEncomendaLoja = () => mailto('Revenda: peças para a minha loja', 'Olá Clarisa,\n\nTenho uma loja e gostava de saber as condições de revenda.\n\nLoja:\nLocalidade:\nQue peças procuro:\n\nObrigado/a!');
+export const mailEncomendaLoja = () => (EN
+  ? mailto('Wholesale: pieces for my shop', 'Hello Clarisa,\n\nI have a shop and would like to know your wholesale terms.\n\nShop:\nTown:\nPieces I’m looking for:\n\nThank you!')
+  : mailto('Revenda: peças para a minha loja', 'Olá Clarisa,\n\nTenho uma loja e gostava de saber as condições de revenda.\n\nLoja:\nLocalidade:\nQue peças procuro:\n\nObrigado/a!'));
 
 // ——— Sobre ———
 export const SOBRE = {
-  titulo: 'Olá, sou a Clarisa.',
-  frase: MARCA.lema,
-  texto: MARCA.historia,
-  factos: [
-    { t: 'Desde 2014', d: 'A fazer peças à mão; em barro desde 2017.' },
-    { t: 'Paderne', d: 'O atelier fica entre Albufeira e Boliqueime.' },
-    { t: 'Peça a peça', d: 'Moldada e pintada à mão, sem moldes de fábrica.' },
-  ],
+  titulo: EN ? 'Hi, I’m Clarisa.' : 'Olá, sou a Clarisa.',
+  frase: LEMA,
+  texto: HISTORIA,
 };
 
 // ——— Contactos ———
 export const CONTACTOS = {
-  titulo: 'Contactos',
-  frase: 'Para encomendas, dúvidas sobre uma peça ou para combinar uma visita ao atelier.',
+  titulo: EN ? 'Contact' : 'Contactos',
+  frase: EN ? 'For orders, questions about a piece or to arrange a visit to the studio.' : 'Para encomendas, dúvidas sobre uma peça ou para combinar uma visita ao atelier.',
   canais: [
-    { icone: 'email', t: 'Email', d: MARCA.email, href: mailto(`Olá, ${MARCA.nome}!`) },
+    { icone: 'email', t: 'Email', d: MARCA.email, href: mailto(EN ? `Hello, ${MARCA.nome}!` : `Olá, ${MARCA.nome}!`) },
     { icone: 'instagram', t: 'Instagram', d: '@' + MARCA.instagram, href: instagramDm(), externo: true },
-    { icone: 'facebook', t: 'Facebook', d: `${MARCA.facebookRecomendacoes} recomendações`, href: facebookUrl(), externo: true },
+    { icone: 'facebook', t: 'Facebook', d: EN ? `${MARCA.facebookRecomendacoes} recommendations` : `${MARCA.facebookRecomendacoes} recomendações`, href: facebookUrl(), externo: true },
   ],
-  atelier: `Atelier em ${MARCA.atelier}. Visitas combinadas por mensagem.`,
+  atelier: EN ? `Studio in ${ATELIER}. Visits by arrangement.` : `Atelier em ${ATELIER}. Visitas combinadas por mensagem.`,
 };
 export const canalHtml = (c, classe) => `<a class="${classe}" href="${esc(c.href)}"${c.externo ? ' rel="noopener" target="_blank"' : ''}>
   <span class="${classe}__icone">${icone(c.icone)}</span>
@@ -114,8 +158,8 @@ export const REDES = [
 ];
 export const redesHtml = (classe = 'redes') => `<ul class="${classe}">${REDES.map((r) => `<li><a href="${esc(r.href)}"${r.href.startsWith('http') ? ' rel="noopener" target="_blank"' : ''} aria-label="${esc(r.t)}">${icone(r.icone)}</a></li>`).join('')}</ul>`;
 
-// ——— Páginas legais (iguais nas três; noindex e fora do mapa do site) ———
-export const TERMOS = {
+// ——— Páginas legais (noindex e fora do mapa do site) ———
+const TERMOS_PT = {
   titulo: 'Termos e condições',
   frase: 'As condições das encomendas da Limas’Crafts.',
   html: () => `
@@ -139,7 +183,7 @@ ${ralHtml({ ambito: 'nacional' })}
 <p>Pode também usar o <a href="${LIVRO_URL}" rel="noopener" target="_blank">Livro de Reclamações Eletrónico</a>.</p>`,
 };
 
-export const PRIVACIDADE = {
+const PRIVACIDADE_PT = {
   titulo: 'Política de privacidade',
   frase: 'Que dados trato, para quê, e os seus direitos.',
   html: () => `
@@ -157,7 +201,13 @@ ${destinatariosHtml({ alojamento: 'github-pages', email: 'google', instagram: tr
 ${direitosHtml({ email: MARCA.email })}`,
 };
 
-export const ERRO = {
+export const TERMOS = EN ? termosEn({ identificacao, emailHtml, pagamentosHtml, portesHtml, prazoHtml, envios: ENVIOS, urlTermos: url('/termos/') }) : TERMOS_PT;
+export const PRIVACIDADE = EN ? privacidadeEn({ identificacao, email: MARCA.email }) : PRIVACIDADE_PT;
+
+export const ERRO = EN ? {
+  titulo: 'This page doesn’t exist.',
+  frase: 'But all the pieces are still in the shop.',
+} : {
   titulo: 'Esta página não existe.',
   frase: 'Mas as peças continuam todas na loja.',
 };

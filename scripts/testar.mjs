@@ -1,11 +1,15 @@
-// Confere o site construído (_site/, as três propostas): ligações e ficheiros que existem, um só <h1>, título,
-// descrição e partilha em cada página, noindex na pré-visualização, nada de «undefined», as peças do pedido, o
-// rodapé (Livro de Reclamações e a última linha marcada), e nenhuma das frases que a lei proíbe (legal-comum).
+// Confere o site construído (_site/: o português na raiz, o inglês em /en/ e os reencaminhamentos das propostas
+// antigas): as páginas que existem, comparadas com a lista nos dois sentidos; ligações e ficheiros que existem; um só
+// <h1>, título, descrição e partilha em cada página; noindex na pré-visualização; a língua de cada página e as ligações
+// para a mesma página na outra língua (hreflang e o botão PT/EN), sem misturar as línguas; nada de «undefined»; as
+// peças do pedido de cada língua; o Livro de Reclamações no rodapé; nenhuma das frases que a lei proíbe (legal-comum).
 // Corre depois de construir:  node scripts/testar.mjs [_site] [/base]   (--final: falha também com «[por confirmar]»)
 import { readFileSync, existsSync, readdirSync, statSync } from 'node:fs';
 import { join, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { procurarFrasesProibidas } from '../legal-comum/index.mjs';
+import { traduzCaminho, HTML_LANG, PREFIXO } from '../src/util.mjs';
+import { PREFIXOS_ANTIGOS, CAMINHOS_ANTIGOS } from '../src/reencaminhar.mjs';
 
 const raiz = join(dirname(fileURLToPath(import.meta.url)), '..');
 const args = process.argv.slice(2).filter((a) => !a.startsWith('--'));
@@ -16,33 +20,55 @@ const catalogo = JSON.parse(readFileSync(join(raiz, 'content/pecas.json'), 'utf8
 const erros = [];
 const falha = (f, m) => erros.push(`${f.replace(site, '')}: ${m}`);
 
-const propostas = ['', ...['b', 'c'].filter((v) => existsSync(join(site, 'propostas', v, 'index.html'))).map((v) => `/propostas/${v}`)];
-const paginas = [];
+// ——— que páginas devem existir (o caminho português de cada uma, e o seu endereço em cada língua) ———
+const CAMINHOS = ['/', '/loja/', ...catalogo.categorias.map((c) => `/loja/${c.id}/`), ...catalogo.pecas.map((p) => `/pecas/${p.id}/`),
+  '/pedido/', '/por-encomenda/', '/sobre/', '/como-encomendar/', '/contactos/', '/termos/', '/privacidade/'];
+const esperadas = new Map(); // endereço → { lingua, caminho }
+for (const c of CAMINHOS) for (const l of ['pt', 'en']) esperadas.set(traduzCaminho(c, l), { lingua: l, caminho: c });
+esperadas.set('/404.html', { lingua: 'pt', caminho: '/404.html' });
+const stubsEsperados = new Set(PREFIXOS_ANTIGOS.flatMap((p) => CAMINHOS_ANTIGOS.map((c) => `${p}${c}`)));
+for (const e of esperadas.keys()) if (!/^\/(en\/)?([a-z0-9-]+\/)*$|^\/404\.html$/.test(e)) falha(e, 'endereço com letras fora de a-z, 0-9 e «-»');
+
+// ——— o que há na pasta ———
+const ficheiros = [];
 (function andar(d) {
   for (const n of readdirSync(d)) {
     const f = join(d, n);
-    if (statSync(f).isDirectory()) { if (n !== 'assets') andar(f); } else if (n.endsWith('.html')) paginas.push(f);
+    if (statSync(f).isDirectory()) { if (n !== 'assets') andar(f); } else if (n.endsWith('.html')) ficheiros.push(f);
   }
 })(site);
-const porProposta = 1 + 1 + catalogo.categorias.length + catalogo.pecas.length + 8;
-if (paginas.length !== propostas.length * porProposta) falha(site, `esperava ${propostas.length * porProposta} páginas (${propostas.length} propostas × ${porProposta}), há ${paginas.length}`);
+const endereco = (f) => { const r = f.slice(site.length); return r.endsWith('/index.html') ? r.slice(0, -'index.html'.length) : r; };
+const ehStub = (h) => h.includes('<meta name="generator" content="redirect-stub">');
+const paginas = new Map(); const stubs = new Map();
+for (const f of ficheiros) { const h = readFileSync(f, 'utf8'); (ehStub(h) ? stubs : paginas).set(endereco(f), { f, h }); }
+for (const e of esperadas.keys()) if (!paginas.has(e)) falha(e, stubs.has(e) ? 'é um reencaminhamento no lugar de uma página' : 'falta esta página');
+for (const e of paginas.keys()) if (!esperadas.has(e)) falha(e, 'página que não está na lista');
+for (const e of stubsEsperados) if (!stubs.has(e)) falha(e, 'falta o reencaminhamento (link de uma proposta antiga)');
+for (const e of stubs.keys()) if (!stubsEsperados.has(e)) falha(e, 'reencaminhamento que não está na lista');
 
+const semBase = (href) => (base && href.startsWith(base) ? href.slice(base.length) : href);
 const existe = (href) => {
   let c = decodeURIComponent(href.split('#')[0].split('?')[0]);
-  if (base && c.startsWith(base)) c = c.slice(base.length);
+  c = semBase(c);
   if (c === '') return true;
   if (!c.startsWith('/')) return true;
   const f = join(site, c);
   return existsSync(f) && (statSync(f).isFile() || existsSync(join(f, 'index.html')));
 };
+const ehPagina = (href) => paginas.has(semBase(href.split('#')[0]));
+const semOrigem = (u) => u.replace(/^https?:\/\/[^/]+/, '');
 
-for (const f of paginas) {
-  const h = readFileSync(f, 'utf8');
+// ——— cada página ———
+const PALAVRAS_PT = /\b(peças?|encomendas?|pedido|loja|ver|não|preço|fotografias?|morada|portes|envios?|obrigad[oa])\b|ção\b|ções\b/i;
+for (const [e, { f, h }] of paginas) {
+  const { lingua, caminho } = esperadas.get(e) || { lingua: e.startsWith('/en/') ? 'en' : 'pt', caminho: null };
   if (!/<title>[^<]{5,}<\/title>/.test(h)) falha(f, 'sem <title>');
   if (!/<meta name="description" content="[^"]{20,}">/.test(h)) falha(f, 'sem descrição');
   if (!h.includes('name="robots" content="noindex')) falha(f, 'a pré-visualização tem de ser noindex');
   if ((h.match(/<h1[\s>]/g) || []).length !== 1) falha(f, `tem ${(h.match(/<h1[\s>]/g) || []).length} <h1>`);
   if (/undefined|NaN|\[object /.test(h.replace(/<script[\s\S]*?<\/script>/g, ''))) falha(f, 'texto estragado (undefined/NaN/[object])');
+  if (!h.includes(`<html lang="${HTML_LANG[lingua]}"`)) falha(f, `devia ter lang="${HTML_LANG[lingua]}"`);
+  if (!h.includes(`data-base="${base}${PREFIXO[lingua]}"`)) falha(f, `data-base devia ser «${base}${PREFIXO[lingua]}» (o pedido lê o pecas.json daí)`);
   for (const [, href] of h.matchAll(/(?:href|src|poster|data-src)="([^"]+)"/g)) {
     if (/^(https?:|mailto:|tel:|data:|#)/.test(href)) continue;
     if (!existe(href)) falha(f, `ligação partida: ${href}`);
@@ -53,42 +79,100 @@ for (const f of paginas) {
   for (const [, href] of h.matchAll(/href="mailto:([^"?]+)/g)) if (href !== 'limascrafts@gmail.com') falha(f, `email que não é o da marca: ${href}`);
   const og = h.match(/property="og:image" content="([^"]+)"/);
   if (!og) falha(f, 'sem og:image');
-  else { const p = og[1].replace(/^https?:\/\/[^/]+/, ''); if (!existe(p)) falha(f, `og:image em falta: ${p}`); }
+  else if (!existe(semOrigem(og[1]))) falha(f, `og:image em falta: ${og[1]}`);
+  // as ligações dentro do site ficam na mesma língua (menos o botão PT/EN, as alternativas e a linha inglesa da 404)
+  const corpo = h.replace(/<link rel="alternate"[^>]*>/g, '').replace(/<a class="capsula__lingua"[^>]*>[^<]*<\/a>/, '').replace(/<p class="erro__outra"[\s\S]*?<\/p>/, '');
+  for (const [, href] of corpo.matchAll(/<a [^>]*href="([^"]+)"/g)) {
+    const c = semBase(href);
+    if (!c.startsWith('/') || c.startsWith('/assets/')) continue;
+    const ehEn = c === '/en/' || c.startsWith('/en/');
+    if (ehEn !== (lingua === 'en')) falha(f, `ligação para a outra língua: ${href}`);
+  }
+  // a mesma página na outra língua: hreflang (com a própria) e o botão PT/EN
+  if (caminho && caminho !== '/404.html') {
+    for (const l of ['pt', 'en']) {
+      const m = h.match(new RegExp(`<link rel="alternate" hreflang="${HTML_LANG[l]}" href="([^"]+)">`));
+      if (!m) { falha(f, `sem hreflang ${HTML_LANG[l]}`); continue; }
+      const alvo = semOrigem(m[1]);
+      if (semBase(alvo) !== traduzCaminho(caminho, l)) falha(f, `hreflang ${HTML_LANG[l]} aponta para ${alvo}`);
+      if (!ehPagina(alvo)) falha(f, `hreflang ${HTML_LANG[l]} para uma página que não existe: ${alvo}`);
+    }
+    const xd = h.match(/<link rel="alternate" hreflang="x-default" href="([^"]+)">/);
+    if (!xd || semBase(semOrigem(xd[1])) !== caminho) falha(f, 'hreflang x-default devia ser a página em português');
+  }
+  const outra = h.match(/<a class="capsula__lingua" href="([^"]+)" hreflang="([^"]+)" lang="([^"]+)"/);
+  if (!outra) falha(f, 'sem o botão para a outra língua');
+  else {
+    const l = lingua === 'en' ? 'pt' : 'en';
+    const alvo = caminho && caminho !== '/404.html' ? traduzCaminho(caminho, l) : traduzCaminho('/', l);
+    if (semBase(outra[1]) !== alvo) falha(f, `o botão ${l.toUpperCase()} aponta para ${outra[1]} (devia ser ${alvo})`);
+    if (outra[2] !== HTML_LANG[l] || outra[3] !== HTML_LANG[l]) falha(f, 'o botão da outra língua devia ter hreflang e lang dessa língua');
+  }
   const texto = h.replace(/<script[\s\S]*?<\/script>|<style[\s\S]*?<\/style>/g, ' ').replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ');
   for (const p of procurarFrasesProibidas(texto)) falha(f, `frase proibida: «${p.frase}»`);
-  for (const fr of ['mudar de ideias', 'sem dar justificação', 'sem indicar o motivo', 'basta dizer', 'Como desistir', 'sem complicações', 'para se arrepender']) if (texto.toLowerCase().includes(fr.toLowerCase())) falha(f, `frase que empurra a desistir: «${fr}»`);
+  for (const fr of ['mudar de ideias', 'sem dar justificação', 'sem indicar o motivo', 'basta dizer', 'Como desistir', 'sem complicações', 'para se arrepender',
+    'change your mind', 'no questions asked', 'without giving a reason', 'how to cancel']) if (texto.toLowerCase().includes(fr.toLowerCase())) falha(f, `frase que empurra a desistir: «${fr}»`);
   if (/\b9\d{2}\s?\d{3}\s?\d{3}\b|\b351\s?9\d{8}\b/.test(texto)) falha(f, 'número de telefone escrito à vista');
-  if (!/Livro de Reclamações/.test(h)) falha(f, 'sem a ligação ao Livro de Reclamações no rodapé');
-  if (!/data-ultima-linha/.test(h)) falha(f, 'o rodapé não marca a última linha (a barrinha das propostas precisa dela)');
+  if (!/href="https:\/\/www\.livroreclamacoes\.pt\//.test(h)) falha(f, 'sem a ligação ao Livro de Reclamações no rodapé');
   if (!/data-pedido-contador/.test(h)) falha(f, 'o cabeçalho não tem o contador do pedido');
-  if (/(gerad[oa]s? (por|com) (IA|inteligência artificial))/i.test(texto)) falha(f, 'menção a imagens de IA');
+  if (/(gerad[oa]s? (por|com) (IA|inteligência artificial)|AI[- ]generated)/i.test(texto)) falha(f, 'menção a imagens de IA');
   if (final && /por-confirmar/.test(h)) falha(f, 'ainda tem «[por confirmar]» (não pode ir para o ar assim)');
-  // à Clarisa só foram a B e a C (1 dez 2026): a A (na raiz) sem barrinha, e a B e a C sem nenhuma ligação à A
-  const naB_C = f.startsWith(join(site, 'propostas') + '/');
-  if (!naB_C && /class="propostas"/.test(h)) falha(f, 'a A tem a barrinha das propostas (à Clarisa só foram a B e a C)');
-  if (naB_C) {
-    for (const [, href] of h.matchAll(/href="([^"]+)"/g)) {
-      let c = href;
-      if (base && c.startsWith(base)) c = c.slice(base.length);
-      if (c.startsWith('/') && !c.startsWith('/assets/') && !c.startsWith('/propostas/')) falha(f, `a B ou a C liga à A: ${href}`);
+  // português esquecido nas páginas inglesas (fora das legais, que nomeiam as leis e as entidades em português)
+  if (lingua === 'en' && !/class="[^"]*pg-legal/.test(h)) {
+    const visivel = corpo.replace(/<script[\s\S]*?<\/script>|<style[\s\S]*?<\/style>|<head>[\s\S]*?<\/head>/g, ' ');
+    const pedacos = [...visivel.matchAll(/(?:alt|aria-label|placeholder|title)="([^"]*)"/g)].map((m) => m[1])
+      .concat(visivel.replace(/<[^>]+>/g, '\n').split('\n'));
+    for (const p of pedacos.map((x) => x.trim()).filter(Boolean)) {
+      if (/Livro de Reclamações/.test(p)) continue;
+      if (PALAVRAS_PT.test(p) || /[ãõç]/.test(p.replace(/Buçaco/g, ''))) falha(f, `português na página inglesa: «${p.slice(0, 80)}»`);
     }
   }
 }
-// as peças do pedido: uma por peça em cada proposta, com fotografia e ligação que existem
-for (const v of propostas) {
-  const j = join(site, v, 'pecas.json');
+
+// ——— os reencaminhamentos das propostas antigas ———
+for (const [e, { f, h }] of stubs) {
+  const refresh = h.match(/<meta http-equiv="refresh" content="0; url=([^"]+)">/);
+  const go = h.match(/<a id="go" href="([^"]+)">/);
+  const canon = h.match(/<link rel="canonical" href="([^"]+)">/);
+  if (!refresh || !go || !canon) { falha(f, 'reencaminhamento sem refresh, #go ou canonical'); continue; }
+  if (refresh[1] !== go[1]) falha(f, `o refresh (${refresh[1]}) e o #go (${go[1]}) não são o mesmo endereço`);
+  if (!h.includes("location.replace(document.getElementById('go').href + location.hash)")) falha(f, 'sem o location.replace que guarda o #');
+  if (semBase(semOrigem(canon[1])) !== semBase(go[1])) falha(f, 'o canonical não é o destino');
+  if (!ehPagina(go[1])) falha(f, `leva a ${go[1]}, que não é uma página do site`);
+  const antigo = e.replace(/^\/propostas\/[bc]/, '');
+  if (semBase(go[1]) !== antigo && paginas.has(antigo)) falha(f, `devia levar a ${antigo} (a mesma página)`);
+}
+
+// ——— as peças do pedido, em cada língua: uma por peça, com fotografia e ligação que existem ———
+for (const l of ['pt', 'en']) {
+  const j = join(site, PREFIXO[l], 'pecas.json');
   if (!existsSync(j)) { falha(j, 'falta o pecas.json do pedido'); continue; }
   const lista = JSON.parse(readFileSync(j, 'utf8'));
   if (lista.length !== catalogo.pecas.length) falha(j, `${lista.length} peças em vez de ${catalogo.pecas.length}`);
   for (const p of lista) {
-    if (!existe(p.url)) falha(j, `${p.id}: ligação partida ${p.url}`);
+    const original = catalogo.pecas.find((x) => x.id === p.id);
+    if (!original) { falha(j, `${p.id}: peça que não está no catálogo`); continue; }
+    if (semBase(p.url) !== traduzCaminho(`/pecas/${p.id}/`, l)) falha(j, `${p.id}: ligação ${p.url} não é a da ficha em ${l}`);
+    if (!ehPagina(p.url)) falha(j, `${p.id}: ligação partida ${p.url}`);
     if (!existe(p.foto)) falha(j, `${p.id}: fotografia em falta ${p.foto}`);
+    if (p.nome !== (l === 'en' ? original.nome_en : original.nome)) falha(j, `${p.id}: o nome não está em ${l}`);
     for (const o of p.opcoes?.valores || []) if (o.foto && !existe(o.foto)) falha(j, `${p.id}/${o.id}: fotografia em falta`);
+  }
+}
+// os ficheiros que o CSS chama (url(…)) existem
+for (const pasta of ['assets/css', 'assets/fontes']) {
+  for (const n of readdirSync(join(site, pasta)).filter((x) => x.endsWith('.css'))) {
+    const css = readFileSync(join(site, pasta, n), 'utf8');
+    for (const [, u] of css.matchAll(/url\(\s*['"]?([^'")]+)['"]?\s*\)/g)) {
+      if (/^(data:|https?:|#)/.test(u)) continue;
+      if (!existsSync(join(site, pasta, u.split(/[?#]/)[0]))) falha(`/${pasta}/${n}`, `o CSS chama um ficheiro que não existe: ${u}`);
+    }
   }
 }
 // as fotografias do catálogo existem todas
 const imagens = JSON.parse(readFileSync(join(raiz, 'content/imagens.json'), 'utf8'));
 for (const p of catalogo.pecas) for (const f of [...p.fotos, ...(p.opcoes?.valores || []).map((o) => o.foto)]) if (!imagens[f]) falha('content/pecas.json', `${p.id}: fotografia desconhecida ${f}`);
 
-if (erros.length) { console.error(`${erros.length} problema(s):\n` + erros.slice(0, 60).join('\n')); process.exit(1); }
-console.log(`ok: ${paginas.length} páginas (${propostas.length} proposta${propostas.length > 1 ? 's' : ''}), ligações, imagens, partilhas, noindex, um <h1> por página, o pedido e os textos legais conferidos`);
+if (erros.length) { console.error(`${erros.length} problema(s):\n` + erros.slice(0, 80).join('\n')); process.exit(1); }
+const nPt = [...paginas.keys()].filter((e) => !e.startsWith('/en/')).length;
+console.log(`ok: ${nPt} páginas em português, ${paginas.size - nPt} em inglês e ${stubs.size} reencaminhamentos, iguais à lista; ligações, imagens, partilhas, noindex, um <h1> por página, as línguas (hreflang e PT/EN), o pedido e os textos legais conferidos`);

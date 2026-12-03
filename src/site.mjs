@@ -1,15 +1,18 @@
-// Proposta C «Marafada»: o lado brincalhão da Clarisa — as caras «marafadas», as meninas sonhadoras e os gatos
-// ajudantes. Branco, azul-petróleo fundo na letra, turquesa nos botões e pormenores de coral, gengibre e sol.
-// Logótipo: o prato com a menina a sonhar e o nome em Shantell Sans. Letras: Shantell Sans (títulos, preços e
-// rótulos) + Signika (texto). Cabeçalho numa cápsula que flutua; na capa, uma parede de pratos redondos.
+// O site da Limas'Crafts (era a proposta C «Marafada», a que a Clarisa escolheu a 2 dez 2026: «mais fun»): o lado
+// brincalhão dela — as caras «marafadas», as meninas sonhadoras e os gatos ajudantes. Branco, azul-petróleo na letra,
+// turquesa nos botões e pormenores de coral, gengibre e sol. Logótipo: o DELA (o sol com o coração e a espiral, das
+// etiquetas e do carimbo), melhorado. Letras: Shantell Sans (títulos, preços e rótulos) + Signika (texto). Cabeçalho
+// numa cápsula que flutua; na capa, uma parede de pratos redondos. Em português e em inglês (o t() e o tx()).
 import {
-  MARCA, ANO, esc, url, foto, preco, icone, logotipo, categorias, pecasDe, destaques, urlCategoria, urlPeca, peca, altPeca,
+  MARCA, ANO, esc, url, urlNaLingua, foto, preco, icone, logotipo, categorias, pecasDe, destaques, urlCategoria, urlPeca,
+  peca, altPeca, t, tx, emIngles, HTML_LANG,
 } from './util.mjs';
 import {
-  INICIO, ENCOMENDAR, POR_ENCOMENDA, SOBRE, CONTACTOS, ERRO, canalHtml, redesHtml, livro, identificacao, mailEncomendaLoja,
+  INICIO, ENCOMENDAR, POR_ENCOMENDA, SOBRE, CONTACTOS, ERRO, LEMA, canalHtml, redesHtml, livro, identificacao, mailEncomendaLoja,
 } from './conteudo.mjs';
 import { cartaoPeca, formularioPeca, miolosDoPedido, formularioEncomenda, etiquetaUnica } from './partes.mjs';
 
+const EN = emIngles();
 const MENU = [
   ['loja', 'Loja', '/loja/'],
   ['por-encomenda', 'Por encomenda', '/por-encomenda/'],
@@ -36,19 +39,30 @@ const PAREDE = [
   { id: 'folha-figueira', foto: 'folha-figueira-1', alt: 'Folha de figueira amarela e turquesa' },
 ];
 
-const contaPecas = (n) => `${n} ${n === 1 ? 'peça' : 'peças'}`;
+const contaPecas = (n) => (EN ? `${n} ${n === 1 ? 'piece' : 'pieces'}` : `${n} ${n === 1 ? 'peça' : 'peças'}`);
+
+/** A ligação para a mesma página na outra língua (no cabeçalho). */
+function outraLingua(pg) {
+  const outra = EN ? 'pt' : 'en';
+  const caminho = pg.id === 'erro' ? '/' : pg.caminho;
+  const rotulo = EN ? 'Ver em português' : 'View in English';
+  return `<a class="capsula__lingua" href="${urlNaLingua(caminho, outra)}" hreflang="${HTML_LANG[outra]}" lang="${HTML_LANG[outra]}" aria-label="${rotulo}">${outra.toUpperCase()}</a>`;
+}
 
 // ——— cabeçalho: a cápsula (o mesmo em todas as páginas) ———
 function cabecalho(pg) {
-  const itens = (classe) => MENU.map(([id, t, h]) => `<li><a class="${classe}" href="${url(h)}"${atual(pg, id)}>${t}</a></li>`).join('');
+  const itens = (classe) => MENU.map(([id, txt, h]) => `<li><a class="${classe}" href="${url(h)}"${atual(pg, id)}>${t(txt)}</a></li>`).join('');
   return `<header class="topo">
   <div class="capsula">
-    <a class="capsula__marca" href="${url('/')}" aria-label="${esc(MARCA.nome)}, página inicial">${logotipo('logo', { classe: 'capsula__logo', alt: '' })}</a>
-    <nav class="capsula__menu" aria-label="Principal"><ul>${itens('capsula__ligacao')}</ul></nav>
-    <a class="capsula__pedido" href="${url('/pedido/')}" data-pedido-ligacao aria-label="O pedido"${pg.id === 'pedido' ? ' aria-current="page"' : ''}>${icone('saco')}<span class="capsula__pedido-texto">Pedido</span><span class="contador" data-pedido-contador hidden>0</span></a>
+    <a class="capsula__marca" href="${url('/')}" aria-label="${esc(MARCA.nome)}, ${t('página inicial')}">${logotipo('logo', { classe: 'capsula__logo', alt: '' })}</a>
+    <nav class="capsula__menu" aria-label="${t('Principal')}"><ul>${itens('capsula__ligacao')}</ul></nav>
+    <div class="capsula__fim">
+      ${outraLingua(pg)}
+      <a class="capsula__pedido" href="${url('/pedido/')}" data-pedido-ligacao aria-label="${t('O pedido')}"${pg.id === 'pedido' ? ' aria-current="page"' : ''}>${icone('saco')}<span class="capsula__pedido-texto">${t('Pedido')}</span><span class="contador" data-pedido-contador hidden>0</span></a>
+    </div>
   </div>
 </header>
-<nav class="pilulas" aria-label="Principal"><ul>${itens('pilula')}</ul></nav>`;
+<nav class="pilulas" aria-label="${t('Principal')}"><ul>${itens('pilula')}</ul></nav>`;
 }
 
 // ——— rodapé: céu com a borda recortada como a aba de um prato ———
@@ -56,36 +70,36 @@ function rodape() {
   return `<footer class="rodape">
   <div class="rodape__dentro">
     <div class="rodape__marca">
-      ${logotipo('logo', { classe: 'rodape__logo' })}
-      <p class="rodape__lema">${esc(MARCA.lema)}</p>
+      ${logotipo('logo-vertical', { classe: 'rodape__logo' })}
+      <p class="rodape__lema">${esc(LEMA)}</p>
       ${redesHtml('redes')}
     </div>
     <div class="rodape__colunas">
-      <nav class="rodape__coluna" aria-label="Loja">
-        <h2>Loja</h2>
-        <ul>${categorias.map((c) => `<li><a href="${urlCategoria(c)}">${esc(c.nome)}</a></li>`).join('')}</ul>
+      <nav class="rodape__coluna" aria-label="${t('Loja')}">
+        <h2>${t('Loja')}</h2>
+        <ul>${categorias.map((c) => `<li><a href="${urlCategoria(c)}">${esc(tx(c, 'nome'))}</a></li>`).join('')}</ul>
       </nav>
-      <nav class="rodape__coluna" aria-label="Ajuda">
-        <h2>Ajuda</h2>
+      <nav class="rodape__coluna" aria-label="${t('Ajuda')}">
+        <h2>${t('Ajuda')}</h2>
         <ul>
-          <li><a href="${url('/como-encomendar/')}">Como encomendar</a></li>
-          <li><a href="${url('/por-encomenda/')}">Por encomenda</a></li>
-          <li><a href="${url('/sobre/')}">Sobre</a></li>
-          <li><a href="${url('/contactos/')}">Contactos</a></li>
+          <li><a href="${url('/como-encomendar/')}">${t('Como encomendar')}</a></li>
+          <li><a href="${url('/por-encomenda/')}">${t('Por encomenda')}</a></li>
+          <li><a href="${url('/sobre/')}">${t('Sobre')}</a></li>
+          <li><a href="${url('/contactos/')}">${t('Contactos')}</a></li>
         </ul>
       </nav>
       <div class="rodape__coluna">
-        <h2>Encomendas</h2>
+        <h2>${t('Encomendas')}</h2>
         <ul class="rodape__linhas">
-          <li>${icone('email')}<span>Pedidos por email ou Instagram</span></li>
-          <li>${icone('carrinha')}<span>Envios para Portugal e Europa</span></li>
-          <li>${icone('local')}<span>Atelier em Paderne</span></li>
+          <li>${icone('email')}<span>${t('Pedidos por email ou Instagram')}</span></li>
+          <li>${icone('carrinha')}<span>${t('Envios para Portugal e Europa')}</span></li>
+          <li>${icone('local')}<span>${t('Atelier em Paderne')}</span></li>
         </ul>
       </div>
     </div>
     <div class="rodape__base" data-ultima-linha>
       <span class="rodape__copy">© ${ANO} ${esc(MARCA.nome)}</span>
-      <span class="rodape__legais"><a href="${url('/termos/')}">Termos</a><a href="${url('/privacidade/')}">Privacidade</a>${livro()}</span>
+      <span class="rodape__legais"><a href="${url('/termos/')}">${t('Termos')}</a><a href="${url('/privacidade/')}">${t('Privacidade')}</a>${livro()}</span>
     </div>
   </div>
 </footer>`;
@@ -100,11 +114,11 @@ const cabeca = (titulo, frase = '') => `<header class="cabeca">
 function pastilhasCategorias(atualCat, { loja = false } = {}) {
   const item = (href, nome, fotoHtml, ativo) => `<li><a class="tipo" href="${href}"${ativo ? ' aria-current="page"' : ''}><span class="tipo__foto">${fotoHtml}</span><span class="tipo__nome">${esc(nome)}</span></a></li>`;
   const fotoCat = (c) => foto(FOTO_CATEGORIA[c.id] || c.foto, { alt: '', sizes: '56px', atributos: 'loading="eager"' });
-  const tudo = loja ? item(url('/loja/'), 'Tudo', logotipo('simbolo', { classe: 'tipo__simbolo', alt: '' }), !atualCat) : '';
-  return `<nav class="tipos${loja ? ' tipos--loja' : ''}" aria-label="${loja ? 'Categorias da loja' : 'Categorias'}"${loja ? ' data-separadores' : ''}>
+  const tudo = loja ? item(url('/loja/'), t('Tudo'), logotipo('simbolo', { classe: 'tipo__simbolo', alt: '' }), !atualCat) : '';
+  return `<nav class="tipos${loja ? ' tipos--loja' : ''}" aria-label="${loja ? t('Categorias da loja') : t('Categorias')}"${loja ? ' data-separadores' : ''}>
   <ul class="tipos__fila">
     ${tudo}
-    ${categorias.map((c) => item(urlCategoria(c), loja ? c.curto : c.nome, fotoCat(c), atualCat?.id === c.id)).join('\n    ')}
+    ${categorias.map((c) => item(urlCategoria(c), loja ? tx(c, 'curto') : tx(c, 'nome'), fotoCat(c), atualCat?.id === c.id)).join('\n    ')}
   </ul>
 </nav>`;
 }
@@ -118,18 +132,19 @@ const fila = (lista, sizes, classe = '') => `<div class="faixa${classe ? ' ' + c
 function inicio() {
   const naParede = PAREDE.map((x) => x.id);
   const preferidas = destaques().filter((p) => !naParede.includes(p.id)).slice(0, 5);
+  const titulo = EN ? 'Pieces with <span class="realce">personality</span>, made by hand.' : 'Peças com <span class="realce">cara</span>, feitas à mão.';
   return `
 <section class="capa" aria-labelledby="t-capa">
   <div class="capa__texto">
-    <h1 id="t-capa">Peças com <span class="realce">cara</span>, feitas à mão.</h1>
+    <h1 id="t-capa">${titulo}</h1>
     <p class="capa__frase">${esc(INICIO.frase)}</p>
     <div class="botoes">
-      <a class="botao botao--principal" href="${url('/loja/')}">Ver as peças</a>
-      <a class="botao botao--secundario" href="${url('/por-encomenda/')}">Por encomenda</a>
+      <a class="botao botao--principal" href="${url('/loja/')}">${t('Ver as peças')}</a>
+      <a class="botao botao--secundario" href="${url('/por-encomenda/')}">${t('Por encomenda')}</a>
     </div>
   </div>
   <div class="parede">
-    ${PAREDE.map((x, i) => `<a class="prato prato--${i + 1}" href="${urlPeca(peca(x.id))}">${foto(x.foto, { alt: x.alt, sizes: i === 0 ? '(min-width: 901px) 260px, 150px' : '(min-width: 901px) 200px, 104px', prioridade: i === 0, atributos: i ? 'loading="eager"' : '' })}</a>`).join('\n    ')}
+    ${PAREDE.map((x, i) => `<a class="prato prato--${i + 1}" href="${urlPeca(peca(x.id))}">${foto(x.foto, { alt: t(x.alt), sizes: i === 0 ? '(min-width: 901px) 260px, 150px' : '(min-width: 901px) 200px, 104px', prioridade: i === 0, atributos: i ? 'loading="eager"' : '' })}</a>`).join('\n    ')}
   </div>
 </section>
 
@@ -137,21 +152,21 @@ ${pastilhasCategorias(null)}
 
 <section class="seccao preferidas" aria-labelledby="t-pref">
   <div class="seccao__cabeca">
-    <h2 id="t-pref" class="seccao__titulo">As preferidas</h2>
-    <a class="ver-tudo" href="${url('/loja/')}">Ver a loja toda ${icone('seta')}</a>
+    <h2 id="t-pref" class="seccao__titulo">${t('As preferidas')}</h2>
+    <a class="ver-tudo" href="${url('/loja/')}">${t('Ver a loja toda')} ${icone('seta')}</a>
   </div>
   ${fila(preferidas, '(min-width: 1100px) 210px, (min-width: 761px) 19vw, 58vw', 'faixa--cinco')}
 </section>
 
 <section class="seccao ola" aria-labelledby="t-ola">
   <figure class="ola__foto">
-    ${foto('atelier-gato', { alt: 'Um gatinho laranja a espreitar por cima de uma caixa de peças por vidrar', sizes: '(min-width: 761px) 280px, 220px' })}
-    <figcaption>O ajudante de serviço</figcaption>
+    ${foto('atelier-gato', { alt: t('Um gatinho laranja a espreitar por cima de uma caixa de peças por vidrar'), sizes: '(min-width: 761px) 280px, 220px' })}
+    <figcaption>${t('O ajudante de serviço')}</figcaption>
   </figure>
   <div class="ola__texto">
     <h2 id="t-ola">${esc(SOBRE.titulo)}</h2>
-    <p>Vim da Roménia, apaixonei-me pelo barro em 2017 e hoje trabalho em Paderne com os meus gatos, que são os ajudantes de serviço.</p>
-    <a class="ver-tudo" href="${url('/sobre/')}">A minha história ${icone('seta')}</a>
+    <p>${t('Vim da Roménia, apaixonei-me pelo barro em 2017 e hoje trabalho em Paderne com os meus gatos, que são os ajudantes de serviço.')}</p>
+    <a class="ver-tudo" href="${url('/sobre/')}">${t('A minha história')} ${icone('seta')}</a>
   </div>
 </section>
 
@@ -159,10 +174,10 @@ ${pastilhasCategorias(null)}
   <div class="convite__dentro">
     <span class="convite__foto">${foto('encomenda-coracao', { alt: '', sizes: '96px' })}</span>
     <div class="convite__texto">
-      <h2 id="t-conv">Tem uma ideia?</h2>
-      <p>Faço presépios com a família, pratos com uma frase e linhas exclusivas <a href="${url('/por-encomenda/#lojas')}">para lojas</a>.</p>
+      <h2 id="t-conv">${t('Tem uma ideia?')}</h2>
+      <p>${t('Faço presépios com a família, pratos com uma frase e linhas exclusivas')} <a href="${url('/por-encomenda/#lojas')}">${t('para lojas')}</a>.</p>
     </div>
-    <a class="botao botao--principal" href="${url('/por-encomenda/')}">Contar a minha ideia</a>
+    <a class="botao botao--principal" href="${url('/por-encomenda/')}">${t('Contar a minha ideia')}</a>
   </div>
 </section>`;
 }
@@ -175,7 +190,7 @@ function painelLoja(c) {
   if (c) {
     const l = pecasDe(c.id);
     return `<div class="painel" data-painel-loja>
-  <div class="painel__cabeca"><h2>${esc(c.nome)}</h2><p>${esc(c.frase)}</p></div>
+  <div class="painel__cabeca"><h2>${esc(tx(c, 'nome'))}</h2><p>${esc(tx(c, 'frase'))}</p></div>
   <div class="grelha">${l.map((p) => cartaoPeca(p, { sizes: TAMANHO_GRELHA })).join('\n')}</div>
 </div>`;
   }
@@ -184,9 +199,9 @@ function painelLoja(c) {
     const l = pecasDe(k.id);
     return `<section class="prateleira" aria-labelledby="g-${k.id}">
     <div class="prateleira__cabeca">
-      <h2 id="g-${k.id}"><a href="${urlCategoria(k)}">${esc(k.nome)}</a></h2>
+      <h2 id="g-${k.id}"><a href="${urlCategoria(k)}">${esc(tx(k, 'nome'))}</a></h2>
       <span class="prateleira__conta">${contaPecas(l.length)}</span>
-      <a class="ver-tudo" href="${urlCategoria(k)}">Ver tudo<span class="vh">: ${esc(k.nome)}</span> ${icone('seta')}</a>
+      <a class="ver-tudo" href="${urlCategoria(k)}">${t('Ver tudo')}<span class="vh">: ${esc(tx(k, 'nome'))}</span> ${icone('seta')}</a>
     </div>
     ${fila(l, TAMANHO_PRATELEIRA)}
   </section>`;
@@ -196,7 +211,7 @@ function painelLoja(c) {
 function loja(c) {
   return `
 <div class="pagina pagina--loja">
-  ${cabeca('Loja', 'Junte ao pedido as peças de que gostar e eu respondo com o total e os portes.')}
+  ${cabeca(t('Loja'), t('Junte ao pedido as peças de que gostar e eu respondo com o total e os portes.'))}
   ${pastilhasCategorias(c, { loja: true })}
   ${painelLoja(c)}
 </div>`;
@@ -216,17 +231,17 @@ function pecaPg(p) {
       ${p.fotos.map((f, i) => `<figure class="ficha__foto" data-foto-nome="${esc(f)}">${foto(f, { alt: altPeca(p, i), sizes: n === 1 || (n === 3 && i === 0) ? grande : pequena, prioridade: i === 0 })}</figure>`).join('\n      ')}
     </div>
     <div class="ficha__info">
-      <div class="ficha__rotulos"><a class="ficha__categoria" href="${urlCategoria(c)}">${esc(c.nome)}</a>${etiquetaUnica(p, 'etiqueta')}</div>
-      <h1>${esc(p.nome)}</h1>
+      <div class="ficha__rotulos"><a class="ficha__categoria" href="${urlCategoria(c)}">${esc(tx(c, 'nome'))}</a>${etiquetaUnica(p, 'etiqueta')}</div>
+      <h1>${esc(tx(p, 'nome'))}</h1>
       <p class="ficha__preco">${preco(p)}</p>
-      <p class="ficha__frase">${esc(p.frase)}</p>
+      <p class="ficha__frase">${esc(tx(p, 'frase'))}</p>
       ${formularioPeca(p)}
     </div>
   </div>
   ${outras.length ? `<section class="seccao mais" aria-labelledby="t-mais">
     <div class="seccao__cabeca">
-      <h2 id="t-mais" class="seccao__titulo">Na mesma prateleira</h2>
-      <a class="ver-tudo" href="${urlCategoria(c)}">${esc(c.nome)} ${icone('seta')}</a>
+      <h2 id="t-mais" class="seccao__titulo">${t('Na mesma prateleira')}</h2>
+      <a class="ver-tudo" href="${urlCategoria(c)}">${esc(tx(c, 'nome'))} ${icone('seta')}</a>
     </div>
     ${fila(outras, TAMANHO_PRATELEIRA)}
   </section>` : ''}
@@ -236,7 +251,7 @@ function pecaPg(p) {
 // ——— pedido ———
 const pedido = () => `
 <div class="pagina pagina--estreita">
-  ${cabeca('O seu pedido', 'Confirme as peças e envie-mo por email ou pelo Instagram; respondo com o total e os portes.')}
+  ${cabeca(t('O seu pedido'), t('Confirme as peças e envie-mo por email ou pelo Instagram; respondo com o total e os portes.'))}
   ${miolosDoPedido()}
 </div>`;
 
@@ -248,15 +263,15 @@ const porEncomenda = () => `
     ${POR_ENCOMENDA.exemplos.map((x) => `<li><figure>${foto(x.foto, { alt: x.t, sizes: '(min-width: 761px) 22vw, 44vw' })}<figcaption>${esc(x.t)}</figcaption></figure></li>`).join('\n    ')}
   </ul>
   <section class="ideia" aria-labelledby="t-ideia">
-    <h2 id="t-ideia">Conte-me a sua ideia</h2>
+    <h2 id="t-ideia">${t('Conte-me a sua ideia')}</h2>
     ${formularioEncomenda()}
   </section>
   <section class="lojas" id="lojas" aria-labelledby="t-lojas">
-    <span class="lojas__foto">${foto(POR_ENCOMENDA.lojas.foto, { alt: 'Três casinhas de cerâmica num pau de madeira do mar, feitas para uma loja', sizes: '(min-width: 761px) 220px, 160px' })}</span>
+    <span class="lojas__foto">${foto(POR_ENCOMENDA.lojas.foto, { alt: t('Três casinhas de cerâmica num pau de madeira do mar, feitas para uma loja'), sizes: '(min-width: 761px) 220px, 160px' })}</span>
     <div class="lojas__texto">
       <h2 id="t-lojas">${esc(POR_ENCOMENDA.lojas.titulo)}</h2>
       <p>${esc(POR_ENCOMENDA.lojas.frase)}</p>
-      <a class="botao botao--secundario" href="${esc(mailEncomendaLoja())}">${icone('loja')}<span>Pedir as condições de revenda</span></a>
+      <a class="botao botao--secundario" href="${esc(mailEncomendaLoja())}">${icone('loja')}<span>${t('Pedir as condições de revenda')}</span></a>
     </div>
   </section>
 </div>`;
@@ -265,12 +280,12 @@ const porEncomenda = () => `
 const sobre = () => `
 <div class="pagina">
   <div class="sobre">
-    <figure class="sobre__foto">${foto('pintar-caras', { alt: 'Um prato com uma cara, a ser pintado em cima de jornais', sizes: '(min-width: 861px) 380px, 240px', prioridade: true })}</figure>
+    <figure class="sobre__foto">${foto('pintar-caras', { alt: t('Um prato com uma cara, a ser pintado em cima de jornais'), sizes: '(min-width: 861px) 380px, 240px', prioridade: true })}</figure>
     <div class="sobre__texto">
       <h1>${esc(SOBRE.titulo)}</h1>
       <p class="sobre__entrada">${esc(SOBRE.texto[0])}</p>
-      ${SOBRE.texto.slice(1).map((t) => `<p>${esc(t)}</p>`).join('\n      ')}
-      <a class="botao botao--principal" href="${url('/loja/')}">Ver as peças</a>
+      ${SOBRE.texto.slice(1).map((x) => `<p>${esc(x)}</p>`).join('\n      ')}
+      <a class="botao botao--principal" href="${url('/loja/')}">${t('Ver as peças')}</a>
     </div>
   </div>
 </div>`;
@@ -285,8 +300,8 @@ const encomendar = () => `
   <dl class="condicoes">
     ${ENCOMENDAR.envios().map((x) => `<div><dt>${esc(x.t)}</dt><dd>${x.d}</dd></div>`).join('\n    ')}
   </dl>
-  <p class="nota">As condições completas, a livre resolução e a garantia estão nos <a href="${url('/termos/')}">termos e condições</a>.</p>
-  <a class="botao botao--principal" href="${url('/loja/')}">Ver as peças</a>
+  <p class="nota">${t('As condições completas, a livre resolução e a garantia estão nos')} <a href="${url('/termos/')}">${t('termos e condições')}</a>.</p>
+  <a class="botao botao--principal" href="${url('/loja/')}">${t('Ver as peças')}</a>
 </div>`;
 
 // ——— contactos ———
@@ -296,7 +311,7 @@ const contactos = () => `
   <div class="canais">${CONTACTOS.canais.map((c) => canalHtml(c, 'canal')).join('\n')}</div>
   <p class="atelier">${icone('local')}<span>${esc(CONTACTOS.atelier)}</span></p>
   <details class="quem">
-    <summary>Quem vende</summary>
+    <summary>${t('Quem vende')}</summary>
     ${identificacao()}
   </details>
 </div>`;
@@ -307,15 +322,17 @@ const legal = (L) => `
   <div class="legal-texto">${L.html()}</div>
 </div>`;
 
+/** A página de erro serve as duas línguas (o GitHub Pages só tem uma 404): em português, com uma linha em inglês. */
 const erro = () => `
 <div class="pagina pagina--estreita pagina--erro">
-  <div class="erro__cara">${logotipo('simbolo', { classe: 'erro__simbolo', alt: '' })}<span class="erro__zzz" aria-hidden="true">zzz</span></div>
+  <div class="erro__cara">${logotipo('simbolo', { classe: 'erro__simbolo', alt: '' })}</div>
   ${cabeca(esc(ERRO.titulo), esc(ERRO.frase))}
-  <a class="botao botao--principal" href="${url('/loja/')}">Ir para a loja</a>
+  <a class="botao botao--principal" href="${url('/loja/')}">${t('Ir para a loja')}</a>
+  ${EN ? '' : `<p class="erro__outra" lang="en">This page doesn’t exist. <a href="${urlNaLingua('/loja/', 'en')}" hreflang="en-GB">See the shop in English</a></p>`}
 </div>`;
 
 export const variante = {
-  nome: 'Marafada',
+  nome: 'Limas’Crafts',
   tema: '#ffffff',
   fontes: ['shantell-sans.woff2', 'signika.woff2'],
   cabecalho, rodape, inicio, loja, peca: pecaPg, pedido, porEncomenda, sobre, encomendar, contactos, legal, erro,

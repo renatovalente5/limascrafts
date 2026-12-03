@@ -1,30 +1,33 @@
-// Constrói uma proposta do site da Limas'Crafts em _site/ (ou noutra pasta).
-//   node src/build.mjs --variante=a --base= --base-img= --site=http://127.0.0.1:8981 --propostas='{"a":"",…}' --saida=_site
-// A proposta A leva também os ficheiros partilhados (assets/); a B e a C usam-nos da A (--base-img).
+// Constrói o site da Limas'Crafts numa língua (em _site/ ou noutra pasta). O scripts/construir.sh corre-o duas vezes:
+// primeiro o português (com --limpar: apaga a pasta, copia os assets/ e escreve os reencaminhamentos das propostas
+// antigas), depois o inglês, em /en/.
+//   node src/build.mjs --lingua=pt --limpar --base= --site=http://127.0.0.1:8981 --saida=_site
+//   node src/build.mjs --lingua=en --base= --site=http://127.0.0.1:8981 --saida=_site
+// A língua escolhe-se ANTES de carregar o resto (o conteudo.mjs e o site.mjs leem-na quando são carregados).
 import { mkdirSync, writeFileSync, cpSync, rmSync, existsSync } from 'node:fs';
 import { join, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { CFG } from './util.mjs';
+import { CFG, LINGUAS, PREFIXO, FALTA, traduzCaminho, absoluto, esc } from './util.mjs';
 
 const raiz = join(dirname(fileURLToPath(import.meta.url)), '..');
 const args = Object.fromEntries(process.argv.slice(2).map((a) => {
   const m = a.match(/^--([^=]+)=?(.*)$/);
   return m ? [m[1], m[2]] : [a, ''];
 }));
-CFG.variante = args.variante || 'a';
+CFG.lingua = args.lingua || 'pt';
+if (!LINGUAS.includes(CFG.lingua)) throw new Error(`Língua desconhecida: ${CFG.lingua}`);
 CFG.base = (args.base || '').replace(/\/$/, '');
-CFG.baseImg = (args['base-img'] ?? CFG.base).replace(/\/$/, '');
 CFG.site = (args.site || CFG.site).replace(/\/$/, '');
-CFG.propostas = args.propostas ? JSON.parse(args.propostas) : null;
 CFG.previa = args.final !== 'sim';
 CFG.versao = args.versao || String(Date.now()).slice(-6);
 const saida = join(raiz, args.saida || '_site');
+const limpar = 'limpar' in args;
 
-const { variante } = await import(`./${CFG.variante}.mjs`);
+const { variante } = await import('./site.mjs');
 const { documento } = await import('./layout.mjs');
 const { listaDePaginas, pecasJson } = await import('./paginas.mjs');
 
-if (CFG.variante === 'a') {
+if (limpar) {
   if (existsSync(saida)) rmSync(saida, { recursive: true, force: true });
   mkdirSync(saida, { recursive: true });
   cpSync(join(raiz, 'assets'), join(saida, 'assets'), { recursive: true, filter: (f) => !f.endsWith('.DS_Store') });
@@ -32,14 +35,54 @@ if (CFG.variante === 'a') {
   writeFileSync(join(saida, 'robots.txt'), CFG.previa ? 'User-agent: *\nDisallow: /\n' : 'User-agent: *\nAllow: /\n');
 }
 
-let n = 0;
-for (const pg of listaDePaginas(variante)) {
-  const html = documento(variante, pg);
-  const ficheiro = pg.caminho.endsWith('.html') ? join(saida, pg.caminho) : join(saida, pg.caminho, 'index.html');
+/** Escreve um ficheiro do site, e recusa escrever duas vezes no mesmo endereço (nesta construção). */
+const escritos = new Set();
+function escrever(caminho, html) {
+  const ficheiro = caminho.endsWith('.html') || caminho.endsWith('.json') ? join(saida, caminho) : join(saida, caminho, 'index.html');
+  if (escritos.has(ficheiro)) throw new Error(`Dois ficheiros no mesmo endereço: ${caminho}`);
+  escritos.add(ficheiro);
   mkdirSync(dirname(ficheiro), { recursive: true });
   writeFileSync(ficheiro, html);
-  n += 1;
 }
-mkdirSync(saida, { recursive: true });
-writeFileSync(join(saida, 'pecas.json'), JSON.stringify(pecasJson()));
-console.log(`proposta ${CFG.variante.toUpperCase()} «${variante.nome}»: ${n} páginas em ${saida.replace(raiz + '/', '')}`);
+
+const paginas = listaDePaginas(variante);
+for (const pg of paginas) escrever(traduzCaminho(pg.caminho), documento(variante, pg));
+escrever(`${PREFIXO[CFG.lingua]}/pecas.json`, JSON.stringify(pecasJson()));
+
+// ——— os endereços das propostas B e C, que a Clarisa recebeu: levam à mesma página do site (só na construção pt) ———
+let stubs = 0;
+if (CFG.lingua === 'pt') {
+  const { PREFIXOS_ANTIGOS, CAMINHOS_ANTIGOS } = await import('./reencaminhar.mjs');
+  const existe = new Set(paginas.map((pg) => pg.caminho));
+  const destino = (c) => (existe.has(c) ? c : c.startsWith('/pecas/') || c.startsWith('/loja/') ? '/loja/' : '/');
+  for (const prefixo of PREFIXOS_ANTIGOS) {
+    for (const c of CAMINHOS_ANTIGOS) {
+      const para = destino(c);
+      if (para !== c) console.warn(`~ ${prefixo}${c} → ${para} (a página já não existe)`);
+      const href = `${CFG.base}${para}`;
+      escrever(`${prefixo}${c}`, `<!doctype html>
+<html lang="pt-PT">
+<head>
+<meta charset="utf-8">
+<meta name="generator" content="redirect-stub">
+<meta name="robots" content="noindex">
+<title>Limas’Crafts</title>
+<link rel="canonical" href="${esc(absoluto(para, 'pt'))}">
+<meta http-equiv="refresh" content="0; url=${esc(href)}">
+</head>
+<body>
+<p><a id="go" href="${esc(href)}">Limas’Crafts</a></p>
+<script>location.replace(document.getElementById('go').href + location.hash);</script>
+</body>
+</html>
+`);
+      stubs += 1;
+    }
+  }
+}
+
+console.log(`${CFG.lingua}: ${paginas.length} páginas${stubs ? ` e ${stubs} reencaminhamentos` : ''} em ${saida.replace(raiz + '/', '')}${PREFIXO[CFG.lingua]}/`);
+if (FALTA.size) {
+  console.error(`Por traduzir (${FALTA.size}):\n${[...FALTA].map((x) => `  - ${x}`).join('\n')}`);
+  process.exit(1);
+}

@@ -1,4 +1,4 @@
-// Servidor local da pré-visualização (as três propostas em _site/): node scripts/servir.mjs [porta] [pasta]
+// Servidor local da pré-visualização (o site em _site/, nas duas línguas): node scripts/servir.mjs [porta] [pasta]
 import { createServer } from 'node:http';
 import { readFile, stat } from 'node:fs/promises';
 import { join, extname, normalize } from 'node:path';

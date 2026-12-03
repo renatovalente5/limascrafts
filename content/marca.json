@@ -26,5 +26,16 @@
     "nome": null,
     "nif": null,
     "morada": null
-  }
+  },
+  "lema_en": "Made by hand, slowly, with pleasure and with the Algarve “zen”.",
+  "descricao_en": "Artistic ceramics made by hand by Clarisa Lima in her studio in Paderne (Albufeira, Algarve): plates, fish, masks, wind chimes and nativity scenes. Shipping across Portugal and to Europe.",
+  "atelier_en": "Paderne, near Albufeira and Boliqueime, on the N270",
+  "historia_en": [
+    "My name is Clarisa Lima and I make artistic ceramics in my studio in Paderne, between Albufeira and Boliqueime.",
+    "I came from Romania and Portugal became my adopted country. I started Limas’Crafts in 2014 with cork, wood and recycled materials; in 2017 I fell in love with clay and never let it go.",
+    "Every piece is shaped and painted by hand, slowly. The plates are all different and carry my fingerprints. I’m inspired by the sea, the swallows, the fig trees and the cats, who are my studio helpers.",
+    "I sell to anyone who finds me and to shops too, and I make custom pieces: your ideas and my hands, together."
+  ],
+  "envios_en": "Across Portugal and to Europe, by courier or by post (CTT).",
+  "revenda_en": "I make pieces for shops, in series or in exclusive lines, with the shop’s own idea and design."
 }

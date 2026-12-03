@@ -5,18 +5,19 @@ Site da **Limas'Crafts** (@limascrafts): cerâmica artística feita à mão por 
 ao pedido e o pedido segue já escrito por email (ou é copiado para a conversa do Instagram); a Clarisa responde com o
 total, os portes e a forma de pagamento.
 
-- Pré-visualização: https://renatovalente5.github.io/limascrafts/ (noindex). Três sites para a marca escolher, cada um
-  com o seu logótipo, cabeçalho, rodapé, início, loja e ficha (o conteúdo, o pedido e os textos legais são os mesmos):
-  - A «Azulejo» na raiz — branco de barro e azul-cobalto, o peixe-esqueleto da travessa dela; Aleo + Nunito Sans;
-  - B «Assinatura» em `/propostas/b/` — o nome manuscrito com um coração, verde-oliva e terracota; Epilogue;
-  - C «Marafada» em `/propostas/c/` — a cara das «meninas sonhadoras», turquesa e coral; Shantell Sans + Signika.
-- Conteúdo: `content/marca.json` e `content/pecas.json` (41 peças em 5 categorias, com as publicações de origem). O que
-  a Clarisa ainda não disse aparece «[por confirmar: …]» e o `testar.mjs --final` não deixa ir para o ar assim.
+- Pré-visualização: https://renatovalente5.github.io/limascrafts/ (noindex), em português, e em inglês em `/en/`.
+  É a proposta C «Marafada», a que a Clarisa escolheu (2 dez 2026), com o logótipo DELA (o sol com o coração e a
+  espiral, das etiquetas e do carimbo) melhorado; Shantell Sans + Signika. Os links das propostas B e C que ela
+  recebeu (`/propostas/b/…`, `/propostas/c/…`) levam à mesma página do site (`src/reencaminhar.mjs`).
+- Conteúdo: `content/marca.json` e `content/pecas.json` (41 peças em 5 categorias), com os campos em inglês ao lado
+  («nome_en», «frase_en», «slug_en»…). As frases do site em inglês: `src/textos-en.mjs`; as páginas legais em inglês:
+  `src/legal-en.mjs` (prevalece o português). Uma frase sem tradução para a construção.
+- O que a Clarisa ainda não disse aparece «[por confirmar: …]» e o `testar.mjs --final` não deixa ir para o ar assim.
 - Imagens: `media/fotos/` (recortes 4:5 das fotografias dela, sem os preços escritos por cima) → `scripts/imagens.py` →
-  `assets/img/`. Logótipos: `assets/marca/` (desenhados para ela; ela não tinha logótipo).
+  `assets/img/`. Logótipo: `assets/marca/` (de `_cliente/ferramentas/logo-dela.py` → `marca-site.mjs`).
 
 ```sh
 python3 scripts/imagens.py      # versões web das fotografias (só quando media/ muda)
-sh scripts/construir.sh          # gera _site/ (local: node scripts/servir.mjs → http://127.0.0.1:8981)
-node scripts/testar.mjs          # ligações, imagens, partilhas, noindex, o pedido e as frases que a lei proíbe
+sh scripts/construir.sh          # gera _site/ nas duas línguas (local: node scripts/servir.mjs → http://127.0.0.1:8981)
+node scripts/testar.mjs          # páginas e reencaminhamentos (contra a lista), ligações, línguas, o pedido, a lei
 ```
