@@ -1,8 +1,10 @@
-# A PRÉ-VISUALIZAÇÃO do site da Limas'Crafts no GitHub Pages: https://renatovalente5.github.io/limascrafts/
+# O site da Limas'Crafts no GitHub Pages, no domínio https://limascrafts.pt (o DNS está na Cloudflare, com os registos
+# do GitHub Pages em «DNS only»). O endereço antigo, https://renatovalente5.github.io/limascrafts/…, reencaminha para
+# lá com o caminho.
 #
 # Cada envio para a main constrói o site em português (na raiz) e em inglês (/en/), com os reencaminhamentos dos
-# links das propostas antigas (/propostas/b/ e /propostas/c/), sempre com noindex; o que a Clarisa ainda não disse
-# aparece «[por confirmar: …]».
+# links das propostas antigas (/propostas/b/ e /propostas/c/). AINDA é pré-visualização: noindex, robots.txt
+# «Disallow: /», e o que a Clarisa ainda não disse aparece «[por confirmar: …]». Para abrir ao Google: --final=sim.
 # As imagens e os logótipos já vão feitos no repositório (scripts/imagens.py e _cliente/ferramentas/ correm-se à mão).
 name: Pré-visualização
 
@@ -30,9 +32,9 @@ jobs:
         with:
           node-version: 22
       - name: Construir o site (português e inglês)
-        run: sh scripts/construir.sh /limascrafts https://renatovalente5.github.io
+        run: sh scripts/construir.sh "" https://limascrafts.pt
       - name: Testar
-        run: node scripts/testar.mjs _site /limascrafts
+        run: node scripts/testar.mjs _site
       - name: Conferir o que sai
         run: |
           set -euo pipefail
@@ -41,6 +43,9 @@ jobs:
           done
           grep -q 'name="robots" content="noindex' _site/index.html || { echo "a pré-visualização tem de ser noindex"; exit 1; }
           grep -q 'name="robots" content="noindex' _site/en/index.html || { echo "a pré-visualização tem de ser noindex (en)"; exit 1; }
+          grep -q '<meta property="og:url" content="https://limascrafts.pt/">' _site/index.html || { echo "o endereço do site tem de ser https://limascrafts.pt/"; exit 1; }
+          grep -q '<meta property="og:url" content="https://limascrafts.pt/en/">' _site/en/index.html || { echo "o endereço do site tem de ser https://limascrafts.pt/en/"; exit 1; }
+          if grep -rl 'renatovalente5.github.io' _site; then echo "sobrou o endereço do github.io"; exit 1; fi
           echo "ok: $(find _site -type f | wc -l | tr -d ' ') ficheiros"
       - uses: actions/configure-pages@983d7736d9b0ae728b81ab479565c72886d7745b # v5
       - uses: actions/upload-pages-artifact@56afc609e74202658d3ffba0e8f6dda462b719fa # v3

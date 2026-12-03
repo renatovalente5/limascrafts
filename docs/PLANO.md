@@ -21,6 +21,9 @@ site, e TEM logótipo (nas etiquetas, no cartão e no carimbo de barro; não apa
 - Pedido = cesto no localStorage (o mesmo nas duas línguas) → email (mailto) ou Instagram (copia o texto e abre
   ig.me/m/limascrafts). O site.js escreve-o na língua da página.
 - Reencaminhamentos: os links antigos `/propostas/b|c/…` (a lista é história: `src/reencaminhar.mjs`).
+- Domínio: limascrafts.pt (comprado pelo Renato na Hostinger a 3 dez 2026). Os nameservers são os da Cloudflare
+  (kelly/toby, zona no plano Free), com os registos do GitHub Pages em «DNS only»: A/AAAA e www → github.io. O
+  backoffice e os pagamentos vão depois para um Worker na mesma zona.
 
 ## Por confirmar com a Clarisa
 - Preços (a maioria), portes, prazo, pagamentos (quer pagar no site), nome/NIF/morada para as páginas legais.
