@@ -26,7 +26,7 @@ site, e TEM logótipo (nas etiquetas, no cartão e no carimbo de barro; não apa
   backoffice e os pagamentos vão depois para um Worker na mesma zona.
 
 ## Por confirmar com a Clarisa
-- Preços (a maioria), portes, prazo, pagamentos (quer pagar no site), nome/NIF/morada para as páginas legais.
+- Preços (a maioria), portes (Portugal e UE), prazo, pagamentos no site (o fornecedor e a conta são dela).
 - O logótipo: o dela decalcado («fiel») ou com a geometria limpa («melhorado», o que está no site).
 - A revisão do inglês. A fotografia do atelier (o original) e uma dela (opcional). Se dá workshops.
 - Quando for para o ar a sério: tirar o noindex (`--final=sim`) e fazer o sitemap com as duas línguas.
