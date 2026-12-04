@@ -1,0 +1,193 @@
+// As regras das peças (src/lib/regras.mjs): o que bloqueia a publicação, o que esconde uma peça, o que só avisa, a
+// ordem das peças, os endereços novos e o que o painel não pode mudar. O painel da Limas'Crafts usa uma cópia byte a
+// byte deste ficheiro (estatico/js/regras.js), por isso estas provas valem para os três leitores.
+//   node scripts/test-regras.mjs
+import assert from 'node:assert/strict';
+import * as R from '../src/lib/regras.mjs';
+
+let passou = 0;
+const falhas = [];
+function prova(nome, f) {
+  try { f(); passou++; } catch (e) { falhas.push(`✗ ${nome}\n    ${String(e.message).split('\n').join('\n    ')}`); }
+}
+
+/* Uma peça como as de hoje (a prato-gato, com o estado que a migração lhe dá). */
+const gato = () => ({
+  id: 'prato-gato', nome: 'Prato «Eu ❤ o meu gato»', nome_en: '“Eu ❤ o meu gato” plate', categoria: 'pratos', preco: 12,
+  unica: false, estado: 'a-venda', frase: 'Para quem tem um gato a mandar lá em casa.', frase_en: 'For anyone with a cat running the house.',
+  fotos: ['prato-gato-1'], data: '2025-12-11', slug_en: 'i-love-my-cat-plate', fonte: ['DSHl12yjUKC'],
+});
+const CTX = { id: 'prato-gato', categorias: ['pratos', 'parede', 'espanta-espiritos', 'casa', 'natal'], fotos: ['prato-gato-1', 'outra'] };
+const chaves = (l) => l.map((p) => p.chave);
+const comChave = (l, c) => l.find((p) => p.chave === c);
+const dados = (pecas, extra = {}) => ({
+  categorias: [{ id: 'pratos', nome: 'Pratos', foto: 'cat-pratos' }, { id: 'casa', nome: 'Casa', foto: 'cat-casa' }],
+  pecas: Object.fromEntries(pecas.map((p) => [p.id, R.serializar(p)])),
+  ficheirosFotos: ['prato-gato-1', 'outra', 'cat-pratos', 'cat-casa'],
+  ...extra,
+});
+
+// ——— a forma dos ficheiros e os endereços ———
+prova('gerarSlug: tira acentos, aspas e símbolos', () => assert.equal(R.gerarSlug('Prato «Menina sonhadora»', []), 'prato-menina-sonhadora'));
+prova('gerarSlug: um nome repetido ganha -2', () => assert.equal(R.gerarSlug('Prato gato', ['prato-gato']), 'prato-gato-2'));
+prova('gerarSlug: -3 quando o -2 também existe', () => assert.equal(R.gerarSlug('Prato gato', new Set(['prato-gato', 'prato-gato-2'])), 'prato-gato-3'));
+prova('gerarSlug: um nome só com símbolos dá «peca»', () => assert.equal(R.gerarSlug('❤️!!', []), 'peca'));
+prova('gerarSlug: até 80 letras, sem hífen no fim', () => { const s = R.gerarSlug('a'.repeat(79) + ' bbbb', []); assert.ok(s.length <= 80 && !s.endsWith('-'), s); });
+prova('serializar: 2 espaços e \\n no fim', () => assert.equal(R.serializar({ a: 1 }), '{\n  "a": 1\n}\n'));
+prova('terminacaoDe', () => { assert.equal(R.terminacaoDe('x\n'), '\n'); assert.equal(R.terminacaoDe('x'), ''); });
+prova('ficheiroDaPeca e idDoFicheiro', () => {
+  assert.equal(R.ficheiroDaPeca('prato-gato'), 'content/pecas/prato-gato.json');
+  assert.equal(R.idDoFicheiro('content/pecas/prato-gato.json'), 'prato-gato');
+  assert.equal(R.idDoFicheiro('content/pecas/../x.json'), null);
+  assert.equal(R.idDoFicheiro('content/categorias.json'), null);
+});
+prova('slugEnDe: o slug_en quando há; senão, do nome inglês', () => {
+  assert.equal(R.slugEnDe(gato()), 'i-love-my-cat-plate');
+  const { slug_en, ...sem } = gato();
+  assert.equal(R.slugEnDe(sem), 'eu-o-meu-gato-plate');
+});
+prova('nomeDeFotoValido', () => { assert.ok(R.nomeDeFotoValido('prato-gato-1')); assert.ok(!R.nomeDeFotoValido('Foto 1')); assert.ok(!R.nomeDeFotoValido('')); });
+
+// ——— os problemas de uma peça ———
+prova('uma peça como as de hoje não tem problemas', () => assert.deepEqual(R.problemasDaPeca(gato(), CTX), []));
+prova('sem nome inglês: esconde a peça (neutraliza)', () => {
+  const p = comChave(R.problemasDaPeca({ ...gato(), nome_en: '' }, CTX), 'peca:prato-gato:nome_en');
+  assert.equal(p?.classe, 'neutraliza'); assert.equal(p.efeito, 'esconder'); assert.equal(p.campo, 'nome_en');
+});
+prova('sem nome: esconde', () => assert.equal(comChave(R.problemasDaPeca({ ...gato(), nome: '  ' }, CTX), 'peca:prato-gato:nome')?.efeito, 'esconder'));
+prova('com descrição e sem a inglesa: esconde', () => assert.equal(comChave(R.problemasDaPeca({ ...gato(), frase_en: '' }, CTX), 'peca:prato-gato:frase_en')?.efeito, 'esconder'));
+prova('sem preço: avisa, e NÃO é lembrete (impede uma peça nova)', () => {
+  const p = comChave(R.problemasDaPeca({ ...gato(), preco: null }, CTX), 'peca:prato-gato:preco');
+  assert.equal(p?.classe, 'avisa'); assert.ok(!p.lembrete); assert.equal(p.mensagem, 'Falta o preço.');
+});
+prova('preço com 3 casas: preco:numero', () => assert.ok(chaves(R.problemasDaPeca({ ...gato(), preco: 12.345 }, CTX)).includes('peca:prato-gato:preco:numero')));
+prova('preço em texto: preco:numero', () => assert.ok(chaves(R.problemasDaPeca({ ...gato(), preco: '12' }, CTX)).includes('peca:prato-gato:preco:numero')));
+prova('preço fora dos limites: preco:limites', () => {
+  assert.ok(chaves(R.problemasDaPeca({ ...gato(), preco: 0.2 }, CTX)).includes('peca:prato-gato:preco:limites'));
+  assert.ok(chaves(R.problemasDaPeca({ ...gato(), preco: 20000 }, CTX)).includes('peca:prato-gato:preco:limites'));
+  assert.ok(!chaves(R.problemasDaPeca({ ...gato(), preco: 0.5 }, CTX)).includes('peca:prato-gato:preco:limites'));
+});
+prova('sem descrição: avisa', () => assert.equal(comChave(R.problemasDaPeca({ ...gato(), frase: '', frase_en: '' }, CTX), 'peca:prato-gato:frase')?.classe, 'avisa'));
+prova('categoria que não existe: esconde', () => assert.equal(comChave(R.problemasDaPeca({ ...gato(), categoria: 'vasos' }, CTX), 'peca:prato-gato:categoria')?.efeito, 'esconder'));
+prova('estado inválido: esconde', () => assert.equal(comChave(R.problemasDaPeca({ ...gato(), estado: 'vendida' }, CTX), 'peca:prato-gato:estado')?.efeito, 'esconder'));
+prova('os três estados valem', () => { for (const e of R.ESTADOS) assert.deepEqual(R.problemasDaPeca({ ...gato(), estado: e }, CTX), []); });
+prova('sem fotografias: esconde', () => assert.equal(comChave(R.problemasDaPeca({ ...gato(), fotos: [] }, CTX), 'peca:prato-gato:fotos')?.efeito, 'esconder'));
+prova('uma fotografia que não existe: sem_fotografia; todas em falta: esconde', () => {
+  const l = R.problemasDaPeca({ ...gato(), fotos: ['prato-gato-1', 'sumiu'] }, CTX);
+  const p = comChave(l, 'peca:prato-gato:foto-em-falta:sumiu');
+  assert.equal(p?.efeito, 'sem_fotografia'); assert.equal(p.foto, 'sumiu');
+  assert.ok(!chaves(l).includes('peca:prato-gato:fotos:nenhuma'));
+  assert.equal(comChave(R.problemasDaPeca({ ...gato(), fotos: ['sumiu'] }, CTX), 'peca:prato-gato:fotos:nenhuma')?.efeito, 'esconder');
+});
+prova('mais de 8 fotografias: avisa', () => assert.ok(chaves(R.problemasDaPeca({ ...gato(), fotos: Array(9).fill('outra') }, CTX)).includes('peca:prato-gato:fotos:muitas')));
+prova('nome comprido de mais: avisa', () => assert.ok(chaves(R.problemasDaPeca({ ...gato(), nome: 'x'.repeat(81) }, CTX)).includes('peca:prato-gato:nome:comprido')));
+prova('medidas sem o inglês: avisa medidas_en', () => {
+  assert.ok(chaves(R.problemasDaPeca({ ...gato(), medidas: '25 cm' }, CTX)).includes('peca:prato-gato:medidas_en'));
+  assert.deepEqual(R.problemasDaPeca({ ...gato(), medidas: '25 cm', medidas_en: '25 cm' }, CTX), []);
+});
+prova('ingles, unica e data com valores errados: avisam', () => {
+  const l = chaves(R.problemasDaPeca({ ...gato(), ingles: 'talvez', unica: 'sim', data: '11/12/2025' }, CTX));
+  for (const c of ['ingles', 'unica', 'data']) assert.ok(l.includes(`peca:prato-gato:${c}`), c);
+  assert.deepEqual(R.problemasDaPeca({ ...gato(), ingles: 'automatico', data: '2026-12-04T10:32' }, CTX), []);
+});
+prova('cada chave tem sempre a mesma classe', () => {
+  const vistas = new Map();
+  const casos = [{ nome: '' }, { nome_en: '' }, { preco: null }, { preco: 'x' }, { preco: 0 }, { categoria: 'x' }, { estado: 'x' }, { fotos: [] }, { fotos: ['z'] }, { frase: '' }, { frase_en: '' }, { medidas: 'a' }];
+  for (const c of casos) for (const p of R.problemasDaPeca({ ...gato(), ...c }, CTX)) {
+    if (vistas.has(p.chave)) assert.equal(vistas.get(p.chave), p.classe, p.chave); else vistas.set(p.chave, p.classe);
+  }
+});
+
+// ——— todos os ficheiros ———
+prova('problemas(): um JSON partido bloqueia', () => {
+  const l = R.problemas({ ...dados([gato()]), pecas: { 'prato-gato': '{ partido' } });
+  assert.equal(comChave(l, 'peca:prato-gato:ilegivel')?.classe, 'bloqueia');
+});
+prova('problemas(): o id tem de ser o nome do ficheiro', () => {
+  const l = R.problemas({ ...dados([]), pecas: { 'prato-gato': R.serializar({ ...gato(), id: 'outro' }) } });
+  assert.equal(comChave(l, 'peca:prato-gato:id')?.classe, 'bloqueia');
+});
+prova('problemas(): um nome de ficheiro inválido bloqueia', () => {
+  const l = R.problemas({ ...dados([]), pecas: { 'Prato Gato': R.serializar({ ...gato(), id: 'Prato Gato' }) } });
+  assert.equal(comChave(l, 'peca:Prato Gato:endereco')?.classe, 'bloqueia');
+});
+prova('problemas(): sem categorias, bloqueia', () => {
+  assert.equal(comChave(R.problemas({ ...dados([gato()]), categorias: null }), 'categorias:ausente')?.classe, 'bloqueia');
+  assert.equal(comChave(R.problemas({ ...dados([gato()]), categorias: '[' }), 'categorias:ilegivel')?.classe, 'bloqueia');
+  assert.equal(comChave(R.problemas({ ...dados([gato()]), categorias: R.serializar({ a: 1 }) }), 'categorias:forma')?.classe, 'bloqueia');
+});
+prova('problemas(): dois slug_en iguais escondem só a segunda (pelo id)', () => {
+  const a = { ...gato(), id: 'a-gato' }; const b = { ...gato(), id: 'b-gato' };
+  const l = R.problemas(dados([b, a]));
+  assert.ok(!chaves(l).includes('peca:a-gato:slug_en:repetido'));
+  assert.equal(comChave(l, 'peca:b-gato:slug_en:repetido')?.efeito, 'esconder');
+});
+prova('problemas(): um slug_en inválido esconde', () => assert.equal(comChave(R.problemas(dados([{ ...gato(), slug_en: 'Cat Plate' }])), 'peca:prato-gato:slug_en')?.efeito, 'esconder'));
+prova('problemas(): perto do teto do ficheiro, um lembrete', () => {
+  const l = R.problemas(dados([{ ...gato(), frase: 'x'.repeat(600), frase_en: 'y'.repeat(600), fonte: ['z'.repeat(52000)] }]));
+  const p = comChave(l, 'peca:prato-gato:tecto');
+  assert.equal(p?.classe, 'avisa'); assert.equal(p.lembrete, true);
+});
+prova('neutralizar(): a fotografia em falta sai; a peça escondida fica «escondida»', () => {
+  const sem = { ...gato(), id: 'sem-nome', nome_en: '', slug_en: 'sem-nome' };
+  const d = dados([{ ...gato(), fotos: ['prato-gato-1', 'sumiu'] }, sem]);
+  const n = R.neutralizar(d, R.problemas(d));
+  assert.deepEqual(n.pecas['prato-gato'].fotos, ['prato-gato-1']);
+  assert.equal(n.pecas['sem-nome'].estado, 'escondida');
+  assert.deepEqual(n.efeitos.map((e) => [e.id, e.efeitos.join(',')]).sort(), [['prato-gato', 'sem_fotografia'], ['sem-nome', 'esconder']]);
+});
+
+// ——— o que o painel não pode mudar ———
+prova('mudancasBloqueadas: as escolhas (opcoes) não mudam', () => assert.deepEqual(R.mudancasBloqueadas({ opcoes: { a: 1 } }, { opcoes: { a: 2 } }), [{ caminho: 'opcoes', motivo: 'mudou' }]));
+prova('mudancasBloqueadas: destaque, fonte e confirmar não mudam; uma chave nova também não', () => {
+  assert.deepEqual(R.mudancasBloqueadas({ destaque: true }, {}), [{ caminho: 'destaque', motivo: 'saiu' }]);
+  assert.deepEqual(R.mudancasBloqueadas({}, { truque: 1 }), [{ caminho: 'truque', motivo: 'chave_nova' }]);
+});
+prova('mudancasBloqueadas: uma peça nova pode nascer com id, data e slug_en', () => assert.deepEqual(R.mudancasBloqueadas({}, { id: 'x', data: '2026-12-04T10:00', slug_en: 'x', nome: 'X', preco: 3 }), []));
+prova('mudancasBloqueadas: a data, o id e o slug_en de uma peça que existe não mudam', () => {
+  assert.deepEqual(R.mudancasBloqueadas({ data: '2025-01-01' }, { data: '2026-01-01' }), [{ caminho: 'data', motivo: 'mudou' }]);
+  assert.deepEqual(R.mudancasBloqueadas(gato(), { ...gato(), slug_en: 'cat' }), [{ caminho: 'slug_en', motivo: 'mudou' }]);
+});
+prova('mudancasBloqueadas: os campos do formulário mudam à vontade', () => assert.deepEqual(R.mudancasBloqueadas(gato(), { ...gato(), nome: 'Outro', preco: 30, estado: 'esgotada', medidas: '20 cm', medidas_en: '20 cm', ingles: 'automatico' }), []));
+prova('ordenarComo: as chaves que havia ficam no lugar; as novas pela ordem do formulário', () => {
+  const r = R.ordenarComo({ id: 'x', nome: 'X', fotos: [], fonte: [] }, { id: 'x', nome: 'X', medidas: 'm', fotos: [], fonte: [], estado: 'a-venda' });
+  assert.deepEqual(Object.keys(r), ['id', 'nome', 'estado', 'medidas', 'fotos', 'fonte']);
+});
+
+// ——— a ordem e o estado ———
+const p = (id, estado, data, nome = id) => ({ id, estado, data, nome });
+prova('ordemDoSite: as à venda primeiro, as mais novas primeiro, as esgotadas no fim', () => {
+  const l = [p('esg-nova', 'esgotada', '2026-12-01'), p('velha', 'a-venda', '2025-01-01'), p('nova', 'a-venda', '2026-12-04T10:00')].sort(R.ordemDoSite);
+  assert.deepEqual(l.map((x) => x.id), ['nova', 'velha', 'esg-nova']);
+});
+prova('ordemDoSite: no mesmo dia, a da hora mais tarde primeiro; empate pelo nome', () => {
+  const l = [p('b', 'a-venda', '2026-12-04', 'Bule'), p('a', 'a-venda', '2026-12-04', 'Asa'), p('c', 'a-venda', '2026-12-04T09:00')].sort(R.ordemDoSite);
+  assert.deepEqual(l.map((x) => x.id), ['c', 'a', 'b']);
+});
+prova('ordemDoPainel: só pela data (o estado não mexe na lista)', () => {
+  const l = [p('a', 'a-venda', '2025-01-01'), p('b', 'esgotada', '2026-01-01'), p('c', 'escondida', '2024-01-01')].sort(R.ordemDoPainel);
+  assert.deepEqual(l.map((x) => x.id), ['b', 'a', 'c']);
+});
+prova('estadoDe, noSite e aVenda', () => {
+  assert.equal(R.estadoDe({ estado: 'esgotada' }), 'esgotada');
+  assert.equal(R.estadoDe({ estado: 'xyz' }), 'escondida');
+  assert.equal(R.estadoDe({}), 'escondida');
+  assert.ok(R.noSite({ estado: 'esgotada' }) && !R.noSite({ estado: 'escondida' }));
+  assert.ok(R.aVenda({ estado: 'a-venda' }) && !R.aVenda({ estado: 'esgotada' }));
+});
+prova('fotosEmUso: as das peças e as das categorias', () => {
+  const u = R.fotosEmUso(dados([{ ...gato(), fotos: ['prato-gato-1', 'outra'] }]));
+  for (const n of ['prato-gato-1', 'outra', 'cat-pratos', 'cat-casa']) assert.ok(u.has(n), n);
+});
+prova('as constantes do desenho', () => {
+  assert.deepEqual(R.ESTADOS, ['a-venda', 'esgotada', 'escondida']);
+  assert.deepEqual(R.NOMES_ESTADOS, { 'a-venda': 'À venda', esgotada: 'Esgotada', escondida: 'Escondida' });
+  assert.deepEqual(R.CAMPOS_DE_NASCENCA, ['id', 'data', 'slug_en']);
+  assert.deepEqual(R.TAMANHOS, { nome: 80, frase: 600, medidas: 80, fotos: 8, nomeFoto: 100 });
+  assert.deepEqual(R.LIMITES, { preco: [0.5, 10000] });
+  assert.ok(!R.CAMPOS_EDITAVEIS.includes('data') && R.CAMPOS_EDITAVEIS.includes('estado'));
+});
+
+for (const f of falhas) console.error(f);
+console.log(`${falhas.length ? '✗' : 'ok:'} ${passou} provas passaram, ${falhas.length} falharam`);
+process.exit(falhas.length ? 1 : 0);
