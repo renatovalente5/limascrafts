@@ -1,0 +1,47 @@
+{
+  "id": "queimador-incenso-tarot",
+  "nome": "Queimador de incenso Tarot",
+  "nome_en": "Tarot incense holder",
+  "categoria": "casa",
+  "preco": 9,
+  "unica": false,
+  "estado": "a-venda",
+  "frase": "As cartas do Tarot em relevo, com um furo para o pauzinho de incenso.",
+  "frase_en": "Tarot cards in relief, with a hole for the incense stick.",
+  "fotos": [
+    "tarot-sol",
+    "tarot-estrela",
+    "tarot-lua"
+  ],
+  "data": "2025-11-02",
+  "slug_en": "tarot-incense-holder",
+  "opcoes": {
+    "rotulo": "Carta",
+    "valores": [
+      {
+        "id": "sol",
+        "rotulo": "O Sol",
+        "foto": "tarot-sol",
+        "rotulo_en": "The Sun"
+      },
+      {
+        "id": "estrela",
+        "rotulo": "A Estrela",
+        "foto": "tarot-estrela",
+        "rotulo_en": "The Star"
+      },
+      {
+        "id": "lua",
+        "rotulo": "A Lua",
+        "foto": "tarot-lua",
+        "rotulo_en": "The Moon"
+      }
+    ],
+    "rotulo_en": "Card"
+  },
+  "fonte": [
+    "DRmehtwgJZE",
+    "DRmeCLGgCsD"
+  ],
+  "confirmar": "preço lido numa fotografia cortada (Black Friday 2025)"
+}

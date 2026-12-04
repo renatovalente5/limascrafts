@@ -1,0 +1,19 @@
+{
+  "id": "coracao-pomba",
+  "nome": "Coração com pomba",
+  "nome_en": "Heart with a dove",
+  "categoria": "parede",
+  "preco": null,
+  "unica": false,
+  "estado": "a-venda",
+  "frase": "Coração turquesa com rendas em relevo e uma pomba branca, para pendurar com uma fita.",
+  "frase_en": "A turquoise heart with lace in relief and a white dove, to hang with a ribbon.",
+  "fotos": [
+    "coracao-pomba-1"
+  ],
+  "data": "2026-06-22",
+  "slug_en": "heart-with-a-dove",
+  "fonte": [
+    "DZ4gXy1lkAK"
+  ]
+}

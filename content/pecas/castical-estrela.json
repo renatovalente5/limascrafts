@@ -1,0 +1,39 @@
+{
+  "id": "castical-estrela",
+  "nome": "Castiçal estrela",
+  "nome_en": "Star candle holder",
+  "categoria": "casa",
+  "preco": 6,
+  "unica": false,
+  "estado": "a-venda",
+  "frase": "Estrela vazada, com rendas em relevo, para uma vela pequena.",
+  "frase_en": "A pierced star with lace in relief, for a small candle.",
+  "fotos": [
+    "estrela-turquesa",
+    "estrela-vermelha"
+  ],
+  "data": "2025-11-28",
+  "slug_en": "star-candle-holder",
+  "opcoes": {
+    "rotulo": "Cor",
+    "valores": [
+      {
+        "id": "turquesa",
+        "rotulo": "Turquesa",
+        "foto": "estrela-turquesa",
+        "rotulo_en": "Turquoise"
+      },
+      {
+        "id": "vermelha",
+        "rotulo": "Vermelha",
+        "foto": "estrela-vermelha",
+        "rotulo_en": "Red"
+      }
+    ],
+    "rotulo_en": "Colour"
+  },
+  "fonte": [
+    "DRmehtwgJZE"
+  ],
+  "confirmar": "preço da Black Friday 2025"
+}

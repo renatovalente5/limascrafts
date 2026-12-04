@@ -1,0 +1,38 @@
+{
+  "id": "coracoes",
+  "nome": "Corações",
+  "nome_en": "Hearts",
+  "categoria": "espanta-espiritos",
+  "preco": 30,
+  "unica": false,
+  "estado": "a-venda",
+  "frase": "Um coração grande com rendas e corações pequenos a dançar.",
+  "frase_en": "A big lace heart with little hearts dancing below.",
+  "fotos": [
+    "ee-coracao-vermelho",
+    "ee-coracao-turquesa"
+  ],
+  "data": "2024-12-16",
+  "slug_en": "hearts",
+  "opcoes": {
+    "rotulo": "Cor",
+    "valores": [
+      {
+        "id": "vermelho",
+        "rotulo": "Vermelho",
+        "foto": "ee-coracao-vermelho",
+        "rotulo_en": "Red"
+      },
+      {
+        "id": "turquesa",
+        "rotulo": "Turquesa",
+        "foto": "ee-coracao-turquesa",
+        "rotulo_en": "Turquoise"
+      }
+    ],
+    "rotulo_en": "Colour"
+  },
+  "fonte": [
+    "DDormZpRuP-"
+  ]
+}

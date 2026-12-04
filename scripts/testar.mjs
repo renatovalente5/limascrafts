@@ -8,7 +8,7 @@ import { readFileSync, existsSync, readdirSync, statSync } from 'node:fs';
 import { join, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { procurarFrasesProibidas } from '../legal-comum/index.mjs';
-import { traduzCaminho, HTML_LANG, PREFIXO } from '../src/util.mjs';
+import { traduzCaminho, HTML_LANG, PREFIXO, pecas, categorias, IMAGENS } from '../src/util.mjs';
 import { PREFIXOS_ANTIGOS, CAMINHOS_ANTIGOS } from '../src/reencaminhar.mjs';
 
 const raiz = join(dirname(fileURLToPath(import.meta.url)), '..');
@@ -16,12 +16,11 @@ const args = process.argv.slice(2).filter((a) => !a.startsWith('--'));
 const final = process.argv.includes('--final');
 const site = join(raiz, args[0] || '_site');
 const base = (args[1] || '').replace(/\/$/, '');
-const catalogo = JSON.parse(readFileSync(join(raiz, 'content/pecas.json'), 'utf8'));
 const erros = [];
 const falha = (f, m) => erros.push(`${f.replace(site, '')}: ${m}`);
 
 // ——— que páginas devem existir (o caminho português de cada uma, e o seu endereço em cada língua) ———
-const CAMINHOS = ['/', '/loja/', ...catalogo.categorias.map((c) => `/loja/${c.id}/`), ...catalogo.pecas.map((p) => `/pecas/${p.id}/`),
+const CAMINHOS = ['/', '/loja/', ...categorias.map((c) => `/loja/${c.id}/`), ...pecas.map((p) => `/pecas/${p.id}/`),
   '/pedido/', '/por-encomenda/', '/sobre/', '/como-encomendar/', '/contactos/', '/termos/', '/privacidade/'];
 const esperadas = new Map(); // endereço → { lingua, caminho }
 for (const c of CAMINHOS) for (const l of ['pt', 'en']) esperadas.set(traduzCaminho(c, l), { lingua: l, caminho: c });
@@ -148,9 +147,9 @@ for (const l of ['pt', 'en']) {
   const j = join(site, PREFIXO[l], 'pecas.json');
   if (!existsSync(j)) { falha(j, 'falta o pecas.json do pedido'); continue; }
   const lista = JSON.parse(readFileSync(j, 'utf8'));
-  if (lista.length !== catalogo.pecas.length) falha(j, `${lista.length} peças em vez de ${catalogo.pecas.length}`);
+  if (lista.length !== pecas.length) falha(j, `${lista.length} peças em vez de ${pecas.length}`);
   for (const p of lista) {
-    const original = catalogo.pecas.find((x) => x.id === p.id);
+    const original = pecas.find((x) => x.id === p.id);
     if (!original) { falha(j, `${p.id}: peça que não está no catálogo`); continue; }
     if (semBase(p.url) !== traduzCaminho(`/pecas/${p.id}/`, l)) falha(j, `${p.id}: ligação ${p.url} não é a da ficha em ${l}`);
     if (!ehPagina(p.url)) falha(j, `${p.id}: ligação partida ${p.url}`);
@@ -169,9 +168,8 @@ for (const pasta of ['assets/css', 'assets/fontes']) {
     }
   }
 }
-// as fotografias do catálogo existem todas
-const imagens = JSON.parse(readFileSync(join(raiz, 'content/imagens.json'), 'utf8'));
-for (const p of catalogo.pecas) for (const f of [...p.fotos, ...(p.opcoes?.valores || []).map((o) => o.foto)]) if (!imagens[f]) falha('content/pecas.json', `${p.id}: fotografia desconhecida ${f}`);
+// as fotografias das peças do site existem todas
+for (const p of pecas) for (const f of [...p.fotos, ...(p.opcoes?.valores || []).map((o) => o.foto)]) if (f && !IMAGENS[f]) falha(`content/pecas/${p.id}.json`, `fotografia desconhecida ${f}`);
 
 if (erros.length) { console.error(`${erros.length} problema(s):\n` + erros.slice(0, 80).join('\n')); process.exit(1); }
 const nPt = [...paginas.keys()].filter((e) => !e.startsWith('/en/')).length;

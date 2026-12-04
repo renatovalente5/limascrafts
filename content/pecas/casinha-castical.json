@@ -1,0 +1,39 @@
+{
+  "id": "casinha-castical",
+  "nome": "Casinha castiçal",
+  "nome_en": "Little house candle holder",
+  "categoria": "casa",
+  "preco": 6,
+  "unica": false,
+  "estado": "a-venda",
+  "frase": "Põe-se uma vela lá dentro e a casinha acende-se pelas janelas.",
+  "frase_en": "Put a candle inside and the little house lights up through its windows.",
+  "fotos": [
+    "casinha-laranja",
+    "casinha-branca"
+  ],
+  "data": "2025-11-28",
+  "slug_en": "little-house-candle-holder",
+  "opcoes": {
+    "rotulo": "Cor",
+    "valores": [
+      {
+        "id": "laranja",
+        "rotulo": "Laranja",
+        "foto": "casinha-laranja",
+        "rotulo_en": "Orange"
+      },
+      {
+        "id": "branca",
+        "rotulo": "Branca com coração",
+        "foto": "casinha-branca",
+        "rotulo_en": "White with a heart"
+      }
+    ],
+    "rotulo_en": "Colour"
+  },
+  "fonte": [
+    "DRmeCLGgCsD"
+  ],
+  "confirmar": "preço da Black Friday 2025"
+}

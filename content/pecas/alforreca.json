@@ -1,0 +1,19 @@
+{
+  "id": "alforreca",
+  "nome": "Alforreca",
+  "nome_en": "Jellyfish",
+  "categoria": "espanta-espiritos",
+  "preco": null,
+  "unica": false,
+  "estado": "a-venda",
+  "frase": "Com amor, do oceano: uma alforreca turquesa com tentáculos de fitas.",
+  "frase_en": "With love, from the ocean: a turquoise jellyfish with ribbon tentacles.",
+  "fotos": [
+    "alforreca-1"
+  ],
+  "data": "2026-09-29",
+  "slug_en": "jellyfish",
+  "fonte": [
+    "Dd4AEsvtdpc"
+  ]
+}

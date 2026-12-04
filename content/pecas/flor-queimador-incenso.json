@@ -1,0 +1,39 @@
+{
+  "id": "flor-queimador-incenso",
+  "nome": "Flor queimador de incenso",
+  "nome_en": "Flower incense holder",
+  "categoria": "casa",
+  "preco": 3,
+  "unica": false,
+  "estado": "a-venda",
+  "frase": "Uma flor de barro com um furo para o pauzinho de incenso.",
+  "frase_en": "A clay flower with a hole for the incense stick.",
+  "fotos": [
+    "flor-laranja",
+    "flor-rosa"
+  ],
+  "data": "2025-11-28",
+  "slug_en": "flower-incense-holder",
+  "opcoes": {
+    "rotulo": "Cor",
+    "valores": [
+      {
+        "id": "laranja",
+        "rotulo": "Laranja",
+        "foto": "flor-laranja",
+        "rotulo_en": "Orange"
+      },
+      {
+        "id": "rosa",
+        "rotulo": "Rosa",
+        "foto": "flor-rosa",
+        "rotulo_en": "Pink"
+      }
+    ],
+    "rotulo_en": "Colour"
+  },
+  "fonte": [
+    "DRmeCLGgCsD"
+  ],
+  "confirmar": "preço da Black Friday 2025"
+}

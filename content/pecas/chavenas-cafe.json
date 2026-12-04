@@ -1,0 +1,20 @@
+{
+  "id": "chavenas-cafe",
+  "nome": "Chávenas de café",
+  "nome_en": "Coffee cups",
+  "categoria": "casa",
+  "preco": null,
+  "unica": false,
+  "estado": "a-venda",
+  "frase": "Quentinhas do forno: para fazer velas ou, simplesmente, para tomar café.",
+  "frase_en": "Fresh from the kiln: for making candles or simply for drinking coffee.",
+  "fotos": [
+    "chavena-1",
+    "chavena-2"
+  ],
+  "data": "2024-12-06",
+  "slug_en": "coffee-cups",
+  "fonte": [
+    "DDP1bhrNK8l"
+  ]
+}

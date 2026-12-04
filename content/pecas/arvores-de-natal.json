@@ -1,0 +1,22 @@
+{
+  "id": "arvores-de-natal",
+  "nome": "Árvores de Natal",
+  "nome_en": "Christmas trees",
+  "categoria": "natal",
+  "preco": 6,
+  "unica": false,
+  "estado": "a-venda",
+  "frase": "Árvores vazadas, vermelhas e verdes, para pôr uma luz lá dentro. O Ruizinho já as aprovou.",
+  "frase_en": "Pierced trees in red and green, to put a light inside. Ruizinho has already approved them.",
+  "fotos": [
+    "arvores-natal-1"
+  ],
+  "data": "2026-11-27",
+  "slug_en": "christmas-trees",
+  "destaque": true,
+  "fonte": [
+    "DgPJgq0Fe52",
+    "DRmeCLGgCsD"
+  ],
+  "confirmar": "preço da árvore verde na Black Friday 2025"
+}

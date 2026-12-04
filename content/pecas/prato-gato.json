@@ -1,0 +1,19 @@
+{
+  "id": "prato-gato",
+  "nome": "Prato «Eu ❤ o meu gato»",
+  "nome_en": "“Eu ❤ o meu gato” plate",
+  "categoria": "pratos",
+  "preco": null,
+  "unica": false,
+  "estado": "a-venda",
+  "frase": "Para quem tem um gato a mandar lá em casa. Na fotografia, com o dono do prato.",
+  "frase_en": "“I ❤ my cat”, in Portuguese: for anyone with a cat running the house. In the photo, with the plate’s owner.",
+  "fotos": [
+    "prato-gato-1"
+  ],
+  "data": "2025-12-11",
+  "slug_en": "i-love-my-cat-plate",
+  "fonte": [
+    "DSHl12yjUKC"
+  ]
+}

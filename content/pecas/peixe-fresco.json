@@ -1,0 +1,22 @@
+{
+  "id": "peixe-fresco",
+  "nome": "Peixe «Fresh fish»",
+  "nome_en": "“Fresh fish”",
+  "categoria": "parede",
+  "preco": null,
+  "unica": false,
+  "estado": "a-venda",
+  "frase": "Turquesa e amarelo, com cauda de ráfia: o peixe mais fresco da parede.",
+  "frase_en": "Turquoise and yellow, with a raffia tail: the freshest fish on the wall.",
+  "fotos": [
+    "peixe-fresco-2",
+    "peixe-fresco-1"
+  ],
+  "data": "2025-12-12",
+  "slug_en": "fresh-fish",
+  "destaque": true,
+  "fonte": [
+    "DSKpeXiDSpF",
+    "DSCb9c7jVkO"
+  ]
+}

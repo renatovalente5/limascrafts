@@ -1,0 +1,20 @@
+{
+  "id": "jarra-coracao",
+  "nome": "Jarra branca com coração",
+  "nome_en": "White vase with a heart",
+  "categoria": "casa",
+  "preco": null,
+  "unica": true,
+  "estado": "a-venda",
+  "frase": "Jarra alta de barro branco, com um coração vermelho em relevo.",
+  "frase_en": "A tall white clay vase with a red heart in relief.",
+  "fotos": [
+    "jarra-coracao-1"
+  ],
+  "data": "2025-12-01",
+  "slug_en": "white-vase-with-a-heart",
+  "fonte": [
+    "DRuDJDqAIxc"
+  ],
+  "confirmar": "preço e medidas (a legenda diz que estavam nas fotografias, mas não aparecem)"
+}

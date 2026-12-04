@@ -7,7 +7,7 @@
 import { mkdirSync, writeFileSync, cpSync, rmSync, existsSync } from 'node:fs';
 import { join, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { CFG, LINGUAS, PREFIXO, FALTA, traduzCaminho, absoluto, esc } from './util.mjs';
+import { CFG, LINGUAS, PREFIXO, FALTA, PROBLEMAS, traduzCaminho, absoluto, esc } from './util.mjs';
 
 const raiz = join(dirname(fileURLToPath(import.meta.url)), '..');
 const args = Object.fromEntries(process.argv.slice(2).map((a) => {
@@ -22,6 +22,22 @@ CFG.previa = args.final !== 'sim';
 CFG.versao = args.versao || String(Date.now()).slice(-6);
 const saida = join(raiz, args.saida || '_site');
 const limpar = 'limpar' in args;
+
+// ——— as regras do conteúdo (src/lib/regras.mjs): um «bloqueia» pára ANTES de escrever (o site fica como estava); um
+// «neutraliza» só avisa (a peça sai do site, ou a fotografia não aparece). No GitHub Actions saem como anotações. ———
+const noGitHub = Boolean(process.env.GITHUB_ACTIONS);
+const linha = (p) => String(p.mensagem).replace(/\r?\n/g, ' ');
+const bloqueia = PROBLEMAS.filter((p) => p.classe === 'bloqueia');
+if (CFG.lingua === 'pt') {
+  for (const p of PROBLEMAS.filter((x) => x.classe === 'neutraliza')) {
+    console.warn(noGitHub ? `::warning title=${p.ficheiro}::${linha(p)}` : `~ ${p.ficheiro}: ${linha(p)}`);
+  }
+}
+if (bloqueia.length) {
+  for (const p of bloqueia) console.error(noGitHub ? `::error title=${p.ficheiro}::${linha(p)}` : `✗ ${p.ficheiro}: ${linha(p)}`);
+  console.error(`O site não foi gerado: ${bloqueia.length} problema(s) no conteúdo.`);
+  process.exit(1);
+}
 
 const { variante } = await import('./site.mjs');
 const { documento } = await import('./layout.mjs');

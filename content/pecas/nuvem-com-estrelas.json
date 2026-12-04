@@ -1,0 +1,20 @@
+{
+  "id": "nuvem-com-estrelas",
+  "nome": "Nuvem com estrelas",
+  "nome_en": "Cloud with stars",
+  "categoria": "espanta-espiritos",
+  "preco": 10,
+  "unica": false,
+  "estado": "a-venda",
+  "frase": "Uma nuvem branca e azul de onde caem estrelas.",
+  "frase_en": "A white and blue cloud raining stars.",
+  "fotos": [
+    "ee-nuvem-1"
+  ],
+  "data": "2025-11-28",
+  "slug_en": "cloud-with-stars",
+  "fonte": [
+    "DRmehtwgJZE"
+  ],
+  "confirmar": "preço da Black Friday 2025"
+}

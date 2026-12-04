@@ -1,0 +1,40 @@
+{
+  "id": "presepio-medalhao",
+  "nome": "Presépio de pendurar",
+  "nome_en": "Hanging nativity",
+  "categoria": "natal",
+  "preco": 10,
+  "unica": false,
+  "estado": "a-venda",
+  "frase": "Presépio em terracota com a Sagrada Família em branco, para pendurar na árvore ou na parede.",
+  "frase_en": "A terracotta nativity with the Holy Family in white, to hang on the tree or on the wall.",
+  "fotos": [
+    "presepio-medalhao-1",
+    "presepio-medalhao-2"
+  ],
+  "data": "2025-11-22",
+  "slug_en": "hanging-nativity",
+  "opcoes": {
+    "rotulo": "Forma",
+    "valores": [
+      {
+        "id": "redondo",
+        "rotulo": "Redondo",
+        "foto": "presepio-medalhao-1",
+        "rotulo_en": "Round"
+      },
+      {
+        "id": "estrela",
+        "rotulo": "Estrela",
+        "foto": "presepio-medalhao-2",
+        "rotulo_en": "Star"
+      }
+    ],
+    "rotulo_en": "Shape"
+  },
+  "fonte": [
+    "DRX6Z_vjbdt",
+    "DRmeCLGgCsD"
+  ],
+  "confirmar": "preço lido numa fotografia cortada (Black Friday 2025)"
+}

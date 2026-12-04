@@ -1,0 +1,20 @@
+{
+  "id": "lagarto",
+  "nome": "Lagarto ao sol",
+  "nome_en": "Lizard in the sun",
+  "categoria": "parede",
+  "preco": null,
+  "unica": false,
+  "estado": "a-venda",
+  "frase": "Osga turquesa e laranja, para pôr a apanhar sol na parede ou no muro do jardim.",
+  "frase_en": "A turquoise and orange gecko to sunbathe on your wall or garden wall.",
+  "fotos": [
+    "lagarto-1",
+    "lagarto-2"
+  ],
+  "data": "2026-01-08",
+  "slug_en": "lizard-in-the-sun",
+  "fonte": [
+    "DTP7xTngN4p"
+  ]
+}

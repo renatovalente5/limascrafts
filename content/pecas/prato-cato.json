@@ -1,0 +1,20 @@
+{
+  "id": "prato-cato",
+  "nome": "Prato-cato",
+  "nome_en": "Cactus plate",
+  "categoria": "pratos",
+  "preco": 16,
+  "unica": false,
+  "estado": "a-venda",
+  "frase": "Um cato que não pica: prato verde em forma de cato, com uma flor vermelha. Para petiscos, para os anéis ou para a parede.",
+  "frase_en": "A cactus that doesn’t prick: a green cactus-shaped plate with a red flower. For nibbles, for your rings or for the wall.",
+  "fotos": [
+    "prato-cato-1",
+    "prato-cato-2"
+  ],
+  "data": "2025-01-15",
+  "slug_en": "cactus-plate",
+  "fonte": [
+    "DE2su-dtUkI"
+  ]
+}

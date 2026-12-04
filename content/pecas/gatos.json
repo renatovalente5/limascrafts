@@ -1,0 +1,19 @@
+{
+  "id": "gatos",
+  "nome": "Gatos",
+  "nome_en": "Cats",
+  "categoria": "espanta-espiritos",
+  "preco": null,
+  "unica": false,
+  "estado": "a-venda",
+  "frase": "Um gato amarelo a dormir e gatinhos pretos e laranja pendurados. Miau!",
+  "frase_en": "A yellow cat asleep and little black and orange cats hanging below. Meow!",
+  "fotos": [
+    "ee-gatos-1"
+  ],
+  "data": "2025-12-04",
+  "slug_en": "cats",
+  "fonte": [
+    "DR19LlYAJyP"
+  ]
+}

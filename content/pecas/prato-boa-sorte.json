@@ -1,0 +1,21 @@
+{
+  "id": "prato-boa-sorte",
+  "nome": "Prato «Boa sorte»",
+  "nome_en": "“Boa sorte” plate",
+  "categoria": "pratos",
+  "preco": null,
+  "unica": false,
+  "estado": "a-venda",
+  "frase": "Duas andorinhas e um voto de boa sorte, para pendurar à entrada de casa.",
+  "frase_en": "Two swallows and “boa sorte” — good luck, in Portuguese — to hang by the front door.",
+  "fotos": [
+    "prato-boa-sorte-1",
+    "prato-boa-sorte-2"
+  ],
+  "data": "2025-12-10",
+  "slug_en": "good-luck-plate",
+  "fonte": [
+    "DSEzZVCDZvF",
+    "DS-tcjRAIEC"
+  ]
+}

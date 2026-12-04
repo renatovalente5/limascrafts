@@ -1,0 +1,20 @@
+{
+  "id": "queimador-monstrinho",
+  "nome": "Queimador de óleos «Monstrinho»",
+  "nome_en": "“Little monster” oil burner",
+  "categoria": "casa",
+  "preco": null,
+  "unica": false,
+  "estado": "a-venda",
+  "frase": "Só para quem não tem medo destes monstrinhos desdentados! Para óleos essenciais ou cera perfumada.",
+  "frase_en": "Only for those who aren’t afraid of these toothless little monsters! For essential oils or scented wax.",
+  "fotos": [
+    "monstrinho-1",
+    "monstrinho-2"
+  ],
+  "data": "2024-12-11",
+  "slug_en": "little-monster-oil-burner",
+  "fonte": [
+    "DDcDF8JKtdq"
+  ]
+}

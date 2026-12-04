@@ -1,0 +1,21 @@
+{
+  "id": "jarra-peixe",
+  "nome": "Jarra com peixe azul",
+  "nome_en": "Vase with a blue fish",
+  "categoria": "casa",
+  "preco": null,
+  "unica": true,
+  "estado": "a-venda",
+  "frase": "Branca, com riscas azuis e um peixe a nadar pela asa.",
+  "frase_en": "White, with blue stripes and a fish swimming up the handle.",
+  "fotos": [
+    "jarra-peixe-1",
+    "jarra-peixe-2"
+  ],
+  "data": "2025-12-01",
+  "slug_en": "vase-with-a-blue-fish",
+  "fonte": [
+    "DRuDJDqAIxc"
+  ],
+  "confirmar": "preço e medidas"
+}

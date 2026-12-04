@@ -1,0 +1,20 @@
+{
+  "id": "catos-que-tocam",
+  "nome": "Catos",
+  "nome_en": "Cacti",
+  "categoria": "espanta-espiritos",
+  "preco": 6,
+  "unica": false,
+  "estado": "a-venda",
+  "frase": "Cinco catos de cores, para quem gosta de catos que tocam.",
+  "frase_en": "Five colourful cacti, for anyone who likes cacti that chime.",
+  "fotos": [
+    "ee-catos-1"
+  ],
+  "data": "2025-11-28",
+  "slug_en": "cacti",
+  "fonte": [
+    "DRmeCLGgCsD"
+  ],
+  "confirmar": "preço lido numa fotografia cortada (Black Friday 2025)"
+}

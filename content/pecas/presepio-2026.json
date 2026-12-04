@@ -1,0 +1,20 @@
+{
+  "id": "presepio-2026",
+  "nome": "Presépio 2026",
+  "nome_en": "2026 nativity scene",
+  "categoria": "natal",
+  "preco": null,
+  "unica": false,
+  "estado": "a-venda",
+  "frase": "O novo modelo de presépio deste ano: Maria, José e o Menino, num muro branco com uma estrela.",
+  "frase_en": "This year’s new nativity: Mary, Joseph and the baby Jesus on a white wall with a star.",
+  "fotos": [
+    "presepio-2026-1"
+  ],
+  "data": "2026-10-05",
+  "slug_en": "2026-nativity-scene",
+  "destaque": true,
+  "fonte": [
+    "DeG61KQgDf1"
+  ]
+}

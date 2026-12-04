@@ -1,0 +1,20 @@
+{
+  "id": "saboneteira-concha",
+  "nome": "Saboneteira concha",
+  "nome_en": "Shell soap dish",
+  "categoria": "casa",
+  "preco": null,
+  "unica": false,
+  "estado": "a-venda",
+  "frase": "Saboneteiras frescas como o mar, com conchas e cavalos-marinhos em relevo.",
+  "frase_en": "Soap dishes as fresh as the sea, with shells and seahorses in relief.",
+  "fotos": [
+    "saboneteira-1",
+    "saboneteira-2"
+  ],
+  "data": "2025-06-26",
+  "slug_en": "shell-soap-dish",
+  "fonte": [
+    "DLXSHFzRt0f"
+  ]
+}

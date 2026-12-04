@@ -1,0 +1,19 @@
+{
+  "id": "cato-de-parede",
+  "nome": "Cato de parede",
+  "nome_en": "Wall cactus",
+  "categoria": "parede",
+  "preco": null,
+  "unica": false,
+  "estado": "a-venda",
+  "frase": "Os catos também têm o direito de ser pendurados na parede!",
+  "frase_en": "Cacti also have the right to hang on the wall!",
+  "fotos": [
+    "cato-parede-1"
+  ],
+  "data": "2026-05-14",
+  "slug_en": "wall-cactus",
+  "fonte": [
+    "DYVAnYKlp2t"
+  ]
+}

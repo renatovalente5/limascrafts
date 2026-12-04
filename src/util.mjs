@@ -4,15 +4,33 @@
 // LÍNGUAS: o português fica na raiz e o inglês em /en/, com os endereços traduzidos (/en/shop/, /en/pieces/<slug>/…).
 // Os modelos escrevem SEMPRE os caminhos em português (url('/loja/')); o url() traduz para a língua da construção.
 // Os textos: t('frase em português') → o dicionário de src/textos-en.mjs; nos JSON, os campos «_en» (tx(o, 'nome')).
-import { readFileSync } from 'node:fs';
+import { readFileSync, readdirSync } from 'node:fs';
 import { EN } from './textos-en.mjs';
+import * as R from './lib/regras.mjs';
 
 const raiz = new URL('..', import.meta.url);
 const ler = (f) => JSON.parse(readFileSync(new URL(f, raiz), 'utf8'));
 
 export const MARCA = ler('content/marca.json');
-export const CATALOGO = ler('content/pecas.json');
 export const IMAGENS = ler('content/imagens.json');
+
+// ——— as peças: uma por ficheiro (content/pecas/<id>.json) e as categorias (content/categorias.json) ———
+// As regras são as de src/lib/regras.mjs (as mesmas do painel): o build.mjs pára num problema «bloqueia»; os
+// «neutraliza» aplicam-se a uma CÓPIA (uma peça sem nome inglês fica escondida, uma fotografia que falta não aparece).
+const lerTexto = (f) => { try { return readFileSync(new URL(f, raiz), 'utf8'); } catch { return null; } };
+const nomesEm = (pasta, ext) => readdirSync(new URL(pasta + '/', raiz)).filter((n) => n.endsWith(ext)).map((n) => n.slice(0, -ext.length)).sort();
+const DADOS = {
+  categorias: lerTexto(R.FICHEIROS.categorias),
+  pecas: Object.fromEntries(nomesEm(R.PASTAS.pecas, '.json').map((id) => [id, lerTexto(R.ficheiroDaPeca(id))])),
+  ficheirosFotos: nomesEm(R.PASTAS.fotos, '.jpg'),
+};
+/** Os problemas do conteúdo (o build.mjs mostra-os e pára nos «bloqueia»). */
+export const PROBLEMAS = R.problemas(DADOS);
+const NEUTRO = R.neutralizar(DADOS, PROBLEMAS);
+/** Todas as peças (as escondidas também), já com o que as regras neutralizam. */
+export const TODAS = Object.entries(NEUTRO.pecas).map(([id, p]) => ({ ...p, id }));
+/** O que as regras mudam no site (peças escondidas, fotografias que não aparecem). */
+export const EFEITOS = NEUTRO.efeitos;
 export const ANO = 2026;
 
 // A configuração da construção (src/build.mjs preenche-a a partir da linha de comandos).
@@ -43,20 +61,25 @@ export const tx = (o, campo) => {
 };
 
 // ——— catálogo ———
-export const pecas = CATALOGO.pecas;
-export const categorias = CATALOGO.categorias;
-export const peca = (id) => pecas.find((p) => p.id === id);
+const cats = R.lerJson(DADOS.categorias).obj;
+export const categorias = Array.isArray(cats) ? cats : [];
+/** As peças do site (à venda e esgotadas), pela ordem do site: as à venda primeiro, as mais novas primeiro. */
+export const pecas = TODAS.filter(R.noSite).sort(R.ordemDoSite);
+/** Uma peça pelo id, mesmo escondida (o endereço dela reencaminha para a categoria). */
+export const peca = (id) => TODAS.find((p) => p.id === id);
 export const categoria = (id) => categorias.find((c) => c.id === id);
 export const pecasDe = (cat) => pecas.filter((p) => p.categoria === cat);
+export const escondidas = () => TODAS.filter((p) => R.estadoDe(p) === 'escondida');
+const porData = (a, b) => String(b.data ?? '').localeCompare(String(a.data ?? ''));
 /** As mais recentes primeiro (a data da publicação de cada peça). */
-export const novidades = (n = 8) => [...pecas].sort((a, b) => b.data.localeCompare(a.data)).slice(0, n);
-export const destaques = () => pecas.filter((p) => p.destaque).sort((a, b) => b.data.localeCompare(a.data));
+export const novidades = (n = 8) => [...pecas].sort(porData).slice(0, n);
+export const destaques = () => pecas.filter((p) => p.destaque).sort(porData);
 
 // ——— endereços nas duas línguas ———
 export const slug = (s) => String(s).normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '');
 const ROTAS_EN = { loja: 'shop', pecas: 'pieces', pedido: 'order', 'por-encomenda': 'custom-orders', sobre: 'about', 'como-encomendar': 'how-to-order', contactos: 'contact', termos: 'terms', privacidade: 'privacy' };
-/** O slug inglês de uma peça (do nome em inglês) e de uma categoria (o slug_en do catálogo). */
-export const slugPecaEn = (p) => p.slug_en || slug(p.nome_en || p.nome);
+/** O slug inglês de uma peça (o slug_en que nasceu com ela) e de uma categoria (o slug_en do catálogo). */
+export const slugPecaEn = R.slugEnDe;
 const slugCategoriaEn = (c) => c.slug_en || c.id;
 /** '/loja/pratos/' em português → '/en/shop/plates/' em inglês (o «#…» passa). */
 export function traduzCaminho(caminho, lingua = CFG.lingua) {

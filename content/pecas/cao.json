@@ -1,0 +1,19 @@
+{
+  "id": "cao",
+  "nome": "Cão",
+  "nome_en": "Dog",
+  "categoria": "espanta-espiritos",
+  "preco": 35,
+  "unica": false,
+  "estado": "a-venda",
+  "frase": "Para quem gosta de cães: a cara do cão em cima e as patinhas a tocar.",
+  "frase_en": "For dog lovers: the dog’s face on top and its paws chiming below.",
+  "fotos": [
+    "ee-cao-1"
+  ],
+  "data": "2025-02-12",
+  "slug_en": "dog",
+  "fonte": [
+    "DF-bIOYKBKg"
+  ]
+}

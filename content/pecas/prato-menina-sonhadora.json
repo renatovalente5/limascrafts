@@ -1,0 +1,50 @@
+{
+  "id": "prato-menina-sonhadora",
+  "nome": "Prato «Menina sonhadora»",
+  "nome_en": "“Dreaming girl” plate",
+  "categoria": "pratos",
+  "preco": 25,
+  "unica": false,
+  "estado": "a-venda",
+  "frase": "Caras de olhos fechados, a sonhar, para pendurar na parede. Cada menina tem o seu cabelo.",
+  "frase_en": "Faces with closed eyes, dreaming, to hang on the wall. Each girl has her own hair.",
+  "fotos": [
+    "menina-ruiva",
+    "menina-morena",
+    "menina-loira",
+    "meninas-grupo"
+  ],
+  "data": "2025-10-29",
+  "slug_en": "dreaming-girl-plate",
+  "destaque": true,
+  "opcoes": {
+    "rotulo": "Cabelo",
+    "valores": [
+      {
+        "id": "ruiva",
+        "rotulo": "Ruiva",
+        "foto": "menina-ruiva",
+        "rotulo_en": "Red"
+      },
+      {
+        "id": "morena",
+        "rotulo": "Morena",
+        "foto": "menina-morena",
+        "rotulo_en": "Brunette"
+      },
+      {
+        "id": "loira",
+        "rotulo": "Loira",
+        "foto": "menina-loira",
+        "rotulo_en": "Blonde"
+      }
+    ],
+    "rotulo_en": "Hair"
+  },
+  "fonte": [
+    "DOf_m8jgP2w",
+    "DQYnJUTAJoQ",
+    "DRmehtwgJZE"
+  ],
+  "confirmar": "25 € é o preço da Black Friday 2025"
+}

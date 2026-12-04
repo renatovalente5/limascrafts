@@ -1,0 +1,20 @@
+{
+  "id": "arco-iris-e-conchas",
+  "nome": "Arco-íris e conchas",
+  "nome_en": "Rainbow and shells",
+  "categoria": "espanta-espiritos",
+  "preco": 12,
+  "unica": false,
+  "estado": "a-venda",
+  "frase": "Um arco-íris azul com conchas penduradas, inspirado no mar.",
+  "frase_en": "A blue rainbow with shells hanging from it, inspired by the sea.",
+  "fotos": [
+    "ee-arco-iris-1"
+  ],
+  "data": "2025-11-28",
+  "slug_en": "rainbow-and-shells",
+  "fonte": [
+    "DRmehtwgJZE"
+  ],
+  "confirmar": "preço da Black Friday 2025"
+}
