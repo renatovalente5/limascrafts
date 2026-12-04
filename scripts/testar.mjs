@@ -8,7 +8,9 @@ import { readFileSync, existsSync, readdirSync, statSync } from 'node:fs';
 import { join, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { procurarFrasesProibidas } from '../legal-comum/index.mjs';
-import { traduzCaminho, HTML_LANG, PREFIXO, pecas, categorias, IMAGENS } from '../src/util.mjs';
+import {
+  traduzCaminho, HTML_LANG, PREFIXO, pecas, categorias, IMAGENS, esgotada, reencaminhamentosDasEscondidas,
+} from '../src/util.mjs';
 import { PREFIXOS_ANTIGOS, CAMINHOS_ANTIGOS } from '../src/reencaminhar.mjs';
 
 const raiz = join(dirname(fileURLToPath(import.meta.url)), '..');
@@ -26,6 +28,9 @@ const esperadas = new Map(); // endereço → { lingua, caminho }
 for (const c of CAMINHOS) for (const l of ['pt', 'en']) esperadas.set(traduzCaminho(c, l), { lingua: l, caminho: c });
 esperadas.set('/404.html', { lingua: 'pt', caminho: '/404.html' });
 const stubsEsperados = new Set(PREFIXOS_ANTIGOS.flatMap((p) => CAMINHOS_ANTIGOS.map((c) => `${p}${c}`)));
+// as peças escondidas: o endereço da ficha (nas duas línguas) leva à categoria
+const dasEscondidas = new Map(['pt', 'en'].flatMap((l) => reencaminhamentosDasEscondidas(l).map((r) => [r.endereco, traduzCaminho(r.para, l)])));
+for (const e of dasEscondidas.keys()) stubsEsperados.add(e);
 for (const e of esperadas.keys()) if (!/^\/(en\/)?([a-z0-9-]+\/)*$|^\/404\.html$/.test(e)) falha(e, 'endereço com letras fora de a-z, 0-9 e «-»');
 
 // ——— o que há na pasta ———
@@ -140,6 +145,8 @@ for (const [e, { f, h }] of stubs) {
   if (!ehPagina(go[1])) falha(f, `leva a ${go[1]}, que não é uma página do site`);
   const antigo = e.replace(/^\/propostas\/[bc]/, '');
   if (semBase(go[1]) !== antigo && paginas.has(antigo)) falha(f, `devia levar a ${antigo} (a mesma página)`);
+  if (dasEscondidas.has(e) && semBase(go[1]) !== dasEscondidas.get(e)) falha(f, `peça escondida: devia levar a ${dasEscondidas.get(e)}`);
+  if (!h.includes('<meta name="robots" content="noindex">')) falha(f, 'reencaminhamento sem noindex');
 }
 
 // ——— as peças do pedido, em cada língua: uma por peça, com fotografia e ligação que existem ———
@@ -155,6 +162,7 @@ for (const l of ['pt', 'en']) {
     if (!ehPagina(p.url)) falha(j, `${p.id}: ligação partida ${p.url}`);
     if (!existe(p.foto)) falha(j, `${p.id}: fotografia em falta ${p.foto}`);
     if (p.nome !== (l === 'en' ? original.nome_en : original.nome)) falha(j, `${p.id}: o nome não está em ${l}`);
+    if (p.esgotada !== esgotada(original)) falha(j, `${p.id}: «esgotada» devia ser ${esgotada(original)}`);
     for (const o of p.opcoes?.valores || []) if (o.foto && !existe(o.foto)) falha(j, `${p.id}/${o.id}: fotografia em falta`);
   }
 }

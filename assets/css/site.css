@@ -434,3 +434,15 @@ a { text-underline-offset: .18em; text-decoration-thickness: 1.5px; }
 
 /* o aviso curto (pedido), na cor da proposta */
 .aviso { border-radius: 20px; background: var(--tinta); font-family: var(--texto); text-align: center; }
+
+/* ——— as peças esgotadas e as medidas (o estado de cada peça vem do painel da Clarisa) ——— */
+.etiqueta--esgotada { background: var(--coral); color: #fff; }
+.preco--esgotada, .cartao .preco--esgotada, .ficha__preco .preco--esgotada { color: var(--suave); text-decoration: line-through; text-decoration-thickness: 2px; }
+.ficha__medidas { margin-top: 10px; color: var(--suave); font-size: 1rem; }
+.ficha__medidas span { color: var(--tinta); font-weight: 600; }
+.esgotada { display: flex; flex-direction: column; align-items: flex-start; gap: 16px; margin-top: 26px; }
+.esgotada__rotulo { display: inline-block; padding: 8px 20px; border-radius: 999px; background: var(--coral); color: #fff; font: 700 1.55rem/1.15 var(--titulo); transform: rotate(-3deg); }
+.esgotada__pergunta { text-align: left; }
+.item--esgotada .item__foto img { filter: grayscale(1); opacity: .65; }
+.item--esgotada .item__nome { color: var(--suave); }
+.item__esgotada { color: var(--coral); font-weight: 600; font-size: 14.5px; }

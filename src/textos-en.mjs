@@ -56,6 +56,10 @@ export const EN = {
   'Está no pedido.': 'It’s in your order.',
   'Ver o pedido': 'View order',
   'Perguntar sobre esta peça': 'Ask about this piece',
+  // ——— as esgotadas e as medidas ———
+  Esgotada: 'Sold out',
+  'Perguntar se volto a fazer': 'Ask if I’ll make it again',
+  'Medidas:': 'Size:',
   'preço por confirmar': 'price to be confirmed',
   'preço': 'price',
   fotografia: 'photo',

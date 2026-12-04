@@ -7,7 +7,9 @@
 import { mkdirSync, writeFileSync, cpSync, rmSync, existsSync, copyFileSync } from 'node:fs';
 import { join, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { CFG, LINGUAS, PREFIXO, FALTA, PROBLEMAS, IMAGENS, traduzCaminho, absoluto, esc } from './util.mjs';
+import {
+  CFG, LINGUAS, PREFIXO, FALTA, PROBLEMAS, IMAGENS, HTML_LANG, traduzCaminho, absoluto, urlNaLingua, esc, reencaminhamentosDasEscondidas,
+} from './util.mjs';
 
 const raiz = join(dirname(fileURLToPath(import.meta.url)), '..');
 const args = Object.fromEntries(process.argv.slice(2).map((a) => {
@@ -71,25 +73,18 @@ const paginas = listaDePaginas(variante);
 for (const pg of paginas) escrever(traduzCaminho(pg.caminho), documento(variante, pg));
 escrever(`${PREFIXO[CFG.lingua]}/pecas.json`, JSON.stringify(pecasJson()));
 
-// ——— os endereços das propostas B e C, que a Clarisa recebeu: levam à mesma página do site (só na construção pt) ———
+/** Um reencaminhamento (noindex): `endereco` → a página `para` (o caminho português), na língua `lingua`. */
 let stubs = 0;
-if (CFG.lingua === 'pt') {
-  const { PREFIXOS_ANTIGOS, CAMINHOS_ANTIGOS } = await import('./reencaminhar.mjs');
-  const existe = new Set(paginas.map((pg) => pg.caminho));
-  const destino = (c) => (existe.has(c) ? c : c.startsWith('/pecas/') || c.startsWith('/loja/') ? '/loja/' : '/');
-  for (const prefixo of PREFIXOS_ANTIGOS) {
-    for (const c of CAMINHOS_ANTIGOS) {
-      const para = destino(c);
-      if (para !== c) console.warn(`~ ${prefixo}${c} → ${para} (a página já não existe)`);
-      const href = `${CFG.base}${para}`;
-      escrever(`${prefixo}${c}`, `<!doctype html>
-<html lang="pt-PT">
+function reencaminhar(endereco, para, lingua) {
+  const href = urlNaLingua(para, lingua);
+  escrever(endereco, `<!doctype html>
+<html lang="${HTML_LANG[lingua]}">
 <head>
 <meta charset="utf-8">
 <meta name="generator" content="redirect-stub">
 <meta name="robots" content="noindex">
 <title>Limas’Crafts</title>
-<link rel="canonical" href="${esc(absoluto(para, 'pt'))}">
+<link rel="canonical" href="${esc(absoluto(para, lingua))}">
 <meta http-equiv="refresh" content="0; url=${esc(href)}">
 </head>
 <body>
@@ -98,7 +93,24 @@ if (CFG.lingua === 'pt') {
 </body>
 </html>
 `);
-      stubs += 1;
+  stubs += 1;
+}
+
+// ——— as peças escondidas: o endereço da ficha leva à categoria (nas duas línguas) ———
+const escondidas = reencaminhamentosDasEscondidas(CFG.lingua);
+for (const r of escondidas) reencaminhar(r.endereco, r.para, CFG.lingua);
+
+// ——— os endereços das propostas B e C, que a Clarisa recebeu: levam à mesma página do site (só na construção pt) ———
+if (CFG.lingua === 'pt') {
+  const { PREFIXOS_ANTIGOS, CAMINHOS_ANTIGOS } = await import('./reencaminhar.mjs');
+  const existe = new Set(paginas.map((pg) => pg.caminho));
+  const daEscondida = new Map(escondidas.map((r) => [`/pecas/${r.id}/`, r.para]));
+  const destino = (c) => (existe.has(c) ? c : daEscondida.get(c) || (c.startsWith('/pecas/') || c.startsWith('/loja/') ? '/loja/' : '/'));
+  for (const prefixo of PREFIXOS_ANTIGOS) {
+    for (const c of CAMINHOS_ANTIGOS) {
+      const para = destino(c);
+      if (para !== c) console.warn(`~ ${prefixo}${c} → ${para} (a página já não existe)`);
+      reencaminhar(`${prefixo}${c}`, para, 'pt');
     }
   }
 }

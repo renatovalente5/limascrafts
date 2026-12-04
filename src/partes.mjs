@@ -3,17 +3,20 @@
 // pelo t() (as frases) e pelo tx() (os campos do catálogo), para saírem na língua da construção.
 import {
   MARCA, esc, url, foto, fotoUrl, preco, precoTexto, icone, categorias, pecasDe, urlPeca, altPeca, mailPeca, t, tx,
+  esgotada, mailVoltaAFazer,
 } from './util.mjs';
 import { LINHAS_DA_FICHA, mailEncomendaLoja } from './conteudo.mjs';
 
 /** A etiqueta «Peça única» (ou nada). */
 export const etiquetaUnica = (p, classe = 'etiqueta') => (p.unica ? `<span class="${classe}">${t('Peça única')}</span>` : '');
+/** A etiqueta do cartão: «Esgotada» numa esgotada (é o que conta), senão «Peça única» (ou nada). */
+const etiquetaDoCartao = (p, classe) => (esgotada(p) ? `<span class="${classe} etiqueta--esgotada">${t('Esgotada')}</span>` : etiquetaUnica(p, classe));
 
 /** O cartão de uma peça: a fotografia (4:5), o nome e o preço. O cartão inteiro é a ligação. */
 export function cartaoPeca(p, { classe = 'cartao', sizes = '(min-width: 1100px) 22vw, (min-width: 700px) 30vw, 46vw', prioridade = false, comCategoria = false, semPreguica = false } = {}) {
   const cat = categorias.find((c) => c.id === p.categoria);
   return `<a class="${classe}" href="${urlPeca(p)}">
-  <span class="${classe}__foto">${foto(p.fotos[0], { alt: tx(p, 'nome'), sizes, prioridade, atributos: semPreguica && !prioridade ? 'data-sem-preguica' : '' })}${etiquetaUnica(p, `${classe}__etiqueta etiqueta`)}</span>
+  <span class="${classe}__foto">${foto(p.fotos[0], { alt: tx(p, 'nome'), sizes, prioridade, atributos: semPreguica && !prioridade ? 'data-sem-preguica' : '' })}${etiquetaDoCartao(p, `${classe}__etiqueta etiqueta`)}</span>
   <span class="${classe}__texto">${comCategoria ? `<span class="${classe}__categoria">${esc(tx(cat, 'curto'))}</span>` : ''}<span class="${classe}__nome">${esc(tx(p, 'nome'))}</span>${preco(p, { curto: true })}</span>
 </a>`;
 }
@@ -44,6 +47,14 @@ export function formularioPeca(p, { classe = 'compra' } = {}) {
   </ul>
   <p class="${classe}__pergunta"><a href="${esc(mailPeca(p))}">${icone('email')} ${t('Perguntar sobre esta peça')}</a></p>
 </form>`;
+}
+
+/** A ficha de uma esgotada, no lugar do formulário: o rótulo grande e o email «Volta a fazer?». */
+export function fichaEsgotada(p, { classe = 'esgotada' } = {}) {
+  return `<div class="${classe}">
+  <p class="${classe}__rotulo">${t('Esgotada')}</p>
+  <a class="botao botao--secundario ${classe}__pergunta" href="${esc(mailVoltaAFazer(p))}">${icone('email')}<span>${t('Perguntar se volto a fazer')}</span></a>
+</div>`;
 }
 
 /** As fotografias de uma peça (para as galerias das fichas): a principal e as miniaturas. */

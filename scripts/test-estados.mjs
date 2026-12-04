@@ -1,0 +1,154 @@
+// Os estados das peças no site, numa CÓPIA do repositório (um clone APFS numa pasta temporária: o repositório não
+// muda): põe peças esgotadas e escondidas, constrói as duas línguas e confere o que o site mostra.
+//   node scripts/test-estados.mjs            (--guardar deixa a cópia para ver à mão)
+// O que se confere:
+//   · na categoria, a esgotada vem depois de todas as à venda, com «Esgotada» e o preço apagado;
+//   · a ficha da esgotada não tem o formulário: tem «Esgotada», «Perguntar se volto a fazer» e o SoldOut no ld;
+//   · a escondida não tem página: o endereço dela (pt e en) reencaminha para a categoria, com noindex;
+//   · o pecas.json (pt e en) não tem as escondidas e marca as esgotadas;
+//   · a parede da página inicial liga o prato escondido à categoria;
+//   · «As preferidas»: 5, só à venda, fora da parede, as destaque primeiro e depois as mais novas;
+//   · as medidas: «Medidas:» em português; «Size:» em inglês só com medidas_en;
+//   · o scripts/testar.mjs passa na cópia.
+import { mkdtempSync, readFileSync, writeFileSync, existsSync, rmSync } from 'node:fs';
+import { execFileSync } from 'node:child_process';
+import { tmpdir } from 'node:os';
+import { join, dirname } from 'node:path';
+import { fileURLToPath } from 'node:url';
+
+const raiz = join(dirname(fileURLToPath(import.meta.url)), '..');
+const pasta = mkdtempSync(join(tmpdir(), 'limascrafts-estados-'));
+const copia = join(pasta, 'site');
+try { execFileSync('cp', ['-c', '-R', raiz, copia]); } catch { execFileSync('cp', ['-R', raiz, copia]); }
+
+const ficheiro = (id) => join(copia, 'content/pecas', `${id}.json`);
+const mudar = (id, campos) => {
+  const p = JSON.parse(readFileSync(ficheiro(id), 'utf8'));
+  writeFileSync(ficheiro(id), JSON.stringify({ ...p, ...campos }, null, 2) + '\n');
+};
+mudar('prato-cato', { estado: 'esgotada', medidas: 'Ø 22 cm', medidas_en: 'Ø 22 cm' });
+mudar('prato-limoes', { estado: 'escondida' });
+mudar('prato-mocho', { medidas: '20 × 20 cm' });
+mudar('arvores-de-natal', { estado: 'esgotada' });
+for (const id of ['sol-e-estrelas', 'jarra-turquesa', 'peixe-fresco']) mudar(id, { estado: 'escondida' });
+
+const correr = (cmd, args) => execFileSync(cmd, args, { cwd: copia, encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] });
+let testar = '';
+const falhas = [];
+try {
+  correr('sh', ['scripts/construir.sh', '', 'https://limascrafts.pt']);
+  testar = correr('node', ['scripts/testar.mjs', '_site']);
+} catch (e) {
+  falhas.push(`a construção ou o testar.mjs falhou:\n${String(e.stdout || '')}${String(e.stderr || '')}`.slice(0, 3000));
+}
+
+let passou = 0;
+function prova(nome, f) { try { f(); passou++; } catch (e) { falhas.push(`✗ ${nome}\n    ${String(e.message).split('\n').join('\n    ')}`); } }
+const certo = (cond, msg) => { if (!cond) throw new Error(msg); };
+const pagina = (c) => { const f = join(copia, '_site', c, c.endsWith('.json') ? '' : 'index.html'); certo(existsSync(f), `falta ${c}`); return readFileSync(f, 'utf8'); };
+const ehStubPara = (h, destino) => h.includes('content="redirect-stub"') && h.includes(`<a id="go" href="${destino}">`) && h.includes('name="robots" content="noindex"');
+const cartoes = (h) => [...h.matchAll(/<a class="cartao" href="\/(?:pecas|en\/pieces)\/([a-z0-9-]+)\/">([\s\S]*?)<\/a>/g)].map((m) => ({ slug: m[1], html: m[2] }));
+const pecasNaCopia = Object.fromEntries(['prato-cato', 'prato-limoes', 'arvores-de-natal'].map((id) => [id, JSON.parse(readFileSync(ficheiro(id), 'utf8'))]));
+
+if (testar) {
+  prova('o testar.mjs passa na cópia', () => certo(testar.startsWith('ok:'), testar));
+
+  prova('na categoria, a esgotada vem depois de todas as à venda, com «Esgotada» e o preço apagado', () => {
+    const l = cartoes(pagina('loja/pratos/'));
+    const i = l.findIndex((c) => c.slug === 'prato-cato');
+    certo(i === l.length - 1, `o prato-cato está em ${i + 1} de ${l.length}`);
+    certo(/etiqueta--esgotada[^>]*>Esgotada</.test(l[i].html), 'sem a etiqueta «Esgotada»');
+    certo(l[i].html.includes('preco--esgotada'), 'sem o preço apagado');
+    certo(!l.some((c) => c.slug === 'prato-limoes'), 'a escondida aparece na categoria');
+    certo(!l.slice(0, -1).some((c) => c.html.includes('Esgotada')), 'uma à venda com «Esgotada»');
+  });
+  prova('em inglês, a etiqueta é «Sold out»', () => {
+    const l = cartoes(pagina('en/shop/plates/'));
+    const c = l.find((x) => x.slug === 'cactus-plate');
+    certo(c && /etiqueta--esgotada[^>]*>Sold out</.test(c.html), 'sem «Sold out» no cartão');
+    certo(l.at(-1).slug === 'cactus-plate', 'a esgotada não está no fim');
+  });
+
+  prova('a ficha da esgotada: sem formulário, «Esgotada», «Perguntar se volto a fazer» e SoldOut', () => {
+    const h = pagina('pecas/prato-cato/');
+    certo(!h.includes('data-peca='), 'ainda tem o formulário «Juntar ao pedido»');
+    certo(h.includes('esgotada__rotulo') && />Esgotada</.test(h), 'sem o rótulo «Esgotada»');
+    const m = h.match(/href="(mailto:[^"]+)"[^>]*>[\s\S]{0,400}?Perguntar se volto a fazer/);
+    certo(m, 'sem «Perguntar se volto a fazer»');
+    const u = new URL(m[1].replace(/&amp;/g, '&'));
+    certo(u.searchParams.get('subject') === `Volta a fazer: ${pecasNaCopia['prato-cato'].nome}?`, `assunto: ${u.searchParams.get('subject')}`);
+    const corpo = u.searchParams.get('body');
+    certo(corpo.startsWith('Olá Clarisa,\n\nA peça ') && corpo.includes('está esgotada. Volta a fazê-la?\n\nhttps://limascrafts.pt/pecas/prato-cato/\n\nObrigado/a!'), `corpo: ${corpo}`);
+    certo(h.includes('https://schema.org/SoldOut') && !h.includes('https://schema.org/InStock'), 'o ld não diz SoldOut');
+    certo(/class="ficha__medidas"[^>]*>[\s\S]*?Medidas:[\s\S]*?Ø 22 cm/.test(h), 'sem a linha das medidas');
+  });
+  prova('a ficha da esgotada em inglês', () => {
+    const h = pagina('en/pieces/cactus-plate/');
+    certo(!h.includes('data-peca=') && />Sold out</.test(h), 'sem «Sold out» ou ainda com o formulário');
+    const m = h.match(/href="(mailto:[^"]+)"[^>]*>[\s\S]{0,400}?Ask if I’ll make it again/);
+    certo(m, 'sem «Ask if I’ll make it again»');
+    const u = new URL(m[1].replace(/&amp;/g, '&'));
+    certo(u.searchParams.get('subject') === `Will you make it again: ${pecasNaCopia['prato-cato'].nome_en}?`, `subject: ${u.searchParams.get('subject')}`);
+    certo(u.searchParams.get('body').includes(' is sold out. Will you make it again?\n\nhttps://limascrafts.pt/en/pieces/cactus-plate/\n\nThank you!'), 'o corpo do email');
+    certo(/class="ficha__medidas"[^>]*>[\s\S]*?Size:[\s\S]*?Ø 22 cm/.test(h), 'sem «Size:»');
+  });
+  prova('as medidas sem o inglês só aparecem em português', () => {
+    certo(/class="ficha__medidas"[^>]*>[\s\S]*?20 × 20 cm/.test(pagina('pecas/prato-mocho/')), 'sem as medidas em pt');
+    certo(!pagina('en/pieces/owl-plate/').includes('ficha__medidas'), 'as medidas aparecem em inglês sem medidas_en');
+    certo(!pagina('pecas/prato-gato/').includes('ficha__medidas'), 'uma peça sem medidas tem a linha');
+  });
+  prova('uma à venda continua com o formulário', () => certo(pagina('pecas/prato-gato/').includes('data-peca="prato-gato"'), 'sem formulário'));
+
+  prova('a escondida não tem página: o endereço reencaminha para a categoria (pt e en)', () => {
+    certo(ehStubPara(pagina('pecas/prato-limoes/'), '/loja/pratos/'), '/pecas/prato-limoes/ não é um reencaminhamento para /loja/pratos/');
+    certo(ehStubPara(pagina('en/pieces/lemon-plate/'), '/en/shop/plates/'), '/en/pieces/lemon-plate/ não é um reencaminhamento para /en/shop/plates/');
+    certo(ehStubPara(pagina('pecas/jarra-turquesa/'), '/loja/casa/'), 'a jarra escondida não vai para /loja/casa/');
+    certo(ehStubPara(pagina('propostas/c/pecas/prato-limoes/'), '/loja/pratos/'), 'o link antigo da proposta não vai para a categoria');
+  });
+
+  prova('o pecas.json não tem as escondidas e marca as esgotadas (pt e en)', () => {
+    for (const c of ['pecas.json', 'en/pecas.json']) {
+      const l = JSON.parse(pagina(c));
+      certo(!l.some((p) => p.id === 'prato-limoes'), `${c}: tem a escondida`);
+      certo(l.find((p) => p.id === 'prato-cato')?.esgotada === true, `${c}: o prato-cato não está esgotada: true`);
+      certo(l.find((p) => p.id === 'prato-gato')?.esgotada === false, `${c}: o prato-gato devia ter esgotada: false`);
+    }
+  });
+
+  prova('a parede liga o prato escondido à categoria', () => {
+    const h = pagina('');
+    certo(/<a class="prato prato--\d" href="\/loja\/pratos\/"><img[^>]+prato-limoes-1/.test(h), 'o prato de limões não liga a /loja/pratos/');
+    certo(/<a class="prato prato--\d" href="\/pecas\/prato-gato\/">/.test(h), 'o prato do gato deixou de ligar à ficha');
+  });
+
+  prova('«As preferidas»: 5, só à venda, fora da parede, as destaque primeiro e depois as mais novas', () => {
+    const h = pagina('');
+    const sec = h.match(/<section class="seccao preferidas"[\s\S]*?<\/section>/)[0];
+    const ids = cartoes(sec).map((c) => c.slug);
+    certo(ids.length === 5, `${ids.length} peças`);
+    const parede = ['prato-menina-sonhadora', 'prato-gato', 'prato-boa-sorte', 'prato-limoes', 'folha-figueira'];
+    const ler = (id) => JSON.parse(readFileSync(ficheiro(id), 'utf8'));
+    const todas = execFileSync('ls', [join(copia, 'content/pecas')], { encoding: 'utf8' }).trim().split('\n').map((n) => ler(n.replace(/\.json$/, '')));
+    for (const id of ids) {
+      const p = ler(id);
+      certo(p.estado === 'a-venda', `${id} não está à venda`);
+      certo(!parede.includes(id), `${id} está na parede`);
+    }
+    certo(!ids.includes('arvores-de-natal'), 'a esgotada está nas preferidas');
+    const dest = ids.map((id) => Boolean(ler(id).destaque));
+    certo(dest.indexOf(false) === -1 || !dest.slice(dest.indexOf(false)).includes(true), `as destaque não vêm primeiro: ${ids.join(', ')}`);
+    const resto = ids.filter((id) => !ler(id).destaque);
+    if (resto.length) {
+      const ultima = ler(resto.at(-1)).data;
+      const maisNova = todas.filter((p) => p.estado === 'a-venda' && !p.destaque && !parede.includes(p.id) && !ids.includes(p.id) && p.data > ultima);
+      certo(!maisNova.length, `ficou de fora uma mais nova: ${maisNova.map((p) => p.id).join(', ')}`);
+    }
+    certo(resto.length === 3, `deviam ser 2 destaque e 3 das mais novas: ${ids.join(', ')}`);
+  });
+}
+
+for (const f of falhas) console.error(f);
+if (process.argv.includes('--guardar')) console.log(`a cópia ficou em ${copia}`);
+else rmSync(pasta, { recursive: true, force: true });
+console.log(`${falhas.length ? '✗' : 'ok:'} ${passou} provas passaram, ${falhas.length} falharam`);
+process.exit(falhas.length ? 1 : 0);

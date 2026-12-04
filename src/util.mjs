@@ -76,10 +76,18 @@ export const peca = (id) => TODAS.find((p) => p.id === id);
 export const categoria = (id) => categorias.find((c) => c.id === id);
 export const pecasDe = (cat) => pecas.filter((p) => p.categoria === cat);
 export const escondidas = () => TODAS.filter((p) => R.estadoDe(p) === 'escondida');
-const porData = (a, b) => String(b.data ?? '').localeCompare(String(a.data ?? ''));
+export const { noSite, aVenda } = R;
+export const esgotada = (p) => R.estadoDe(p) === 'esgotada';
+const porData = (a, b) => String(b.data ?? '').localeCompare(String(a.data ?? '')) || String(a.nome ?? '').localeCompare(String(b.nome ?? ''), 'pt');
 /** As mais recentes primeiro (a data da publicação de cada peça). */
 export const novidades = (n = 8) => [...pecas].sort(porData).slice(0, n);
 export const destaques = () => pecas.filter((p) => p.destaque).sort(porData);
+/** «As preferidas» da página inicial: as destaque à venda, completadas com as mais novas à venda (sem as `excluir`). */
+export function preferidas(n = 5, excluir = []) {
+  const fora = new Set(excluir);
+  const boas = pecas.filter((p) => R.aVenda(p) && !fora.has(p.id));
+  return [...boas.filter((p) => p.destaque).sort(porData), ...boas.filter((p) => !p.destaque).sort(porData)].slice(0, n);
+}
 
 // ——— endereços nas duas línguas ———
 export const slug = (s) => String(s).normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '');
@@ -100,6 +108,20 @@ export function traduzCaminho(caminho, lingua = CFG.lingua) {
   else throw new Error(`Caminho sem tradução: ${caminho}`);
   return PREFIXO[lingua] + out + (hash ? `#${hash}` : '');
 }
+/** Os reencaminhamentos das peças escondidas, numa língua: o endereço da ficha → a categoria dela (ou a loja). Fica de
+ * fora um endereço que já é a página de outra peça (um slug_en repetido) ou que não é válido. */
+export function reencaminhamentosDasEscondidas(lingua = CFG.lingua) {
+  const vistos = new Set(pecas.map((p) => traduzCaminho(`/pecas/${p.id}/`, lingua)));
+  const out = [];
+  for (const p of escondidas()) {
+    if (!R.slugValido(p.id) || (lingua === 'en' && !R.slugValido(R.slugEnDe(p)))) continue;
+    const endereco = traduzCaminho(`/pecas/${p.id}/`, lingua);
+    if (vistos.has(endereco)) continue;
+    vistos.add(endereco);
+    out.push({ id: p.id, endereco, para: categoria(p.categoria) ? `/loja/${p.categoria}/` : '/loja/' });
+  }
+  return out;
+}
 /** Ligação dentro do site, na língua da construção: url('/loja/') → '/limascrafts/en/shop/'. */
 export const url = (caminho = '/') => `${CFG.base}${traduzCaminho(caminho)}`;
 export const urlNaLingua = (caminho, lingua) => `${CFG.base}${traduzCaminho(caminho, lingua)}`;
@@ -116,8 +138,10 @@ export const porConfirmar = (o) => `<span class="por-confirmar">[${emIngles() ? 
 const euros = (n) => (emIngles()
   ? `€${Number.isInteger(n) ? n : n.toFixed(2)}`
   : `${Number.isInteger(n) ? n : n.toFixed(2).replace('.', ',')} €`);
-/** O preço: «25 €» (em inglês «€25»), ou o aviso enquanto a Clarisa não o confirmar. */
+/** O preço: «25 €» (em inglês «€25»), ou o aviso enquanto a Clarisa não o confirmar. Numa esgotada, o preço apagado
+ * (e nada, se não tinha preço). */
 export function preco(p, { curto = false } = {}) {
+  if (esgotada(p)) return typeof p.preco === 'number' ? `<span class="preco preco--esgotada">${euros(p.preco)}</span>` : '';
   if (typeof p.preco === 'number') return `<span class="preco">${euros(p.preco)}</span>`;
   return `<span class="preco preco--falta">${curto ? `<span class="por-confirmar">[${t('preço por confirmar')}]</span>` : porConfirmar(t('preço'))}</span>`;
 }
@@ -130,6 +154,12 @@ export const instagramUrl = () => `https://www.instagram.com/${MARCA.instagram}/
 export const instagramDm = () => `https://ig.me/m/${MARCA.instagram}`;
 export const facebookUrl = () => `https://www.facebook.com/${MARCA.facebook}/`;
 export const MAIL_GERAL = () => mailto(emIngles() ? `Hello, ${MARCA.nome}!` : `Olá, ${MARCA.nome}!`);
+/** Um nome entre aspas, sem as dobrar quando já as tem («Prato «Eu ❤ o meu gato»» fica como está). */
+const aspas = (nome) => (/[«“]/.test(nome) ? nome : emIngles() ? `“${nome}”` : `«${nome}»`);
+/** O email de uma esgotada: «Volta a fazer: <nome>?». */
+export const mailVoltaAFazer = (p) => (emIngles()
+  ? mailto(`Will you make it again: ${tx(p, 'nome')}?`, `Hello Clarisa,\n\n${aspas(tx(p, 'nome'))} is sold out. Will you make it again?\n\n${absoluto(`/pecas/${p.id}/`)}\n\nThank you!`)
+  : mailto(`Volta a fazer: ${p.nome}?`, `Olá Clarisa,\n\nA peça ${aspas(p.nome)} está esgotada. Volta a fazê-la?\n\n${absoluto(`/pecas/${p.id}/`)}\n\nObrigado/a!`));
 export const mailPeca = (p) => (emIngles()
   ? mailto(`Question about: ${tx(p, 'nome')}`, `Hello Clarisa,\n\nI'd like to know more about “${tx(p, 'nome')}” (${absoluto(`/pecas/${p.id}/`)}).\n\nThank you!`)
   : mailto(`Pergunta sobre: ${p.nome}`, `Olá Clarisa,\n\nGostava de saber mais sobre «${p.nome}» (${absoluto(`/pecas/${p.id}/`)}).\n\nObrigado/a!`));

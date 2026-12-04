@@ -1,6 +1,6 @@
 // A lista das páginas, na língua da construção. O pg.caminho é sempre o português ('/loja/pratos/'): o url() e o
 // absoluto() traduzem-no ('/en/shop/plates/'). A 404 só se faz em português (o GitHub Pages só tem uma).
-import { MARCA, pecas, categorias, jpgDe, IMAGENS, absoluto, url, fotoUrl, t, tx, emIngles } from './util.mjs';
+import { MARCA, pecas, categorias, jpgDe, IMAGENS, absoluto, url, fotoUrl, t, tx, emIngles, esgotada } from './util.mjs';
 import { TERMOS, PRIVACIDADE, ENCOMENDAR, SOBRE, CONTACTOS, POR_ENCOMENDA, HISTORIA } from './conteudo.mjs';
 import { ldInicio } from './layout.mjs';
 
@@ -39,7 +39,7 @@ export function listaDePaginas(v) {
       '@context': 'https://schema.org', '@type': 'Product', name: nome, description: tx(p, 'frase'),
       image: p.fotos.map(jpgDe), brand: { '@type': 'Brand', name: MARCA.nome }, material: EN ? 'Ceramic' : 'Cerâmica',
     };
-    if (typeof p.preco === 'number') ld.offers = { '@type': 'Offer', price: p.preco.toFixed(2), priceCurrency: 'EUR', availability: 'https://schema.org/InStock', url: absoluto(`/pecas/${p.id}/`) };
+    if (typeof p.preco === 'number') ld.offers = { '@type': 'Offer', price: p.preco.toFixed(2), priceCurrency: 'EUR', availability: esgotada(p) ? 'https://schema.org/SoldOut' : 'https://schema.org/InStock', url: absoluto(`/pecas/${p.id}/`) };
     L.push({
       id: 'peca', peca: p, caminho: `/pecas/${p.id}/`, titulo: nome, corpo: v.peca(p), descricao: tx(p, 'frase'),
       imagem: jpgDe(f), imagemW: IMAGENS[f].w, imagemH: IMAGENS[f].h,
@@ -73,7 +73,8 @@ export function listaDePaginas(v) {
   return L;
 }
 
-/** As peças para a página do pedido, nesta língua (o site.js lê-as de /pecas.json ou de /en/pecas.json). */
+/** As peças para a página do pedido, nesta língua (o site.js lê-as de /pecas.json ou de /en/pecas.json): as do site,
+ * com as esgotadas marcadas (uma que já estava no pedido aparece como esgotada e não conta). */
 export function pecasJson() {
   return pecas.map((p) => ({
     id: p.id,
@@ -83,6 +84,7 @@ export function pecasJson() {
     foto: fotoUrl(p.fotos[0], 360),
     preco: typeof p.preco === 'number' ? p.preco : null,
     unica: !!p.unica,
+    esgotada: esgotada(p),
     opcoes: p.opcoes ? {
       rotulo: tx(p.opcoes, 'rotulo'),
       valores: p.opcoes.valores.map((o) => ({ id: o.id, rotulo: tx(o, 'rotulo'), ...(o.foto ? { foto: fotoUrl(o.foto, 360) } : {}) })),

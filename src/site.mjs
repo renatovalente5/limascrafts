@@ -4,13 +4,13 @@
 // etiquetas e do carimbo), melhorado. Letras: Shantell Sans (títulos, preços e rótulos) + Signika (texto). Cabeçalho
 // numa cápsula que flutua; na capa, uma parede de pratos redondos. Em português e em inglês (o t() e o tx()).
 import {
-  MARCA, ANO, esc, url, urlNaLingua, foto, preco, icone, logotipo, categorias, pecasDe, destaques, urlCategoria, urlPeca,
-  peca, altPeca, t, tx, emIngles, HTML_LANG,
+  MARCA, ANO, esc, url, urlNaLingua, foto, preco, icone, logotipo, categorias, categoria, pecasDe, preferidas, urlCategoria,
+  urlPeca, peca, altPeca, t, tx, emIngles, HTML_LANG, noSite, esgotada,
 } from './util.mjs';
 import {
   INICIO, ENCOMENDAR, POR_ENCOMENDA, SOBRE, CONTACTOS, ERRO, LEMA, canalHtml, redesHtml, livro, identificacao, mailEncomendaLoja,
 } from './conteudo.mjs';
-import { cartaoPeca, formularioPeca, miolosDoPedido, formularioEncomenda, etiquetaUnica } from './partes.mjs';
+import { cartaoPeca, formularioPeca, fichaEsgotada, miolosDoPedido, formularioEncomenda, etiquetaUnica } from './partes.mjs';
 
 const EN = emIngles();
 const MENU = [
@@ -30,7 +30,7 @@ const FOTO_CATEGORIA = {
   natal: 'presepio-medalhao-1',
 };
 
-/** A parede de pratos da capa: cada prato leva à sua peça. */
+/** A parede de pratos da capa: cada prato leva à sua peça (ou à categoria dela, se a peça não estiver no site). */
 const PAREDE = [
   { id: 'prato-menina-sonhadora', foto: 'menina-ruiva', alt: 'Prato «Menina sonhadora», ruiva' },
   { id: 'prato-gato', foto: 'prato-gato-1', alt: 'Prato «Eu ❤ o meu gato», com o gato ao lado' },
@@ -131,7 +131,12 @@ const fila = (lista, sizes, classe = '') => `<div class="faixa${classe ? ' ' + c
 // ——— início ———
 function inicio() {
   const naParede = PAREDE.map((x) => x.id);
-  const preferidas = destaques().filter((p) => !naParede.includes(p.id)).slice(0, 5);
+  const escolhidas = preferidas(5, naParede);
+  const destinoDoPrato = (id) => {
+    const p = peca(id);
+    if (p && noSite(p)) return urlPeca(p);
+    return url(`/loja/${p && categoria(p.categoria) ? p.categoria : 'pratos'}/`);
+  };
   const titulo = EN ? 'Pieces with <span class="realce">personality</span>, made by hand.' : 'Peças com <span class="realce">cara</span>, feitas à mão.';
   return `
 <section class="capa" aria-labelledby="t-capa">
@@ -144,7 +149,7 @@ function inicio() {
     </div>
   </div>
   <div class="parede">
-    ${PAREDE.map((x, i) => `<a class="prato prato--${i + 1}" href="${urlPeca(peca(x.id))}">${foto(x.foto, { alt: t(x.alt), sizes: i === 0 ? '(min-width: 901px) 260px, 150px' : '(min-width: 901px) 200px, 104px', prioridade: i === 0, atributos: i ? 'loading="eager"' : '' })}</a>`).join('\n    ')}
+    ${PAREDE.map((x, i) => `<a class="prato prato--${i + 1}" href="${destinoDoPrato(x.id)}">${foto(x.foto, { alt: t(x.alt), sizes: i === 0 ? '(min-width: 901px) 260px, 150px' : '(min-width: 901px) 200px, 104px', prioridade: i === 0, atributos: i ? 'loading="eager"' : '' })}</a>`).join('\n    ')}
   </div>
 </section>
 
@@ -155,7 +160,7 @@ ${pastilhasCategorias(null)}
     <h2 id="t-pref" class="seccao__titulo">${t('As preferidas')}</h2>
     <a class="ver-tudo" href="${url('/loja/')}">${t('Ver a loja toda')} ${icone('seta')}</a>
   </div>
-  ${fila(preferidas, '(min-width: 1100px) 210px, (min-width: 761px) 19vw, 58vw', 'faixa--cinco')}
+  ${fila(escolhidas, '(min-width: 1100px) 210px, (min-width: 761px) 19vw, 58vw', 'faixa--cinco')}
 </section>
 
 <section class="seccao ola" aria-labelledby="t-ola">
@@ -218,6 +223,11 @@ function loja(c) {
 }
 
 // ——— ficha da peça ———
+/** A linha das medidas, quando as há (em inglês, só com medidas_en). */
+const medidas = (p) => {
+  const m = EN ? p.medidas_en : p.medidas;
+  return typeof m === 'string' && m.trim() ? `<p class="ficha__medidas"><span>${t('Medidas:')}</span> ${esc(m.trim())}</p>` : '';
+};
 function pecaPg(p) {
   const c = categorias.find((k) => k.id === p.categoria);
   const n = p.fotos.length;
@@ -233,9 +243,10 @@ function pecaPg(p) {
     <div class="ficha__info">
       <div class="ficha__rotulos"><a class="ficha__categoria" href="${urlCategoria(c)}">${esc(tx(c, 'nome'))}</a>${etiquetaUnica(p, 'etiqueta')}</div>
       <h1>${esc(tx(p, 'nome'))}</h1>
-      <p class="ficha__preco">${preco(p)}</p>
+      ${preco(p) ? `<p class="ficha__preco">${preco(p)}</p>` : ''}
       <p class="ficha__frase">${esc(tx(p, 'frase'))}</p>
-      ${formularioPeca(p)}
+      ${medidas(p)}
+      ${esgotada(p) ? fichaEsgotada(p) : formularioPeca(p)}
     </div>
   </div>
   ${outras.length ? `<section class="seccao mais" aria-labelledby="t-mais">

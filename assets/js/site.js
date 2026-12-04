@@ -26,6 +26,7 @@
     menos: 'One less',
     mais: 'One more',
     tirar: 'Remove',
+    esgotada: 'Sold out — no longer available',
     comPreco: function (v) { return 'Pieces with a price: <strong>' + v + '</strong>. '; },
     restantes: 'I’ll confirm the price of the others and the shipping in my reply.',
     total: function (v) { return 'Total for the pieces: <strong>' + v + '</strong> (shipping not included).'; },
@@ -54,6 +55,7 @@
     menos: 'Menos uma',
     mais: 'Mais uma',
     tirar: 'Tirar',
+    esgotada: 'Esgotada — já não está disponível',
     comPreco: function (v) { return 'Peças com preço: <strong>' + v + '</strong>. '; },
     restantes: 'Confirmo o preço das restantes e os portes na resposta.',
     total: function (v) { return 'Total das peças: <strong>' + v + '</strong> (sem portes).'; },
@@ -139,14 +141,25 @@
   if (P) {
     var lista = $('[data-pedido-lista]', P), vazio = $('[data-pedido-vazio]', P), form = $('[data-pedido-form]', P), total = $('[data-pedido-total]', P);
     var catalogo = null;
+    // uma peça que saiu do site (escondida) sai do pedido em silêncio; uma esgotada fica, mas não conta
+    var disponiveis = function (l) { return l.filter(function (i) { return !catalogo[i.id].esgotada; }); };
     var desenhar = function () {
       var l = ler().filter(function (i) { return catalogo[i.id]; });
+      var d = disponiveis(l);
       vazio.hidden = l.length > 0;
-      form.hidden = l.length < 1;
+      form.hidden = d.length < 1;
       lista.innerHTML = l.map(function (i, k) {
         var p = catalogo[i.id];
         var o = p.opcoes && i.opcao ? p.opcoes.valores.find(function (v) { return v.id === i.opcao; }) : null;
         var f = (o && o.foto) || p.foto;
+        if (p.esgotada) {
+          return '<article class="item item--esgotada" data-k="' + k + '">' +
+            '<a class="item__foto" href="' + p.url + '"><img src="' + f + '" width="96" height="120" alt=""></a>' +
+            '<div class="item__texto"><a class="item__nome" href="' + p.url + '">' + escapar(p.nome) + '</a>' +
+            (o ? '<span class="item__opcao">' + escapar(p.opcoes.rotulo) + ': ' + escapar(o.rotulo) + '</span>' : '') +
+            '<span class="item__esgotada">' + T.esgotada + '</span></div>' +
+            '<div class="item__acoes"><button type="button" class="item__tirar" data-k-tirar="' + k + '">' + T.tirar + '</button></div></article>';
+        }
         var preco = typeof p.preco === 'number' ? euros(p.preco * i.qtd) : '<span class="por-confirmar">' + T.semPreco + '</span>';
         return '<article class="item" data-k="' + k + '">' +
           '<a class="item__foto" href="' + p.url + '"><img src="' + f + '" width="96" height="120" alt=""></a>' +
@@ -158,9 +171,9 @@
           (p.unica ? '' : '<div class="quantidade quantidade--pequena"><button type="button" data-k-menos="' + k + '" aria-label="' + T.menos + '">−</button><span aria-live="polite">' + i.qtd + '</span><button type="button" data-k-mais="' + k + '" aria-label="' + T.mais + '">+</button></div>') +
           '<button type="button" class="item__tirar" data-k-tirar="' + k + '">' + T.tirar + '</button></div></article>';
       }).join('');
-      var semPreco = l.some(function (i) { return typeof catalogo[i.id].preco !== 'number'; });
-      var soma = l.reduce(function (s, i) { var p = catalogo[i.id].preco; return s + (typeof p === 'number' ? p * i.qtd : 0); }, 0);
-      total.innerHTML = l.length ? (semPreco ? (soma ? T.comPreco(euros(soma)) : '') + T.restantes : T.total(euros(soma))) : '';
+      var semPreco = d.some(function (i) { return typeof catalogo[i.id].preco !== 'number'; });
+      var soma = d.reduce(function (s, i) { var p = catalogo[i.id].preco; return s + (typeof p === 'number' ? p * i.qtd : 0); }, 0);
+      total.innerHTML = d.length ? (semPreco ? (soma ? T.comPreco(euros(soma)) : '') + T.restantes : T.total(euros(soma))) : '';
     };
     // um só ouvinte na lista (os botões nascem de novo a cada desenho)
     lista.addEventListener('click', function (e) {
@@ -179,7 +192,7 @@
 
     var texto = function () {
       var fd = new FormData(form);
-      var l = ler().filter(function (i) { return catalogo[i.id]; });
+      var l = disponiveis(ler().filter(function (i) { return catalogo[i.id]; }));
       var linhas = l.map(function (i) {
         var p = catalogo[i.id];
         var o = p.opcoes && i.opcao ? p.opcoes.valores.find(function (v) { return v.id === i.opcao; }) : null;
