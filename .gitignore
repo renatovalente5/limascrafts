@@ -5,3 +5,5 @@ _propostas/
 node_modules/
 .DS_Store
 *.tmp
+.cache/
+assets/img/

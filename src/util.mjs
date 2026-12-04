@@ -4,7 +4,7 @@
 // LÍNGUAS: o português fica na raiz e o inglês em /en/, com os endereços traduzidos (/en/shop/, /en/pieces/<slug>/…).
 // Os modelos escrevem SEMPRE os caminhos em português (url('/loja/')); o url() traduz para a língua da construção.
 // Os textos: t('frase em português') → o dicionário de src/textos-en.mjs; nos JSON, os campos «_en» (tx(o, 'nome')).
-import { readFileSync, readdirSync } from 'node:fs';
+import { readFileSync, readdirSync, existsSync } from 'node:fs';
 import { EN } from './textos-en.mjs';
 import * as R from './lib/regras.mjs';
 
@@ -12,7 +12,13 @@ const raiz = new URL('..', import.meta.url);
 const ler = (f) => JSON.parse(readFileSync(new URL(f, raiz), 'utf8'));
 
 export const MARCA = ler('content/marca.json');
-export const IMAGENS = ler('content/imagens.json');
+// As versões web das fotografias: scripts/imagens.py → .cache/imagens/ (com o manifesto), que o build.mjs copia para
+// assets/img/. Cada ficheiro leva no nome um resumo do original: uma fotografia trocada tem endereços novos.
+const MANIFESTO = new URL('.cache/imagens/manifesto.json', raiz);
+if (!existsSync(MANIFESTO)) throw new Error('Faltam as versões web das fotografias: correr scripts/imagens.py antes do src/build.mjs');
+/** { nome: { w, h, larguras, resumo } } de cada fotografia de media/fotos/. */
+export const IMAGENS = Object.fromEntries(Object.entries(JSON.parse(readFileSync(MANIFESTO, 'utf8')).fotos)
+  .map(([nome, d]) => [nome, { w: d.largura, h: d.altura, larguras: d.larguras, resumo: d.resumo, ficheiros: d.ficheiros }]));
 
 // ——— as peças: uma por ficheiro (content/pecas/<id>.json) e as categorias (content/categorias.json) ———
 // As regras são as de src/lib/regras.mjs (as mesmas do painel): o build.mjs pára num problema «bloqueia»; os
@@ -129,22 +135,25 @@ export const mailPeca = (p) => (emIngles()
   : mailto(`Pergunta sobre: ${p.nome}`, `Olá Clarisa,\n\nGostava de saber mais sobre «${p.nome}» (${absoluto(`/pecas/${p.id}/`)}).\n\nObrigado/a!`));
 
 // ——— imagens ———
-/** <img> responsivo de uma imagem de media/fotos (webp nas larguras de content/imagens.json). */
-export function foto(nome, { alt = '', sizes = '100vw', classe = '', prioridade = false, atributos = '' } = {}) {
+const versao = (nome) => {
   const m = IMAGENS[nome];
   if (!m) throw new Error(`Imagem desconhecida: ${nome} (correr scripts/imagens.py)`);
-  const srcset = m.larguras.map((w) => `${asset(`/assets/img/${nome}-${w}.webp`)} ${w}w`).join(', ');
+  return m;
+};
+const ficheiroImg = (nome, w, ext = 'webp') => `/assets/img/${nome}-${versao(nome).resumo}-${w}.${ext}`;
+/** <img> responsivo de uma imagem de media/fotos (webp nas larguras que ela aguenta). */
+export function foto(nome, { alt = '', sizes = '100vw', classe = '', prioridade = false, atributos = '' } = {}) {
+  const m = versao(nome);
   const media = m.larguras.find((w) => w >= 700) || m.larguras.at(-1);
   const preguica = prioridade ? ' fetchpriority="high"' : /loading=|data-sem-preguica/.test(atributos) ? '' : ' loading="lazy"';
-  return `<img${classe ? ` class="${classe}"` : ''} src="${asset(`/assets/img/${nome}-${media}.webp`)}" srcset="${srcset}" sizes="${sizes}" width="${m.w}" height="${m.h}" alt="${esc(alt)}"${preguica} decoding="async"${atributos ? ' ' + atributos.replace('data-sem-preguica', '').trim() : ''}>`;
+  return `<img${classe ? ` class="${classe}"` : ''} src="${asset(ficheiroImg(nome, media))}" srcset="${srcsetDe(nome)}" sizes="${sizes}" width="${m.w}" height="${m.h}" alt="${esc(alt)}"${preguica} decoding="async"${atributos ? ' ' + atributos.replace('data-sem-preguica', '').trim() : ''}>`;
 }
 export const fotoUrl = (nome, w) => {
-  const m = IMAGENS[nome];
-  const larg = m.larguras.find((x) => x >= w) || m.larguras.at(-1);
-  return asset(`/assets/img/${nome}-${larg}.webp`);
+  const m = versao(nome);
+  return asset(ficheiroImg(nome, m.larguras.find((x) => x >= w) || m.larguras.at(-1)));
 };
-export const srcsetDe = (nome) => IMAGENS[nome].larguras.map((w) => `${asset(`/assets/img/${nome}-${w}.webp`)} ${w}w`).join(', ');
-export const jpgDe = (nome) => absolutoAsset(`/assets/img/${nome}-${IMAGENS[nome].larguras.at(-1)}.jpg`);
+export const srcsetDe = (nome) => versao(nome).larguras.map((w) => `${asset(ficheiroImg(nome, w))} ${w}w`).join(', ');
+export const jpgDe = (nome) => absolutoAsset(ficheiroImg(nome, versao(nome).larguras.at(-1), 'jpg'));
 export const altPeca = (p, i = 0) => (i === 0 ? tx(p, 'nome') : `${tx(p, 'nome')}, ${t('fotografia')} ${i + 1}`);
 
 // ——— o logótipo dela (o das etiquetas, melhorado: _cliente/ferramentas/logo-dela.py → marca-site.mjs) ———

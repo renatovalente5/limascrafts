@@ -22,11 +22,12 @@ total, os portes e a forma de pagamento.
   preços são os que ela escreveu nas legendas ou nas fotografias (Black Friday 2025: «com desconto (ou sem
   desconto)»); onde não há preço fica «[por confirmar]». `confirmar` diz o que ainda é preciso perguntar.
 - O que a Clarisa ainda não disse aparece «[por confirmar: …]» e o `testar.mjs --final` não deixa ir para o ar assim.
-- Imagens: `media/fotos/` (recortes 4:5 das fotografias dela, sem os preços escritos por cima) → `scripts/imagens.py` →
-  `assets/img/`. Logótipo: `assets/marca/` (de `_cliente/ferramentas/logo-dela.py` → `marca-site.mjs`).
+- Imagens: `media/fotos/` (recortes 4:5 das fotografias dela, sem os preços escritos por cima; as novas vêm do painel)
+  → `scripts/imagens.py`, que corre na publicação (e no `construir.sh`), com cache em `.cache/imagens/` → `assets/img/`
+  no site (`<nome>-<resumo>-<largura>.webp`, e `miniatura-<nome>.webp` para o painel). Logótipo: `assets/marca/` (de
+  `_cliente/ferramentas/logo-dela.py` → `marca-site.mjs`).
 
 ```sh
-python3 scripts/imagens.py      # versões web das fotografias (só quando media/ muda)
-sh scripts/construir.sh          # gera _site/ nas duas línguas (local: node scripts/servir.mjs → http://127.0.0.1:8981)
+sh scripts/construir.sh          # as fotografias (scripts/imagens.py) e _site/ nas duas línguas (local: node scripts/servir.mjs → http://127.0.0.1:8981)
 node scripts/testar.mjs          # páginas e reencaminhamentos (contra a lista), ligações, línguas, o pedido, a lei
 ```

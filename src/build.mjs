@@ -4,10 +4,10 @@
 //   node src/build.mjs --lingua=pt --limpar --base= --site=http://127.0.0.1:8981 --saida=_site
 //   node src/build.mjs --lingua=en --base= --site=http://127.0.0.1:8981 --saida=_site
 // A língua escolhe-se ANTES de carregar o resto (o conteudo.mjs e o site.mjs leem-na quando são carregados).
-import { mkdirSync, writeFileSync, cpSync, rmSync, existsSync } from 'node:fs';
+import { mkdirSync, writeFileSync, cpSync, rmSync, existsSync, copyFileSync } from 'node:fs';
 import { join, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { CFG, LINGUAS, PREFIXO, FALTA, PROBLEMAS, traduzCaminho, absoluto, esc } from './util.mjs';
+import { CFG, LINGUAS, PREFIXO, FALTA, PROBLEMAS, IMAGENS, traduzCaminho, absoluto, esc } from './util.mjs';
 
 const raiz = join(dirname(fileURLToPath(import.meta.url)), '..');
 const args = Object.fromEntries(process.argv.slice(2).map((a) => {
@@ -46,7 +46,13 @@ const { listaDePaginas, pecasJson } = await import('./paginas.mjs');
 if (limpar) {
   if (existsSync(saida)) rmSync(saida, { recursive: true, force: true });
   mkdirSync(saida, { recursive: true });
-  cpSync(join(raiz, 'assets'), join(saida, 'assets'), { recursive: true, filter: (f) => !f.endsWith('.DS_Store') });
+  const restos = join(raiz, 'assets', 'img');   // imagens antigas que tenham ficado na pasta (já não vão no git)
+  cpSync(join(raiz, 'assets'), join(saida, 'assets'), { recursive: true, filter: (f) => !f.endsWith('.DS_Store') && f !== restos && !f.startsWith(restos + '/') });
+  // as versões web das fotografias (scripts/imagens.py): só as do manifesto (as da cache que já não são de nenhuma
+  // fotografia ficam de fora)
+  const cache = join(raiz, '.cache', 'imagens');
+  mkdirSync(join(saida, 'assets', 'img'), { recursive: true });
+  for (const m of Object.values(IMAGENS)) for (const f of m.ficheiros) copyFileSync(join(cache, f), join(saida, 'assets', 'img', f));
   writeFileSync(join(saida, '.nojekyll'), '');
   writeFileSync(join(saida, 'robots.txt'), CFG.previa ? 'User-agent: *\nDisallow: /\n' : 'User-agent: *\nAllow: /\n');
 }
