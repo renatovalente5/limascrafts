@@ -69,9 +69,9 @@ a { text-underline-offset: .18em; text-decoration-thickness: 1.5px; }
 .contador { min-width: 22px; height: 22px; padding: 0 6px; border-radius: 999px; background: var(--preco); color: #fff; font: 700 12.5px/22px var(--texto); text-align: center; }
 .pilulas { display: none; }
 @media (max-width: 960px) {
-  .capsula { grid-template-columns: minmax(0, 1fr) auto; gap: 10px; padding: 0 5px 0 14px; }
+  .capsula { grid-template-columns: minmax(0, 1fr) auto; padding: 0 5px 0 18px; }
   .capsula__menu { display: none; }
-  .capsula__logo { width: 209px; max-width: 100%; height: auto; } /* 44 px de altura; encolhe nos telemóveis estreitos */
+  .capsula__logo { width: 183px; max-width: 100%; height: auto; } /* 40 px de altura; encolhe nos telemóveis estreitos */
   .capsula__fim { gap: 4px; }
   .capsula__pedido { width: 46px; padding: 0; justify-content: center; }
   .capsula__pedido-texto { display: none; }
