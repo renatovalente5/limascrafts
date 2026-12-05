@@ -11,7 +11,7 @@ import { fileURLToPath } from 'node:url';
 import vm from 'node:vm';
 import { procurarFrasesProibidas } from '../legal-comum/index.mjs';
 import {
-  traduzCaminho, HTML_LANG, PREFIXO, pecas, categorias, IMAGENS, esgotada, reencaminhamentosDasEscondidas, PORTES,
+  traduzCaminho, HTML_LANG, PREFIXO, pecas, categorias, IMAGENS, esgotada, reencaminhamentosDasEscondidas, PORTES, esc,
 } from '../src/util.mjs';
 import * as Portes from '../src/lib/portes.mjs';
 import { PREFIXOS_ANTIGOS, CAMINHOS_ANTIGOS } from '../src/reencaminhar.mjs';
@@ -67,6 +67,17 @@ const semOrigem = (u) => u.replace(/^https?:\/\/[^/]+/, '');
 
 // ——— cada página ———
 const PALAVRAS_PT = /\b(peças?|encomendas?|pedido|loja|ver|não|preço|fotografias?|morada|portes|envios?|obrigad[oa])\b|ção\b|ções\b/i;
+// O inglês das peças é o que o painel grava: traduzido ao gravar, corrigido pela Clarisa, ou a cópia do português
+// quando a tradução falhou («por fazer» no painel). Pode ter português (a cópia, ou um nome próprio como «Corações») e
+// vai assim para o site: esses textos não contam como português esquecido; o resto de cada pedaço conta.
+const DAS_PECAS = [...new Set(pecas.flatMap((p) => [p.nome_en, p.frase_en, p.medidas_en])
+  .filter((x) => typeof x === 'string')
+  .flatMap((x) => [x, esc(x)])
+  .flatMap((x) => x.split('\n'))
+  .map((x) => x.trim())
+  .filter(Boolean))]
+  .sort((a, b) => b.length - a.length);
+const semOsDasPecas = (p) => DAS_PECAS.reduce((r, x) => (r.includes(x) ? r.split(x).join(' ') : r), p);
 for (const [e, { f, h }] of paginas) {
   const { lingua, caminho } = esperadas.get(e) || { lingua: e.startsWith('/en/') ? 'en' : 'pt', caminho: null };
   if (!/<title>[^<]{5,}<\/title>/.test(h)) falha(f, 'sem <title>');
@@ -131,7 +142,8 @@ for (const [e, { f, h }] of paginas) {
       .concat(visivel.replace(/<[^>]+>/g, '\n').split('\n'));
     for (const p of pedacos.map((x) => x.trim()).filter(Boolean)) {
       if (/Livro de Reclamações/.test(p)) continue;
-      if (PALAVRAS_PT.test(p) || /[ãõç]/.test(p.replace(/Buçaco/g, ''))) falha(f, `português na página inglesa: «${p.slice(0, 80)}»`);
+      const resto = semOsDasPecas(p);
+      if (PALAVRAS_PT.test(resto) || /[ãõç]/.test(resto.replace(/Buçaco/g, ''))) falha(f, `português na página inglesa: «${p.slice(0, 80)}»`);
     }
   }
 }

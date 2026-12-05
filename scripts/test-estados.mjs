@@ -9,6 +9,9 @@
 //   · a parede da página inicial liga o prato escondido à categoria;
 //   · «As preferidas»: 5, só à venda, fora da parede, as destaque primeiro e depois as mais novas;
 //   · as medidas: «Medidas:» em português; «Size:» em inglês só com medidas_en;
+//   · uma descrição curta (menos de 20 letras) leva antes o nome e a marca, nas duas línguas;
+//   · o inglês das peças vai como o painel o gravou: a cópia do português («por fazer», quando a tradução falhou) e
+//     um nome próprio português no nome inglês não param o testar.mjs, que continua a apanhar o resto;
 //   · o scripts/testar.mjs passa na cópia.
 import { mkdtempSync, readFileSync, writeFileSync, existsSync, rmSync } from 'node:fs';
 import { execFileSync } from 'node:child_process';
@@ -31,16 +34,25 @@ mudar('prato-limoes', { estado: 'escondida' });
 mudar('prato-mocho', { medidas: '20 × 20 cm' });
 mudar('arvores-de-natal', { estado: 'esgotada' });
 for (const id of ['sol-e-estrelas', 'jarra-turquesa', 'peixe-fresco']) mudar(id, { estado: 'escondida' });
+// O texto das peças é o que o painel grava: uma descrição curta; o inglês «por fazer» (a tradução falhou ao gravar e
+// ficou a cópia do português, aqui com uma linha nova na descrição); e um nome próprio português no nome inglês.
+mudar('cao', { frase: 'Pintado à mão.', frase_en: 'Hand painted.' });
+const GATOS = { nome: 'Gatos com coração', frase: 'Três gatos de barro com um coração.\nPintados à mão, para pendurar à janela.', medidas: '3 peças de 10 cm' };
+mudar('gatos', { ...GATOS, nome_en: GATOS.nome, frase_en: GATOS.frase, medidas_en: GATOS.medidas, ingles: 'por-fazer' });
+mudar('coracoes', { nome_en: '“Corações” hearts', ingles: 'automatico' });
 
 const correr = (cmd, args) => execFileSync(cmd, args, { cwd: copia, encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] });
+const saidaDe = (e) => `${String(e.stdout || '')}${String(e.stderr || '')}`;
+let construiu = false;
 let testar = '';
 const falhas = [];
 try {
   correr('sh', ['scripts/construir.sh', '', 'https://limascrafts.pt']);
-  testar = correr('node', ['scripts/testar.mjs', '_site']);
+  construiu = true;
 } catch (e) {
-  falhas.push(`a construção ou o testar.mjs falhou:\n${String(e.stdout || '')}${String(e.stderr || '')}`.slice(0, 3000));
+  falhas.push(`a construção falhou:\n${saidaDe(e)}`.slice(0, 3000));
 }
+if (construiu) try { testar = correr('node', ['scripts/testar.mjs', '_site']); } catch (e) { testar = saidaDe(e); }
 
 let passou = 0;
 function prova(nome, f) { try { f(); passou++; } catch (e) { falhas.push(`✗ ${nome}\n    ${String(e.message).split('\n').join('\n    ')}`); } }
@@ -50,8 +62,8 @@ const ehStubPara = (h, destino) => h.includes('content="redirect-stub"') && h.in
 const cartoes = (h) => [...h.matchAll(/<a class="cartao" href="\/(?:pecas|en\/pieces)\/([a-z0-9-]+)\/">([\s\S]*?)<\/a>/g)].map((m) => ({ slug: m[1], html: m[2] }));
 const pecasNaCopia = Object.fromEntries(['prato-cato', 'prato-limoes', 'arvores-de-natal'].map((id) => [id, JSON.parse(readFileSync(ficheiro(id), 'utf8'))]));
 
-if (testar) {
-  prova('o testar.mjs passa na cópia', () => certo(testar.startsWith('ok:'), testar));
+if (construiu) {
+  prova('o testar.mjs passa na cópia', () => certo(testar.startsWith('ok:'), testar.slice(0, 3000)));
 
   prova('na categoria, a esgotada vem depois de todas as à venda, com «Esgotada» e o preço apagado', () => {
     const l = cartoes(pagina('loja/pratos/'));
@@ -144,6 +156,37 @@ if (testar) {
       certo(!maisNova.length, `ficou de fora uma mais nova: ${maisNova.map((p) => p.id).join(', ')}`);
     }
     certo(resto.length === 3, `deviam ser 2 destaque e 3 das mais novas: ${ids.join(', ')}`);
+  });
+
+  const descricao = (h) => (h.match(/<meta name="description" content="([^"]*)">/) || [])[1] ?? '';
+  const h1 = (h) => (h.match(/<h1[^>]*>([^<]*)<\/h1>/) || [])[1] ?? '';
+  const desescapar = (s) => s.replace(/&quot;/g, '"').replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&amp;/g, '&');
+  prova('uma descrição curta (menos de 20 letras) leva antes o nome e a marca, nas duas línguas; uma comprida fica igual', () => {
+    certo(descricao(pagina('pecas/cao/')) === 'Cão da Limas’Crafts. Pintado à mão.', `pt: «${descricao(pagina('pecas/cao/'))}»`);
+    certo(descricao(pagina('en/pieces/dog/')) === 'Dog by Limas’Crafts. Hand painted.', `en: «${descricao(pagina('en/pieces/dog/'))}»`);
+    const frase = JSON.parse(readFileSync(ficheiro('prato-gato'), 'utf8')).frase;
+    certo(desescapar(descricao(pagina('pecas/prato-gato/'))) === frase, `a do prato-gato mudou: «${descricao(pagina('pecas/prato-gato/'))}»`);
+  });
+
+  prova('o inglês «por fazer» (a cópia do português) e um nome próprio português no inglês vão para o site sem parar o testar.mjs', () => {
+    certo(!testar.includes('português na página inglesa'), `o testar.mjs queixa-se do português:\n${testar.split('\n').filter((l) => l.includes('português na página inglesa')).slice(0, 12).join('\n')}`);
+    const g = pagina('en/pieces/cats/');
+    certo(h1(g) === GATOS.nome, `o título da ficha inglesa: «${h1(g)}»`);
+    certo(g.includes('Três gatos de barro com um coração.') && g.includes('Pintados à mão, para pendurar à janela.'), 'a descrição copiada não está na ficha inglesa');
+    certo(/class="ficha__medidas"[^>]*>[\s\S]*?Size:[\s\S]*?3 peças de 10 cm/.test(g), 'sem as medidas copiadas');
+    certo(h1(pagina('en/pieces/hearts/')) === '“Corações” hearts', `o nome inglês com «Corações»: «${h1(pagina('en/pieces/hearts/'))}»`);
+  });
+
+  // Por último, porque mexe no _site da cópia.
+  prova('o testar.mjs continua a apanhar o português esquecido numa página inglesa, também ao lado do inglês de uma peça', () => {
+    const meter = (c, html) => { const f = join(copia, '_site', c, 'index.html'); writeFileSync(f, readFileSync(f, 'utf8').replace('</main>', `${html}\n</main>`)); };
+    meter('en/pieces/dog/', '<p>Peças pintadas à mão</p>');
+    meter('en/pieces/cats/', `<p>${GATOS.nome} — ver mais</p>`);
+    let r = '';
+    try { r = correr('node', ['scripts/testar.mjs', '_site']); } catch (e) { r = saidaDe(e); }
+    certo(r.includes('/en/pieces/dog/index.html: português na página inglesa: «Peças pintadas à mão»'), `não apanhou o português na ficha do cão:\n${r.slice(0, 1500)}`);
+    certo(r.includes(`/en/pieces/cats/index.html: português na página inglesa: «${GATOS.nome} — ver mais»`), `não apanhou o «ver mais» ao lado do nome por fazer:\n${r.slice(0, 1500)}`);
+    certo(r.startsWith('2 problema(s)'), `devia ter só estes 2 problemas:\n${r.slice(0, 1500)}`);
   });
 }
 

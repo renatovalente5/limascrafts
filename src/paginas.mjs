@@ -10,6 +10,13 @@ const migalhas = (itens) => ({
   itemListElement: itens.map(([nome, caminho], i) => ({ '@type': 'ListItem', position: i + 1, name: nome, item: absoluto(caminho) })),
 });
 const INICIO = EN ? 'Home' : 'Início';
+/** A descrição da ficha (a do Google e da partilha): a frase da peça. Uma frase curta (menos de 20 letras, como
+ * «Pintado à mão.») leva antes o nome e a marca; sem frase, fica a da marca. */
+const descricaoDaPeca = (nome, frase) => {
+  const f = String(frase ?? '').trim();
+  if (!f || f.length >= 20) return f;
+  return EN ? `${nome} by Limas’Crafts. ${f}` : `${nome} da Limas’Crafts. ${f}`;
+};
 
 export function listaDePaginas(v) {
   const L = [];
@@ -41,7 +48,7 @@ export function listaDePaginas(v) {
     };
     if (typeof p.preco === 'number') ld.offers = { '@type': 'Offer', price: p.preco.toFixed(2), priceCurrency: 'EUR', availability: esgotada(p) ? 'https://schema.org/SoldOut' : 'https://schema.org/InStock', url: absoluto(`/pecas/${p.id}/`) };
     L.push({
-      id: 'peca', peca: p, caminho: `/pecas/${p.id}/`, titulo: nome, corpo: v.peca(p), descricao: tx(p, 'frase'),
+      id: 'peca', peca: p, caminho: `/pecas/${p.id}/`, titulo: nome, corpo: v.peca(p), descricao: descricaoDaPeca(nome, tx(p, 'frase')),
       imagem: jpgDe(f), imagemW: IMAGENS[f].w, imagemH: IMAGENS[f].h,
       ld: [ld, migalhas([[INICIO, '/'], [loja, '/loja/'], [tx(cat, 'nome'), `/loja/${p.categoria}/`], [nome, `/pecas/${p.id}/`]])],
     });
