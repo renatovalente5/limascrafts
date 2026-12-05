@@ -32,8 +32,12 @@ const tabela = () => ({
 prova('content/portes.json não tem problemas', () => {
   assert.deepEqual(P.problemasDosPortes(readFileSync(join(raiz, P.FICHEIRO_PORTES), 'utf8')), []);
 });
-prova('content/portes.json: Portugal e outro país da UE (o Reino Unido não)', () => {
-  assert.deepEqual(verdadeira().zonas.map((z) => z.id), ['pt', 'ue']);
+prova('content/portes.json: Portugal continental, Açores e Madeira, e outro país da UE (o Reino Unido não)', () => {
+  assert.deepEqual(verdadeira().zonas.map((z) => [z.id, z.nome]),
+    [['pt', 'Portugal continental'], ['ilhas', 'Açores e Madeira'], ['ue', 'Outro país da União Europeia']]);
+});
+prova('content/portes.json: portes grátis a partir de 60 €, só para Portugal continental (a Clarisa, 5 dez 2026)', () => {
+  assert.deepEqual(verdadeira().zonas.map((z) => [z.id, z.gratis_a_partir ?? null]), [['pt', 60], ['ilhas', null], ['ue', null]]);
 });
 
 // ——— a forma ———
@@ -85,6 +89,16 @@ prova('o preço de um escalão: null, ou um número ≥ 0 com até 2 casas', () 
     assert.deepEqual(P.problemasDosPortes(t), [], String(preco));
   }
 });
+prova('os portes grátis de uma zona («gratis_a_partir»): sem ele, null, ou um valor ≥ 0 com até 2 casas', () => {
+  for (const g of [-1, 60.555, '60', Infinity]) {
+    const t = tabela(); t.zonas[0].gratis_a_partir = g;
+    assert.deepEqual(chaves(P.problemasDosPortes(t)), ['portes:zona:pt:gratis'], String(g));
+  }
+  for (const g of [null, 0, 60, 59.99]) {
+    const t = tabela(); t.zonas[0].gratis_a_partir = g;
+    assert.deepEqual(P.problemasDosPortes(t), [], String(g));
+  }
+});
 
 // ——— o peso do pedido ———
 prova('pesoDoPedido: peso × quantidade, mais a embalagem', () => {
@@ -113,6 +127,34 @@ prova('calcularPortes: escalão sem preço, acima do último, peça sem peso, zo
   assert.deepEqual(P.calcularPortes(tabela(), [{ peso: null, qtd: 1 }], 'pt'), { estado: 'sem-peso' });
   assert.deepEqual(P.calcularPortes(tabela(), [{ peso: 300, qtd: 1 }], 'uk'), { estado: 'sem-zona' });
   assert.deepEqual(P.calcularPortes(null, [{ peso: 300, qtd: 1 }], 'pt'), { estado: 'sem-zona' });
+});
+// ——— os portes grátis (a soma das peças, com as quantidades, chega ao valor da zona) ———
+const comGratis = () => { const t = tabela(); t.zonas[0].gratis_a_partir = 60; return t; };
+prova('calcularPortes: grátis a partir do valor da zona (o próprio valor já conta)', () => {
+  assert.deepEqual(P.calcularPortes(comGratis(), [{ peso: 300, qtd: 2, preco: 30 }], 'pt'), { estado: 'gratis', preco: 0, a_partir: 60 });
+  assert.deepEqual(P.calcularPortes(comGratis(), [{ peso: 300, qtd: 1, preco: 59.99 }], 'pt'), { estado: 'ok', preco: 4.5, peso: 300, ate: 1000 });
+});
+prova('calcularPortes: os portes grátis são só da zona que os tem', () => {
+  assert.deepEqual(P.calcularPortes(comGratis(), [{ peso: 300, qtd: 1, preco: 100 }], 'ue'), { estado: 'ok', preco: 12.9, peso: 300, ate: 2000 });
+});
+prova('calcularPortes: grátis mesmo sem o peso de uma peça, acima do último escalão ou num escalão sem preço', () => {
+  assert.equal(P.calcularPortes(comGratis(), [{ peso: null, qtd: 1, preco: 80 }], 'pt').estado, 'gratis');
+  assert.equal(P.calcularPortes(comGratis(), [{ peso: 9000, qtd: 1, preco: 80 }], 'pt').estado, 'gratis');
+  assert.equal(P.calcularPortes(comGratis(), [{ peso: 3000, qtd: 1, preco: 80 }], 'pt').estado, 'gratis');
+});
+prova('calcularPortes: uma peça sem preço não conta (as outras chegam: grátis; não chegam: os portes do peso)', () => {
+  assert.equal(P.calcularPortes(comGratis(), [{ peso: 300, qtd: 1, preco: 70 }, { peso: 300, qtd: 1, preco: null }], 'pt').estado, 'gratis');
+  assert.deepEqual(P.calcularPortes(comGratis(), [{ peso: 300, qtd: 1, preco: 20 }, { peso: 300, qtd: 1 }], 'pt'), { estado: 'ok', preco: 4.5, peso: 600, ate: 1000 });
+  assert.deepEqual(P.calcularPortes(comGratis(), [{ peso: 300, qtd: 1 }], 'pt'), { estado: 'ok', preco: 4.5, peso: 300, ate: 1000 });
+});
+prova('calcularPortes: a soma faz-se em cêntimos (4,35 € × 100 são 435 €, e não 434,99…)', () => {
+  const t = tabela(); t.zonas[0].gratis_a_partir = 435;
+  assert.equal(P.calcularPortes(t, [{ peso: 10, qtd: 100, preco: 4.35 }], 'pt').estado, 'gratis');
+});
+prova('somaDoPedido: preço × quantidade das peças com preço, em euros', () => {
+  assert.equal(P.somaDoPedido([{ peso: 300, qtd: 2, preco: 12.5 }, { peso: 100, qtd: 1, preco: null }, { qtd: 3, preco: 0.1 }]), 25.3);
+  assert.equal(P.somaDoPedido([{ peso: 300, qtd: 1 }]), 0);
+  assert.equal(P.somaDoPedido([]), 0);
 });
 prova('calcularPortes com a tabela verdadeira: sem o preço do escalão, os portes ficam para a resposta', () => {
   const t = verdadeira();

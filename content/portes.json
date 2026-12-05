@@ -1,13 +1,29 @@
 {
-  "_nota": "Os portes por peso, combinados com a Clarisa a 4 dez 2026: Portugal e outro país da União Europeia (o Reino Unido não). Os escalões e os preços vêm da tabela da transportadora dela; enquanto um preço for null, o pedido diz que os portes se confirmam na resposta. «embalagem»: os gramas que se somam a cada encomenda (por decidir; 0 = não conta). As regras e a conta: src/lib/portes.mjs.",
+  "_nota": "Os portes por peso, combinados com a Clarisa a 4 dez 2026: Portugal e outro país da União Europeia (o Reino Unido não). Os escalões e os preços vêm da tabela da transportadora dela; enquanto um preço for null, o pedido diz que os portes se confirmam na resposta. 5 dez 2026: portes grátis a partir de 60 € para Portugal continental («gratis_a_partir»), por isso Portugal continental e Açores e Madeira são zonas diferentes. «embalagem»: os gramas que se somam a cada encomenda (por decidir; 0 = não conta). As regras e a conta: src/lib/portes.mjs.",
   "embalagem": 0,
   "zonas": [
     {
       "id": "pt",
-      "nome": "Portugal",
-      "nome_en": "Portugal",
-      "para": "para Portugal",
-      "para_en": "to Portugal",
+      "nome": "Portugal continental",
+      "nome_en": "Mainland Portugal",
+      "para": "para Portugal continental",
+      "para_en": "to mainland Portugal",
+      "gratis_a_partir": 60,
+      "escaloes": [
+        { "ate": 1000, "preco": null },
+        { "ate": 2000, "preco": null },
+        { "ate": 5000, "preco": null },
+        { "ate": 10000, "preco": null },
+        { "ate": 20000, "preco": null },
+        { "ate": 30000, "preco": null }
+      ]
+    },
+    {
+      "id": "ilhas",
+      "nome": "Açores e Madeira",
+      "nome_en": "Azores and Madeira",
+      "para": "para os Açores e a Madeira",
+      "para_en": "to the Azores and Madeira",
       "escaloes": [
         { "ate": 1000, "preco": null },
         { "ate": 2000, "preco": null },

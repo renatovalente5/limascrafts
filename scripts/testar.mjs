@@ -212,8 +212,9 @@ for (const l of ['pt', 'en']) {
   if (!C) falha(js, 'não põe a conta em window.LimasPortes');
   else {
     for (const [n, v] of Object.entries(Portes)) if (typeof v === 'function' && typeof C[n] !== 'function') falha(js, `falta ${n}`);
-    const t = { embalagem: 100, zonas: [{ id: 'pt', escaloes: [{ ate: 1000, preco: 4.5 }, { ate: 2000, preco: null }] }] };
-    for (const itens of [[{ peso: 400, qtd: 2 }], [{ peso: 400, qtd: 3 }], [{ peso: 2000, qtd: 1 }], [{ peso: null, qtd: 1 }], []]) {
+    const t = { embalagem: 100, zonas: [{ id: 'pt', gratis_a_partir: 60, escaloes: [{ ate: 1000, preco: 4.5 }, { ate: 2000, preco: null }] }] };
+    for (const itens of [[{ peso: 400, qtd: 2 }], [{ peso: 400, qtd: 3 }], [{ peso: 2000, qtd: 1 }], [{ peso: null, qtd: 1 }], [],
+      [{ peso: 400, qtd: 2, preco: 30 }], [{ peso: 400, qtd: 1, preco: 59.99 }], [{ peso: null, qtd: 1, preco: 80 }]]) {
       for (const z of ['pt', 'ue']) {
         const a = JSON.stringify(C.calcularPortes(t, itens, z)), b = JSON.stringify(Portes.calcularPortes(t, itens, z));
         if (a !== b) falha(js, `a conta do browser dá ${a} e a do gerador ${b}`);
@@ -233,7 +234,8 @@ for (const l of ['pt', 'en']) {
     try { tabela = m && JSON.parse(desescapar(m[1])); } catch { /* falha já a seguir */ }
     if (!tabela) { falha(f, 'o formulário do pedido não traz a tabela dos portes (data-portes)'); continue; }
     if (tabela.embalagem !== PORTES.embalagem) falha(f, 'a embalagem do data-portes não é a de content/portes.json');
-    if (JSON.stringify(tabela.zonas.map((z) => [z.id, z.escaloes])) !== JSON.stringify(PORTES.zonas.map((z) => [z.id, z.escaloes]))) falha(f, 'as zonas e os escalões do data-portes não são os de content/portes.json');
+    const zonasDe = (zs) => JSON.stringify(zs.map((z) => [z.id, z.escaloes, z.gratis_a_partir ?? null]));
+    if (zonasDe(tabela.zonas) !== zonasDe(PORTES.zonas)) falha(f, 'as zonas, os escalões e os portes grátis do data-portes não são os de content/portes.json');
     for (const z of tabela.zonas) {
       const o = PORTES.zonas.find((x) => x.id === z.id) || {};
       const [nome, para] = lingua === 'en' ? [o.nome_en, o.para_en] : [o.nome, o.para];

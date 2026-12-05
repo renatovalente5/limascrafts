@@ -35,6 +35,7 @@
     acima: function (kg) { return 'Over ' + kg + ', I’ll confirm the shipping in my reply.'; },
     pecas: function (v) { return 'Pieces: ' + v + '. '; },
     portes: function (para, v) { return 'Shipping ' + para + ': ' + v + '. '; },
+    gratis: 'free',
     totalFinal: function (v) { return 'Total: <strong>' + v + '</strong>.'; },
     totalAtelier: function (v) { return 'Total: <strong>' + v + '</strong> (collected at the studio, no shipping).'; },
     linhaPortes: function (para, v) { return 'Shipping ' + para + ': ' + v; },
@@ -76,6 +77,7 @@
     acima: function (kg) { return 'Acima de ' + kg + ', confirmo os portes na resposta.'; },
     pecas: function (v) { return 'Peças: ' + v + '. '; },
     portes: function (para, v) { return 'Portes ' + para + ': ' + v + '. '; },
+    gratis: 'grátis',
     totalFinal: function (v) { return 'Total: <strong>' + v + '</strong>.'; },
     totalAtelier: function (v) { return 'Total: <strong>' + v + '</strong> (levantamento no atelier, sem portes).'; },
     linhaPortes: function (para, v) { return 'Portes ' + para + ': ' + v; },
@@ -169,7 +171,8 @@
     var disponiveis = function (l) { return l.filter(function (i) { return !catalogo[i.id].esgotada; }); };
     // ——— os portes por peso: a tabela vem no data-portes do formulário e a conta é a de src/lib/portes.mjs
     // (assets/js/portes.js → window.LimasPortes). Sem a conta, sem a tabela ou sem o peso de alguma peça, os portes
-    // confirmam-se na resposta, como antes. ———
+    // confirmam-se na resposta, como antes. Os portes grátis (uma zona com «gratis_a_partir») contam com o preço das
+    // peças, por isso cada peça leva o peso, a quantidade e o preço. ———
     var TABELA = null;
     try { TABELA = form.dataset.portes ? JSON.parse(form.dataset.portes) : null; } catch (e) { TABELA = null; }
     var zonasBox = $('[data-pedido-zonas]', form);
@@ -180,7 +183,7 @@
       if (escolha('entrega') === 'atelier') return { estado: 'atelier' };
       var z = zonaDe(escolha('zona'));
       if (!z || !window.LimasPortes) return { estado: 'sem-tabela' };
-      var r = window.LimasPortes.calcularPortes(TABELA, d.map(function (i) { return { peso: catalogo[i.id].peso, qtd: i.qtd }; }), z.id);
+      var r = window.LimasPortes.calcularPortes(TABELA, d.map(function (i) { return { peso: catalogo[i.id].peso, qtd: i.qtd, preco: catalogo[i.id].preco }; }), z.id);
       r.para = z.para;
       return r;
     };
@@ -198,10 +201,11 @@
       var c = contas(d), p = c.portes;
       var comPreco = c.soma ? T.comPreco(euros(c.soma)) : '';
       if (p.estado === 'atelier') total.innerHTML = c.semPreco ? comPreco + T.restantesSo : T.totalAtelier(euros(c.soma));
-      else if (p.estado === 'ok') {
+      else if (p.estado === 'ok' || p.estado === 'gratis') {
+        var v = p.estado === 'gratis' ? T.gratis : euros(p.preco);
         total.innerHTML = c.semPreco
-          ? comPreco + T.portes(p.para, euros(p.preco)) + T.restantesSo
-          : T.pecas(euros(c.soma)) + T.portes(p.para, euros(p.preco)) + T.totalFinal(euros(c.soma + p.preco));
+          ? comPreco + T.portes(p.para, v) + T.restantesSo
+          : T.pecas(euros(c.soma)) + T.portes(p.para, v) + T.totalFinal(euros(c.soma + p.preco));
       } else {
         total.innerHTML = c.semPreco ? comPreco + T.restantes
           : T.total(euros(c.soma)) + ' ' + (p.estado === 'acima' ? T.acima(kg(p.maximo)) : T.portesNaResposta);
@@ -264,9 +268,9 @@
         return '• ' + p.nome + (o ? ' (' + p.opcoes.rotulo + ': ' + o.rotulo + ')' : '') + ' × ' + i.qtd + (typeof p.preco === 'number' ? ' — ' + euros(p.preco * i.qtd) : '');
       });
       var c = contas(l), p = c.portes;
-      var sabidos = p.estado === 'ok' || p.estado === 'atelier';   // os portes (ou não há portes)
+      var sabidos = p.estado === 'ok' || p.estado === 'gratis' || p.estado === 'atelier';   // os portes (ou não há portes)
       var fim = [];
-      if (p.estado === 'ok') fim.push(T.linhaPortes(p.para, euros(p.preco)));
+      if (p.estado === 'ok' || p.estado === 'gratis') fim.push(T.linhaPortes(p.para, p.estado === 'gratis' ? T.gratis : euros(p.preco)));
       if (sabidos && !c.semPreco) fim.push(T.linhaTotal(euros(c.soma + (p.estado === 'ok' ? p.preco : 0))));
       var z = zonaDe(escolha('zona'));
       var entrega = p.estado === 'atelier' ? T.atelier : T.envio + (z ? ' (' + z.nome + ')' : '');

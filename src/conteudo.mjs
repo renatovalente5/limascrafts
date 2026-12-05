@@ -7,7 +7,7 @@ import {
   COMO_SE_FAZ_A_ENCOMENDA, LIVRE_RESOLUCAO, SEM_LIVRE_RESOLUCAO_PERSONALIZADO, FORMULARIO_LIVRE_RESOLUCAO, textoGarantia,
   ralHtml, destinatariosHtml, direitosHtml, LIVRO_URL, livroReclamacoes,
 } from '../legal-comum/index.mjs';
-import { MARCA, esc, url, porConfirmar, mailto, instagramUrl, instagramDm, facebookUrl, icone, emIngles, tx } from './util.mjs';
+import { MARCA, PORTES, esc, euros, url, porConfirmar, mailto, instagramUrl, instagramDm, facebookUrl, icone, emIngles, tx } from './util.mjs';
 import { termosEn, privacidadeEn } from './legal-en.mjs';
 
 const EN = emIngles();
@@ -47,7 +47,15 @@ export const INICIO = EN ? {
 // ——— Como se encomenda (uma frase por coisa, no sítio onde se decide) ———
 export const PAGAMENTOS = MARCA.pagamentos;
 export const pagamentosHtml = () => (PAGAMENTOS.length ? esc(PAGAMENTOS.join(', ')) : porConfirmar(EN ? 'payment methods' : 'formas de pagamento'));
-export const portesHtml = () => (MARCA.portes ? esc(MARCA.portes) : porConfirmar(EN ? 'shipping costs' : 'portes'));
+/** Os portes numa frase, para vir a seguir a «Portes:»: o que a Clarisa escrever em marca.json («portes»), ou a regra de
+ * content/portes.json — pelo peso, e grátis a partir de um valor nas zonas que o têm (Portugal continental). */
+export const portesHtml = () => {
+  if (MARCA.portes) return esc(MARCA.portes);
+  const gratis = (PORTES ? PORTES.zonas : []).filter((z) => typeof z.gratis_a_partir === 'number')
+    .map((z) => (EN ? `free ${esc(z.para_en)} from ${euros(z.gratis_a_partir)}` : `grátis a partir de ${euros(z.gratis_a_partir)} ${esc(z.para)}`));
+  return [EN ? 'by the weight of the order' : 'pelo peso da encomenda', ...gratis].join('; ');
+};
+const comMaiuscula = (s) => s.charAt(0).toUpperCase() + s.slice(1);
 export const prazoHtml = () => (MARCA.prazo ? esc(MARCA.prazo) : porConfirmar(EN ? 'delivery time' : 'prazo de envio'));
 
 /** As duas linhas por baixo do botão da ficha de uma peça: o envio e o feito à mão. */
@@ -69,7 +77,7 @@ export const ENCOMENDAR = EN ? {
   ],
   envios: () => [
     { t: 'Where to', d: esc(ENVIOS) },
-    { t: 'Shipping', d: portesHtml() },
+    { t: 'Shipping', d: comMaiuscula(portesHtml()) },
     { t: 'Delivery time', d: prazoHtml() },
     { t: 'Payment', d: pagamentosHtml() },
     { t: 'At the studio', d: `You can also collect your order at the studio in ${esc(ATELIER)}, by arrangement.` },
@@ -84,7 +92,7 @@ export const ENCOMENDAR = EN ? {
   ],
   envios: () => [
     { t: 'Para onde', d: esc(ENVIOS) },
-    { t: 'Portes', d: portesHtml() },
+    { t: 'Portes', d: comMaiuscula(portesHtml()) },
     { t: 'Prazo', d: prazoHtml() },
     { t: 'Pagamento', d: pagamentosHtml() },
     { t: 'No atelier', d: `Também pode levantar a encomenda no atelier, em ${esc(ATELIER)}, combinando antes.` },

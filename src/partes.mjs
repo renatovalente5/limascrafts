@@ -67,14 +67,15 @@ export function fotosDaPeca(p, { sizes = '(min-width: 900px) 50vw, 100vw' } = {}
 }
 
 /** O miolo da página do pedido (a lista enche-se pelo site.js a partir do pecas.json desta língua). Os portes por
- * peso: a escolha da zona (Portugal ou outro país da UE; no site em inglês vem marcada a UE) e a tabela em
- * data-portes, que o site.js passa à conta de src/lib/portes.mjs (assets/js/portes.js). */
+ * peso: a escolha da zona (Portugal continental, Açores e Madeira, ou outro país da UE; no site em inglês vem marcada a
+ * UE) e a tabela em data-portes (com os portes grátis de cada zona), que o site.js passa à conta de src/lib/portes.mjs
+ * (assets/js/portes.js). */
 export function miolosDoPedido({ classe = 'pedido' } = {}) {
   const zonas = PORTES ? PORTES.zonas : [];
   const marcada = zonas.find((z) => z.id === (emIngles() ? 'ue' : 'pt')) || zonas[0];
   const tabela = PORTES && {
     embalagem: PORTES.embalagem,
-    zonas: zonas.map((z) => ({ id: z.id, nome: tx(z, 'nome'), para: tx(z, 'para'), escaloes: z.escaloes })),
+    zonas: zonas.map((z) => ({ id: z.id, nome: tx(z, 'nome'), para: tx(z, 'para'), gratis_a_partir: z.gratis_a_partir ?? null, escaloes: z.escaloes })),
   };
   return `<div class="${classe}" data-pedido>
   <div class="${classe}__lista" data-pedido-lista aria-live="polite"></div>

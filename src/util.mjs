@@ -142,7 +142,7 @@ export const urlCategoria = (c) => url(`/loja/${c.id}/`);
 /** O que a marca ainda não disse: aparece assim na pré-visualização (e o teste --final impede que vá para o ar). */
 export const porConfirmar = (o) => `<span class="por-confirmar">[${emIngles() ? 'to be confirmed' : 'por confirmar'}: ${esc(o)}]</span>`;
 
-const euros = (n) => (emIngles()
+export const euros = (n) => (emIngles()
   ? `€${Number.isInteger(n) ? n : n.toFixed(2)}`
   : `${Number.isInteger(n) ? n : n.toFixed(2).replace('.', ',')} €`);
 /** O preço: «25 €» (em inglês «€25»), ou o aviso enquanto a Clarisa não o confirmar. Numa esgotada, o preço apagado

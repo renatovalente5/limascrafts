@@ -2,8 +2,14 @@
  *
  * Cada peça tem o seu peso, em gramas (o campo «peso» de content/pecas/<id>.json; as regras dele estão em
  * src/lib/regras.mjs). O pedido soma o peso das peças, com as quantidades, mais o da embalagem, e o peso total escolhe
- * o escalão da zona em content/portes.json: Portugal ou outro país da União Europeia. Fora da UE o site não envia
- * (ela pensa em «sob consulta»), e o Reino Unido ficou de fora a 3 dez, por causa da alfândega.
+ * o escalão da zona em content/portes.json: Portugal continental, Açores e Madeira, ou outro país da União Europeia.
+ * Fora da UE o site não envia (ela pensa em «sob consulta»), e o Reino Unido ficou de fora a 3 dez, por causa da
+ * alfândega.
+ *
+ * PORTES GRÁTIS (a Clarisa, 5 dez 2026: «Portes grátis para compras superiores a 60€, envios para portugal
+ * continental»): uma zona com «gratis_a_partir» não cobra portes quando as peças, com as quantidades, somam esse valor
+ * ou mais. Conta só o que tem preço: se as peças com preço já lá chegam, o resto não muda nada. Os portes grátis valem
+ * mesmo sem o peso das peças e acima do último escalão. A soma faz-se em cêntimos.
  *
  * É um ES module puro (nenhum import, nada de node:*), porque corre em três sítios:
  *   · o gerador do site (src/build.mjs), que confere a tabela e pára se ela não tiver a forma certa;
@@ -13,10 +19,11 @@
  *
  * content/portes.json = {
  *   embalagem: os gramas que se somam a cada encomenda (0 enquanto não se decidir),
- *   zonas: [{ id, nome, nome_en, para, para_en, escaloes: [{ ate: gramas, preco: euros | null }] }]
+ *   zonas: [{ id, nome, nome_en, para, para_en, gratis_a_partir?: euros | null,
+ *             escaloes: [{ ate: gramas, preco: euros | null }] }]
  * }
- *   nome  = o que aparece na escolha do pedido («Portugal», «Outro país da União Europeia»);
- *   para  = o que vem depois de «Portes» na conta («para Portugal», «para a União Europeia»).
+ *   nome  = o que aparece na escolha do pedido («Portugal continental», «Outro país da União Europeia»);
+ *   para  = o que vem depois de «Portes» na conta («para Portugal continental», «para a União Europeia»).
  * Os escalões vão por ordem, e um peso cai no primeiro com «ate» maior ou igual. Um preço null quer dizer que a Clarisa
  * ainda não o deu: aí o pedido diz que os portes se confirmam na resposta, como antes.
  */
@@ -55,6 +62,10 @@ export function problemasDosPortes(valor) {
     ['nome', 'nome_en', 'para', 'para_en'].forEach(function (c) {
       if (!temTexto(z[c])) out.push(p('zona:' + z.id + ':' + c, 'Falta o «' + c + '» da zona «' + z.id + '».'));
     });
+    const g = z.gratis_a_partir;
+    if (g !== undefined && g !== null && !(typeof g === 'number' && Number.isFinite(g) && g >= 0 && duasCasas(g))) {
+      out.push(p('zona:' + z.id + ':gratis', 'O valor dos portes grátis da zona «' + z.id + '» tem de ser um número com até 2 casas decimais, ou null.'));
+    }
     if (!Array.isArray(z.escaloes) || z.escaloes.length === 0) { out.push(p('zona:' + z.id + ':escaloes', 'A zona «' + z.id + '» não tem escalões.')); return; }
     let antes = 0;
     z.escaloes.forEach(function (x, i) {
@@ -84,14 +95,36 @@ export function pesoDoPedido(itens, embalagem) {
   return soma + (Number.isInteger(embalagem) && embalagem > 0 ? embalagem : 0);
 }
 
-/** Os portes de um pedido para uma zona. Só o estado 'ok' traz um preço; nos outros, o pedido diz que os portes se
- * confirmam na resposta.
- * → { estado: 'ok', preco, peso, ate } | { estado: 'sem-zona' } | { estado: 'sem-peso' }
- *   | { estado: 'acima', peso, maximo } | { estado: 'sem-preco', peso, ate } */
+/** O valor das peças de um pedido, em euros: preço × quantidade das que têm preço (as outras não contam), somado em
+ * cêntimos. itens = [{ preco, qtd }] */
+export function somaDoPedido(itens) {
+  return centimosDoPedido(itens) / 100;
+}
+function centimosDoPedido(itens) {
+  if (!Array.isArray(itens)) return 0;
+  let centimos = 0;
+  for (let k = 0; k < itens.length; k++) {
+    const i = itens[k];
+    if (eObjeto(i) && typeof i.preco === 'number' && Number.isFinite(i.preco) && i.preco >= 0 && inteiroPositivo(i.qtd)) {
+      centimos += Math.round(i.preco * 100) * i.qtd;
+    }
+  }
+  return centimos;
+}
+
+/** Os portes de um pedido para uma zona. Os estados 'ok' e 'gratis' trazem o preço (0 nos grátis); nos outros, o
+ * pedido diz que os portes se confirmam na resposta. itens = [{ peso, qtd, preco }]
+ * → { estado: 'ok', preco, peso, ate } | { estado: 'gratis', preco: 0, a_partir } | { estado: 'sem-zona' }
+ *   | { estado: 'sem-peso' } | { estado: 'acima', peso, maximo } | { estado: 'sem-preco', peso, ate } */
 export function calcularPortes(tabela, itens, zona) {
   const zonas = eObjeto(tabela) && Array.isArray(tabela.zonas) ? tabela.zonas : [];
   const z = zonas.find(function (x) { return eObjeto(x) && x.id === zona; });
   if (!z || !Array.isArray(z.escaloes) || z.escaloes.length === 0) return { estado: 'sem-zona' };
+  const g = z.gratis_a_partir;
+  if (typeof g === 'number' && Number.isFinite(g) && g >= 0 && Array.isArray(itens) && itens.length > 0 &&
+      centimosDoPedido(itens) >= Math.round(g * 100)) {
+    return { estado: 'gratis', preco: 0, a_partir: g };
+  }
   const peso = pesoDoPedido(itens, tabela.embalagem);
   if (peso === null) return { estado: 'sem-peso' };
   const x = z.escaloes.find(function (e) { return eObjeto(e) && peso <= e.ate; });
