@@ -10,7 +10,8 @@
  * no Node.
  * (A forma é a das regras da ÚNICA, 29 nov 2026; o modelo é o da Limas'Crafts, 4 dez 2026: peças de
  * cerâmica feitas à mão, uma por ficheiro em content/pecas/<id>.json, em português e em inglês, com
- * três estados — à venda, esgotada, escondida.)
+ * três estados — à venda, esgotada, escondida. O peso, em gramas, entrou a 5 dez 2026 para os portes por
+ * peso, que se calculam em src/lib/portes.mjs.)
  *
  * CADA PROBLEMA TEM UMA CLASSE:
  *   · bloqueia   — a publicação pára e o site fica como estava. Só a estrutura: um JSON que não se
@@ -63,7 +64,7 @@ export const INGLES = Object.freeze(['automatico', 'por-fazer']);
 
 /* A ordem das chaves de uma peça nova (e onde entra uma chave nova numa peça que já existe). */
 export const CAMPOS_PECA = Object.freeze(['id', 'nome', 'nome_en', 'categoria', 'preco', 'unica', 'estado', 'frase',
-  'frase_en', 'medidas', 'medidas_en', 'fotos', 'data', 'slug_en', 'ingles']);
+  'frase_en', 'medidas', 'medidas_en', 'peso', 'fotos', 'data', 'slug_en', 'ingles']);
 /* Os que nascem com a peça e nunca mais mudam: o endereço das páginas (id e slug_en) e a data (a
    ordem do site). */
 export const CAMPOS_DE_NASCENCA = Object.freeze(['id', 'data', 'slug_en']);
@@ -71,7 +72,8 @@ export const CAMPOS_DE_NASCENCA = Object.freeze(['id', 'data', 'slug_en']);
 export const CAMPOS_EDITAVEIS = Object.freeze(CAMPOS_PECA.filter((c) => !CAMPOS_DE_NASCENCA.includes(c)));
 
 export const TAMANHOS = Object.freeze({ nome: 80, frase: 600, medidas: 80, fotos: 8, nomeFoto: 100 });
-export const LIMITES = Object.freeze({ preco: [0.5, 10000] });
+/* O peso em gramas: de 1 g a 30 kg (os portes da transportadora dela vão até aí). */
+export const LIMITES = Object.freeze({ preco: [0.5, 10000], peso: [1, 30000] });
 /* O painel grava por uma API que lê até 64 KB por ficheiro; uma peça perto disso avisa. */
 export const TECTOS = Object.freeze({ pecaBytes: 64 * 1024, aviso: 0.8 });
 
@@ -232,6 +234,11 @@ export function problemasDaPeca(p, ctx = {}) {
   if (typeof p.frase === 'string' && p.frase.trim().length > TAMANHOS.frase) avisa('frase:comprida', 'frase', `A descrição é demasiado comprida (até ${TAMANHOS.frase} letras).`);
   if (typeof p.medidas === 'string' && p.medidas.trim().length > TAMANHOS.medidas) avisa('medidas:comprida', 'medidas', `As medidas são demasiado compridas (até ${TAMANHOS.medidas} letras).`);
   if (temTexto(p.medidas) && !temTexto(p.medidas_en)) avisa('medidas_en', 'medidas_en', 'Faltam as medidas em inglês: o site em inglês não as mostra.');
+  /* O peso é opcional: sem ele, o pedido diz que os portes se confirmam na resposta. Dito, tem de ser certo. */
+  if (!vazio(p.peso)) {
+    if (typeof p.peso !== 'number' || !Number.isInteger(p.peso)) avisa('peso:numero', 'peso', 'O peso tem de ser um número inteiro, em gramas.');
+    else if (p.peso < LIMITES.peso[0] || p.peso > LIMITES.peso[1]) avisa('peso:limites', 'peso', 'O peso tem de estar entre 1 g e 30 kg (30 000 g).');
+  }
 
   if (!ausente(p.unica) && typeof p.unica !== 'boolean') avisa('unica', 'unica', '«Peça única» tem de ser sim ou não. Fala com o Renato.');
   if (!ausente(p.ingles) && !INGLES.includes(p.ingles)) avisa('ingles', 'ingles', 'O estado do inglês não é válido. Fala com o Renato.');

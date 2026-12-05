@@ -3,7 +3,7 @@
 // pelo t() (as frases) e pelo tx() (os campos do catálogo), para saírem na língua da construção.
 import {
   MARCA, esc, url, foto, fotoUrl, preco, precoTexto, icone, categorias, pecasDe, urlPeca, altPeca, mailPeca, t, tx,
-  esgotada, mailVoltaAFazer,
+  esgotada, mailVoltaAFazer, PORTES, emIngles,
 } from './util.mjs';
 import { LINHAS_DA_FICHA, mailEncomendaLoja } from './conteudo.mjs';
 
@@ -66,15 +66,23 @@ export function fotosDaPeca(p, { sizes = '(min-width: 900px) 50vw, 100vw' } = {}
   }));
 }
 
-/** O miolo da página do pedido (a lista enche-se pelo site.js a partir do pecas.json desta língua). */
+/** O miolo da página do pedido (a lista enche-se pelo site.js a partir do pecas.json desta língua). Os portes por
+ * peso: a escolha da zona (Portugal ou outro país da UE; no site em inglês vem marcada a UE) e a tabela em
+ * data-portes, que o site.js passa à conta de src/lib/portes.mjs (assets/js/portes.js). */
 export function miolosDoPedido({ classe = 'pedido' } = {}) {
+  const zonas = PORTES ? PORTES.zonas : [];
+  const marcada = zonas.find((z) => z.id === (emIngles() ? 'ue' : 'pt')) || zonas[0];
+  const tabela = PORTES && {
+    embalagem: PORTES.embalagem,
+    zonas: zonas.map((z) => ({ id: z.id, nome: tx(z, 'nome'), para: tx(z, 'para'), escaloes: z.escaloes })),
+  };
   return `<div class="${classe}" data-pedido>
   <div class="${classe}__lista" data-pedido-lista aria-live="polite"></div>
   <div class="${classe}__vazio" data-pedido-vazio hidden>
     <p>${t('O pedido está vazio.')}</p>
     <a class="botao botao--principal" href="${url('/loja/')}">${t('Ver as peças')}</a>
   </div>
-  <form class="${classe}__envio" data-pedido-form hidden>
+  <form class="${classe}__envio" data-pedido-form${tabela ? ` data-portes="${esc(JSON.stringify(tabela))}"` : ''} hidden>
     <h2>${t('Os seus dados')}</h2>
     <label><span class="rotulo">${t('Nome')}</span> <input name="nome" autocomplete="name" required></label>
     <label><span class="rotulo">${t('Localidade e país')}</span> <input name="local" autocomplete="address-level2" placeholder="${t('Ex.: Lisboa, Portugal')}" required></label>
@@ -82,7 +90,11 @@ export function miolosDoPedido({ classe = 'pedido' } = {}) {
       <legend>${t('Entrega')}</legend>
       <label class="escolha"><input type="radio" name="entrega" value="envio" checked> ${t('Envio para a minha morada')}</label>
       <label class="escolha"><input type="radio" name="entrega" value="atelier"> ${t('Levanto no atelier, em Paderne')}</label>
-    </fieldset>
+    </fieldset>${zonas.length ? `
+    <fieldset data-pedido-zonas>
+      <legend>${t('Para onde?')}</legend>
+      ${zonas.map((z) => `<label class="escolha"><input type="radio" name="zona" value="${esc(z.id)}"${z === marcada ? ' checked' : ''}> ${esc(tx(z, 'nome'))}</label>`).join('\n      ')}
+    </fieldset>` : ''}
     <label><span class="rotulo">${t('Notas')} <span class="opcional">${t('(opcional)')}</span></span> <textarea name="notas" rows="3" placeholder="${t('Uma dedicatória, uma data, uma pergunta…')}"></textarea></label>
     <p class="${classe}__total" data-pedido-total></p>
     <div class="${classe}__botoes">

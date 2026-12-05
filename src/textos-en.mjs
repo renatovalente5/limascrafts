@@ -75,6 +75,7 @@ export const EN = {
   Entrega: 'Delivery',
   'Envio para a minha morada': 'Send it to my address',
   'Levanto no atelier, em Paderne': 'I’ll collect it at the studio in Paderne',
+  'Para onde?': 'Where to?',
   Notas: 'Notes',
   '(opcional)': '(optional)',
   'Uma dedicatória, uma data, uma pergunta…': 'A dedication, a date, a question…',

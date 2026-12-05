@@ -2,15 +2,18 @@
 // antigas): as páginas que existem, comparadas com a lista nos dois sentidos; ligações e ficheiros que existem; um só
 // <h1>, título, descrição e partilha em cada página; noindex na pré-visualização; a língua de cada página e as ligações
 // para a mesma página na outra língua (hreflang e o botão PT/EN), sem misturar as línguas; nada de «undefined»; as
-// peças do pedido de cada língua; o Livro de Reclamações no rodapé; nenhuma das frases que a lei proíbe (legal-comum).
+// peças do pedido de cada língua; os portes por peso (a conta do browser é a do gerador); o Livro de Reclamações no
+// rodapé; nenhuma das frases que a lei proíbe (legal-comum).
 // Corre depois de construir:  node scripts/testar.mjs [_site] [/base]   (--final: falha também com «[por confirmar]»)
 import { readFileSync, existsSync, readdirSync, statSync } from 'node:fs';
 import { join, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import vm from 'node:vm';
 import { procurarFrasesProibidas } from '../legal-comum/index.mjs';
 import {
-  traduzCaminho, HTML_LANG, PREFIXO, pecas, categorias, IMAGENS, esgotada, reencaminhamentosDasEscondidas,
+  traduzCaminho, HTML_LANG, PREFIXO, pecas, categorias, IMAGENS, esgotada, reencaminhamentosDasEscondidas, PORTES,
 } from '../src/util.mjs';
+import * as Portes from '../src/lib/portes.mjs';
 import { PREFIXOS_ANTIGOS, CAMINHOS_ANTIGOS } from '../src/reencaminhar.mjs';
 
 const raiz = join(dirname(fileURLToPath(import.meta.url)), '..');
@@ -164,6 +167,55 @@ for (const l of ['pt', 'en']) {
     if (p.nome !== (l === 'en' ? original.nome_en : original.nome)) falha(j, `${p.id}: o nome não está em ${l}`);
     if (p.esgotada !== esgotada(original)) falha(j, `${p.id}: «esgotada» devia ser ${esgotada(original)}`);
     for (const o of p.opcoes?.valores || []) if (o.foto && !existe(o.foto)) falha(j, `${p.id}/${o.id}: fotografia em falta`);
+    const peso = Number.isInteger(original.peso) && original.peso > 0 ? original.peso : null;
+    if (!('peso' in p) || p.peso !== peso) falha(j, `${p.id}: o peso devia ser ${peso} (os portes contam com ele)`);
+  }
+}
+
+// ——— os portes por peso: a conta do browser (assets/js/portes.js, gerada pelo build.mjs) dá o mesmo que a do gerador
+// (src/lib/portes.mjs); só a página do pedido a carrega, antes do site.js, com a tabela (data-portes) e a escolha da
+// zona na língua da página (no inglês vem marcada a UE) ———
+{
+  const js = join(site, 'assets', 'js', 'portes.js');
+  const janela = {};
+  try { vm.runInNewContext(readFileSync(js, 'utf8'), { window: janela }); } catch (e) { falha(js, `a conta dos portes não corre: ${e.message}`); }
+  const C = janela.LimasPortes;
+  if (!C) falha(js, 'não põe a conta em window.LimasPortes');
+  else {
+    for (const [n, v] of Object.entries(Portes)) if (typeof v === 'function' && typeof C[n] !== 'function') falha(js, `falta ${n}`);
+    const t = { embalagem: 100, zonas: [{ id: 'pt', escaloes: [{ ate: 1000, preco: 4.5 }, { ate: 2000, preco: null }] }] };
+    for (const itens of [[{ peso: 400, qtd: 2 }], [{ peso: 400, qtd: 3 }], [{ peso: 2000, qtd: 1 }], [{ peso: null, qtd: 1 }], []]) {
+      for (const z of ['pt', 'ue']) {
+        const a = JSON.stringify(C.calcularPortes(t, itens, z)), b = JSON.stringify(Portes.calcularPortes(t, itens, z));
+        if (a !== b) falha(js, `a conta do browser dá ${a} e a do gerador ${b}`);
+      }
+    }
+  }
+  const desescapar = (s) => s.replace(/&quot;/g, '"').replace(/&#0*39;|&apos;/g, "'").replace(/&lt;/g, '<').replace(/&gt;/g, '>')
+    .replace(/&#(\d+);/g, (_, n) => String.fromCharCode(+n)).replace(/&amp;/g, '&');
+  const SCRIPTS = /<script src="[^"]*\/assets\/js\/portes\.js\?v=[^"]*" defer><\/script>\n<script src="[^"]*\/assets\/js\/site\.js\?v=[^"]*" defer><\/script>/;
+  for (const [e, { f, h }] of paginas) {
+    const doPedido = esperadas.get(e)?.caminho === '/pedido/';
+    if (!doPedido) { if (h.includes('/assets/js/portes.js')) falha(f, 'só a página do pedido carrega a conta dos portes'); continue; }
+    const lingua = esperadas.get(e).lingua;
+    if (!SCRIPTS.test(h)) falha(f, 'a conta dos portes tem de vir antes do site.js');
+    const m = h.match(/data-portes="([^"]+)"/);
+    let tabela = null;
+    try { tabela = m && JSON.parse(desescapar(m[1])); } catch { /* falha já a seguir */ }
+    if (!tabela) { falha(f, 'o formulário do pedido não traz a tabela dos portes (data-portes)'); continue; }
+    if (tabela.embalagem !== PORTES.embalagem) falha(f, 'a embalagem do data-portes não é a de content/portes.json');
+    if (JSON.stringify(tabela.zonas.map((z) => [z.id, z.escaloes])) !== JSON.stringify(PORTES.zonas.map((z) => [z.id, z.escaloes]))) falha(f, 'as zonas e os escalões do data-portes não são os de content/portes.json');
+    for (const z of tabela.zonas) {
+      const o = PORTES.zonas.find((x) => x.id === z.id) || {};
+      const [nome, para] = lingua === 'en' ? [o.nome_en, o.para_en] : [o.nome, o.para];
+      if (z.nome !== nome || z.para !== para) falha(f, `a zona «${z.id}» não está em ${lingua}`);
+    }
+    const radios = [...h.matchAll(/<input type="radio" name="zona" value="([^"]+)"( checked)?>/g)];
+    if (radios.map((r) => r[1]).join() !== PORTES.zonas.map((z) => z.id).join()) falha(f, 'a escolha da zona não tem as zonas de content/portes.json');
+    const marcadas = radios.filter((r) => r[2]).map((r) => r[1]);
+    const devia = lingua === 'en' ? 'ue' : 'pt';
+    if (marcadas.join() !== devia) falha(f, `devia vir marcada só a zona «${devia}» (está: ${marcadas.join() || 'nenhuma'})`);
+    if (!/<fieldset data-pedido-zonas>/.test(h)) falha(f, 'sem o fieldset da zona (o site.js esconde-o quando se levanta no atelier)');
   }
 }
 // os ficheiros que o CSS chama (url(…)) existem

@@ -29,14 +29,26 @@
     esgotada: 'Sold out — no longer available',
     comPreco: function (v) { return 'Pieces with a price: <strong>' + v + '</strong>. '; },
     restantes: 'I’ll confirm the price of the others and the shipping in my reply.',
+    restantesSo: 'I’ll confirm the price of the others in my reply.',
     total: function (v) { return 'Total for the pieces: <strong>' + v + '</strong> (shipping not included).'; },
+    portesNaResposta: 'I’ll confirm the shipping in my reply.',
+    acima: function (kg) { return 'Over ' + kg + ', I’ll confirm the shipping in my reply.'; },
+    pecas: function (v) { return 'Pieces: ' + v + '. '; },
+    portes: function (para, v) { return 'Shipping ' + para + ': ' + v + '. '; },
+    totalFinal: function (v) { return 'Total: <strong>' + v + '</strong>.'; },
+    totalAtelier: function (v) { return 'Total: <strong>' + v + '</strong> (collected at the studio, no shipping).'; },
+    linhaPortes: function (para, v) { return 'Shipping ' + para + ': ' + v; },
+    linhaTotal: function (v) { return 'Total: ' + v; },
+    fechoPagar: 'Could you tell me how to pay? Thank you!',
+    fechoTotal: 'Could you tell me the total and how to pay? Thank you!',
+    fechoPortes: 'Could you tell me the total with shipping and how to pay? Thank you!',
     atelier: 'I’ll collect it at the studio in Paderne',
     envio: 'send it to my address',
-    mensagem: function (linhas, fd, entrega) {
+    mensagem: function (linhas, fd, entrega, fecho) {
       return 'Hello Clarisa! I’d like to order:\n\n' + linhas +
         '\n\nName: ' + (fd.get('nome') || '') + '\nTown and country: ' + (fd.get('local') || '') + '\nDelivery: ' + entrega +
         (fd.get('notas') ? '\nNotes: ' + fd.get('notas') : '') +
-        '\n\nCould you tell me the total with shipping and how to pay? Thank you!';
+        '\n\n' + fecho;
     },
     assunto: "Order — Limas'Crafts",
     copiei: 'Your order is copied: paste it into the Instagram chat.',
@@ -58,14 +70,26 @@
     esgotada: 'Esgotada — já não está disponível',
     comPreco: function (v) { return 'Peças com preço: <strong>' + v + '</strong>. '; },
     restantes: 'Confirmo o preço das restantes e os portes na resposta.',
+    restantesSo: 'Confirmo o preço das restantes na resposta.',
     total: function (v) { return 'Total das peças: <strong>' + v + '</strong> (sem portes).'; },
+    portesNaResposta: 'Confirmo os portes na resposta.',
+    acima: function (kg) { return 'Acima de ' + kg + ', confirmo os portes na resposta.'; },
+    pecas: function (v) { return 'Peças: ' + v + '. '; },
+    portes: function (para, v) { return 'Portes ' + para + ': ' + v + '. '; },
+    totalFinal: function (v) { return 'Total: <strong>' + v + '</strong>.'; },
+    totalAtelier: function (v) { return 'Total: <strong>' + v + '</strong> (levantamento no atelier, sem portes).'; },
+    linhaPortes: function (para, v) { return 'Portes ' + para + ': ' + v; },
+    linhaTotal: function (v) { return 'Total: ' + v; },
+    fechoPagar: 'Pode dizer-me como pagar? Obrigado/a!',
+    fechoTotal: 'Pode dizer-me o total e como pagar? Obrigado/a!',
+    fechoPortes: 'Pode dizer-me o total com os portes e como pagar? Obrigado/a!',
     atelier: 'levanto no atelier, em Paderne',
     envio: 'envio para a minha morada',
-    mensagem: function (linhas, fd, entrega) {
+    mensagem: function (linhas, fd, entrega, fecho) {
       return 'Olá Clarisa! Gostava de encomendar:\n\n' + linhas +
         '\n\nNome: ' + (fd.get('nome') || '') + '\nLocalidade: ' + (fd.get('local') || '') + '\nEntrega: ' + entrega +
         (fd.get('notas') ? '\nNotas: ' + fd.get('notas') : '') +
-        '\n\nPode dizer-me o total com os portes e como pagar? Obrigado/a!';
+        '\n\n' + fecho;
     },
     assunto: "Pedido — Limas'Crafts",
     copiei: 'Copiei o pedido: cole-o na conversa do Instagram.',
@@ -143,6 +167,49 @@
     var catalogo = null;
     // uma peça que saiu do site (escondida) sai do pedido em silêncio; uma esgotada fica, mas não conta
     var disponiveis = function (l) { return l.filter(function (i) { return !catalogo[i.id].esgotada; }); };
+    // ——— os portes por peso: a tabela vem no data-portes do formulário e a conta é a de src/lib/portes.mjs
+    // (assets/js/portes.js → window.LimasPortes). Sem a conta, sem a tabela ou sem o peso de alguma peça, os portes
+    // confirmam-se na resposta, como antes. ———
+    var TABELA = null;
+    try { TABELA = form.dataset.portes ? JSON.parse(form.dataset.portes) : null; } catch (e) { TABELA = null; }
+    var zonasBox = $('[data-pedido-zonas]', form);
+    var escolha = function (nome) { var r = $('input[name="' + nome + '"]:checked', form); return r ? r.value : null; };
+    var zonaDe = function (id) { return TABELA && id ? TABELA.zonas.find(function (z) { return z.id === id; }) || null : null; };
+    var kg = function (g) { var v = g / 1000; var s = Number.isInteger(v) ? String(v) : v.toFixed(1); return (EN ? s : s.replace('.', ',')) + ' kg'; };
+    var portesDe = function (d) {
+      if (escolha('entrega') === 'atelier') return { estado: 'atelier' };
+      var z = zonaDe(escolha('zona'));
+      if (!z || !window.LimasPortes) return { estado: 'sem-tabela' };
+      var r = window.LimasPortes.calcularPortes(TABELA, d.map(function (i) { return { peso: catalogo[i.id].peso, qtd: i.qtd }; }), z.id);
+      r.para = z.para;
+      return r;
+    };
+    var contas = function (d) {
+      return {
+        semPreco: d.some(function (i) { return typeof catalogo[i.id].preco !== 'number'; }),
+        soma: d.reduce(function (s, i) { var p = catalogo[i.id].preco; return s + (typeof p === 'number' ? p * i.qtd : 0); }, 0),
+        portes: portesDe(d),
+      };
+    };
+    var desenharTotal = function () {
+      var d = disponiveis(ler().filter(function (i) { return catalogo[i.id]; }));
+      if (zonasBox) zonasBox.hidden = escolha('entrega') === 'atelier';
+      if (!d.length) { total.innerHTML = ''; return; }
+      var c = contas(d), p = c.portes;
+      var comPreco = c.soma ? T.comPreco(euros(c.soma)) : '';
+      if (p.estado === 'atelier') total.innerHTML = c.semPreco ? comPreco + T.restantesSo : T.totalAtelier(euros(c.soma));
+      else if (p.estado === 'ok') {
+        total.innerHTML = c.semPreco
+          ? comPreco + T.portes(p.para, euros(p.preco)) + T.restantesSo
+          : T.pecas(euros(c.soma)) + T.portes(p.para, euros(p.preco)) + T.totalFinal(euros(c.soma + p.preco));
+      } else {
+        total.innerHTML = c.semPreco ? comPreco + T.restantes
+          : T.total(euros(c.soma)) + ' ' + (p.estado === 'acima' ? T.acima(kg(p.maximo)) : T.portesNaResposta);
+      }
+    };
+    form.addEventListener('change', function (e) {
+      if (catalogo && (e.target.name === 'entrega' || e.target.name === 'zona')) desenharTotal();
+    });
     var desenhar = function () {
       var l = ler().filter(function (i) { return catalogo[i.id]; });
       var d = disponiveis(l);
@@ -171,9 +238,7 @@
           (p.unica ? '' : '<div class="quantidade quantidade--pequena"><button type="button" data-k-menos="' + k + '" aria-label="' + T.menos + '">−</button><span aria-live="polite">' + i.qtd + '</span><button type="button" data-k-mais="' + k + '" aria-label="' + T.mais + '">+</button></div>') +
           '<button type="button" class="item__tirar" data-k-tirar="' + k + '">' + T.tirar + '</button></div></article>';
       }).join('');
-      var semPreco = d.some(function (i) { return typeof catalogo[i.id].preco !== 'number'; });
-      var soma = d.reduce(function (s, i) { var p = catalogo[i.id].preco; return s + (typeof p === 'number' ? p * i.qtd : 0); }, 0);
-      total.innerHTML = d.length ? (semPreco ? (soma ? T.comPreco(euros(soma)) : '') + T.restantes : T.total(euros(soma))) : '';
+      desenharTotal();
     };
     // um só ouvinte na lista (os botões nascem de novo a cada desenho)
     lista.addEventListener('click', function (e) {
@@ -198,7 +263,15 @@
         var o = p.opcoes && i.opcao ? p.opcoes.valores.find(function (v) { return v.id === i.opcao; }) : null;
         return '• ' + p.nome + (o ? ' (' + p.opcoes.rotulo + ': ' + o.rotulo + ')' : '') + ' × ' + i.qtd + (typeof p.preco === 'number' ? ' — ' + euros(p.preco * i.qtd) : '');
       });
-      return T.mensagem(linhas.join('\n'), fd, fd.get('entrega') === 'atelier' ? T.atelier : T.envio);
+      var c = contas(l), p = c.portes;
+      var sabidos = p.estado === 'ok' || p.estado === 'atelier';   // os portes (ou não há portes)
+      var fim = [];
+      if (p.estado === 'ok') fim.push(T.linhaPortes(p.para, euros(p.preco)));
+      if (sabidos && !c.semPreco) fim.push(T.linhaTotal(euros(c.soma + (p.estado === 'ok' ? p.preco : 0))));
+      var z = zonaDe(escolha('zona'));
+      var entrega = p.estado === 'atelier' ? T.atelier : T.envio + (z ? ' (' + z.nome + ')' : '');
+      return T.mensagem(linhas.join('\n') + (fim.length ? '\n\n' + fim.join('\n') : ''), fd, entrega,
+        sabidos ? (c.semPreco ? T.fechoTotal : T.fechoPagar) : T.fechoPortes);
     };
     form.addEventListener('submit', function (e) {
       e.preventDefault();

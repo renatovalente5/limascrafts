@@ -85,6 +85,20 @@ prova('medidas sem o inglês: avisa medidas_en', () => {
   assert.ok(chaves(R.problemasDaPeca({ ...gato(), medidas: '25 cm' }, CTX)).includes('peca:prato-gato:medidas_en'));
   assert.deepEqual(R.problemasDaPeca({ ...gato(), medidas: '25 cm', medidas_en: '25 cm' }, CTX), []);
 });
+prova('peso: é opcional (sem ele, nem vazio, nenhum problema)', () => {
+  for (const peso of [undefined, null, '']) assert.deepEqual(R.problemasDaPeca({ ...gato(), peso }, CTX), [], String(peso));
+  assert.deepEqual(R.problemasDaPeca({ ...gato(), peso: 450 }, CTX), []);
+});
+prova('peso em texto ou com casas: peso:numero (avisa, não é lembrete)', () => {
+  for (const peso of ['450', 450.5, NaN]) {
+    const p = comChave(R.problemasDaPeca({ ...gato(), peso }, CTX), 'peca:prato-gato:peso:numero');
+    assert.equal(p?.classe, 'avisa', String(peso)); assert.ok(!p.lembrete); assert.equal(p.campo, 'peso');
+  }
+});
+prova('peso fora dos limites (1 g a 30 kg): peso:limites', () => {
+  for (const peso of [0, -5, 30001]) assert.ok(chaves(R.problemasDaPeca({ ...gato(), peso }, CTX)).includes('peca:prato-gato:peso:limites'), String(peso));
+  for (const peso of [1, 30000]) assert.deepEqual(R.problemasDaPeca({ ...gato(), peso }, CTX), [], String(peso));
+});
 prova('ingles, unica e data com valores errados: avisam', () => {
   const l = chaves(R.problemasDaPeca({ ...gato(), ingles: 'talvez', unica: 'sim', data: '11/12/2025' }, CTX));
   for (const c of ['ingles', 'unica', 'data']) assert.ok(l.includes(`peca:prato-gato:${c}`), c);
@@ -92,7 +106,7 @@ prova('ingles, unica e data com valores errados: avisam', () => {
 });
 prova('cada chave tem sempre a mesma classe', () => {
   const vistas = new Map();
-  const casos = [{ nome: '' }, { nome_en: '' }, { preco: null }, { preco: 'x' }, { preco: 0 }, { categoria: 'x' }, { estado: 'x' }, { fotos: [] }, { fotos: ['z'] }, { frase: '' }, { frase_en: '' }, { medidas: 'a' }];
+  const casos = [{ nome: '' }, { nome_en: '' }, { preco: null }, { preco: 'x' }, { preco: 0 }, { categoria: 'x' }, { estado: 'x' }, { fotos: [] }, { fotos: ['z'] }, { frase: '' }, { frase_en: '' }, { medidas: 'a' }, { peso: 'x' }, { peso: 1.5 }, { peso: 0 }, { peso: 99999 }];
   for (const c of casos) for (const p of R.problemasDaPeca({ ...gato(), ...c }, CTX)) {
     if (vistas.has(p.chave)) assert.equal(vistas.get(p.chave), p.classe, p.chave); else vistas.set(p.chave, p.classe);
   }
@@ -148,7 +162,16 @@ prova('mudancasBloqueadas: a data, o id e o slug_en de uma peça que existe não
   assert.deepEqual(R.mudancasBloqueadas({ data: '2025-01-01' }, { data: '2026-01-01' }), [{ caminho: 'data', motivo: 'mudou' }]);
   assert.deepEqual(R.mudancasBloqueadas(gato(), { ...gato(), slug_en: 'cat' }), [{ caminho: 'slug_en', motivo: 'mudou' }]);
 });
-prova('mudancasBloqueadas: os campos do formulário mudam à vontade', () => assert.deepEqual(R.mudancasBloqueadas(gato(), { ...gato(), nome: 'Outro', preco: 30, estado: 'esgotada', medidas: '20 cm', medidas_en: '20 cm', ingles: 'automatico' }), []));
+prova('mudancasBloqueadas: os campos do formulário mudam à vontade', () => assert.deepEqual(R.mudancasBloqueadas(gato(), { ...gato(), nome: 'Outro', preco: 30, estado: 'esgotada', medidas: '20 cm', medidas_en: '20 cm', peso: 450, ingles: 'automatico' }), []));
+prova('mudancasBloqueadas: o peso entra, muda e sai', () => {
+  assert.deepEqual(R.mudancasBloqueadas(gato(), { ...gato(), peso: 450 }), []);
+  assert.deepEqual(R.mudancasBloqueadas({ ...gato(), peso: 450 }, { ...gato(), peso: 600 }), []);
+  assert.deepEqual(R.mudancasBloqueadas({ ...gato(), peso: 450 }, gato()), []);
+});
+prova('ordenarComo: o peso entra a seguir às medidas, antes das fotografias', () => {
+  const k = Object.keys(R.ordenarComo(gato(), { ...gato(), peso: 450 }));
+  assert.equal(k.indexOf('peso'), k.indexOf('fotos') - 1, k.join(','));
+});
 prova('ordenarComo: as chaves que havia ficam no lugar; as novas pela ordem do formulário', () => {
   const r = R.ordenarComo({ id: 'x', nome: 'X', fotos: [], fonte: [] }, { id: 'x', nome: 'X', medidas: 'm', fotos: [], fonte: [], estado: 'a-venda' });
   assert.deepEqual(Object.keys(r), ['id', 'nome', 'estado', 'medidas', 'fotos', 'fonte']);
@@ -184,8 +207,8 @@ prova('as constantes do desenho', () => {
   assert.deepEqual(R.NOMES_ESTADOS, { 'a-venda': 'À venda', esgotada: 'Esgotada', escondida: 'Escondida' });
   assert.deepEqual(R.CAMPOS_DE_NASCENCA, ['id', 'data', 'slug_en']);
   assert.deepEqual(R.TAMANHOS, { nome: 80, frase: 600, medidas: 80, fotos: 8, nomeFoto: 100 });
-  assert.deepEqual(R.LIMITES, { preco: [0.5, 10000] });
-  assert.ok(!R.CAMPOS_EDITAVEIS.includes('data') && R.CAMPOS_EDITAVEIS.includes('estado'));
+  assert.deepEqual(R.LIMITES, { preco: [0.5, 10000], peso: [1, 30000] });
+  assert.ok(!R.CAMPOS_EDITAVEIS.includes('data') && R.CAMPOS_EDITAVEIS.includes('estado') && R.CAMPOS_EDITAVEIS.includes('peso'));
 });
 
 for (const f of falhas) console.error(f);

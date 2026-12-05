@@ -1,0 +1,36 @@
+{
+  "_nota": "Os portes por peso, combinados com a Clarisa a 4 dez 2026: Portugal e outro país da União Europeia (o Reino Unido não). Os escalões e os preços vêm da tabela da transportadora dela; enquanto um preço for null, o pedido diz que os portes se confirmam na resposta. «embalagem»: os gramas que se somam a cada encomenda (por decidir; 0 = não conta). As regras e a conta: src/lib/portes.mjs.",
+  "embalagem": 0,
+  "zonas": [
+    {
+      "id": "pt",
+      "nome": "Portugal",
+      "nome_en": "Portugal",
+      "para": "para Portugal",
+      "para_en": "to Portugal",
+      "escaloes": [
+        { "ate": 1000, "preco": null },
+        { "ate": 2000, "preco": null },
+        { "ate": 5000, "preco": null },
+        { "ate": 10000, "preco": null },
+        { "ate": 20000, "preco": null },
+        { "ate": 30000, "preco": null }
+      ]
+    },
+    {
+      "id": "ue",
+      "nome": "Outro país da União Europeia",
+      "nome_en": "Another country in the European Union",
+      "para": "para a União Europeia",
+      "para_en": "to the European Union",
+      "escaloes": [
+        { "ate": 1000, "preco": null },
+        { "ate": 2000, "preco": null },
+        { "ate": 5000, "preco": null },
+        { "ate": 10000, "preco": null },
+        { "ate": 20000, "preco": null },
+        { "ate": 30000, "preco": null }
+      ]
+    }
+  ]
+}

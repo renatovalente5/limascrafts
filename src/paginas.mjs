@@ -83,6 +83,8 @@ export function pecasJson() {
     url: url(`/pecas/${p.id}/`),
     foto: fotoUrl(p.fotos[0], 360),
     preco: typeof p.preco === 'number' ? p.preco : null,
+    // em gramas, para os portes (src/lib/portes.mjs); null = sem peso, e os portes confirmam-se na resposta
+    peso: Number.isInteger(p.peso) && p.peso > 0 ? p.peso : null,
     unica: !!p.unica,
     esgotada: esgotada(p),
     opcoes: p.opcoes ? {

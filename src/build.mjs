@@ -4,7 +4,7 @@
 //   node src/build.mjs --lingua=pt --limpar --base= --site=http://127.0.0.1:8981 --saida=_site
 //   node src/build.mjs --lingua=en --base= --site=http://127.0.0.1:8981 --saida=_site
 // A língua escolhe-se ANTES de carregar o resto (o conteudo.mjs e o site.mjs leem-na quando são carregados).
-import { mkdirSync, writeFileSync, cpSync, rmSync, existsSync, copyFileSync } from 'node:fs';
+import { mkdirSync, writeFileSync, cpSync, rmSync, existsSync, copyFileSync, readFileSync } from 'node:fs';
 import { join, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import {
@@ -55,6 +55,11 @@ if (limpar) {
   const cache = join(raiz, '.cache', 'imagens');
   mkdirSync(join(saida, 'assets', 'img'), { recursive: true });
   for (const m of Object.values(IMAGENS)) for (const f of m.ficheiros) copyFileSync(join(cache, f), join(saida, 'assets', 'img', f));
+  // a conta dos portes (src/lib/portes.mjs) também corre no browser, na página do pedido: a mesma, sem «export», num
+  // script clássico que a põe em window.LimasPortes (um browser antigo que não a leia fica com «confirmo na resposta»)
+  const fontePortes = readFileSync(join(raiz, 'src', 'lib', 'portes.mjs'), 'utf8');
+  const nomesPortes = [...fontePortes.matchAll(/^export (?:function|const) (\w+)/gm)].map((m) => m[1]);
+  writeFileSync(join(saida, 'assets', 'js', 'portes.js'), `/* Gerado pelo src/build.mjs a partir de src/lib/portes.mjs: não editar. */\n(function () {\n'use strict';\n${fontePortes.replace(/^export /gm, '')}\nwindow.LimasPortes = { ${nomesPortes.join(', ')} };\n})();\n`);
   writeFileSync(join(saida, '.nojekyll'), '');
   writeFileSync(join(saida, 'robots.txt'), CFG.previa ? 'User-agent: *\nDisallow: /\n' : 'User-agent: *\nAllow: /\n');
 }

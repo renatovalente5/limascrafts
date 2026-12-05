@@ -51,7 +51,7 @@ ${v.fontes.map((f) => `<link rel="preload" href="${asset('/assets/fontes/' + f)}
 <link rel="stylesheet" href="${asset('/assets/fontes/fontes.css')}${q}">
 <link rel="stylesheet" href="${asset('/assets/css/comum.css')}${q}">
 <link rel="stylesheet" href="${asset('/assets/css/site.css')}${q}">
-<script src="${asset('/assets/js/site.js')}${q}" defer></script>
+${pg.id === 'pedido' ? `<script src="${asset('/assets/js/portes.js')}${q}" defer></script>\n` : ''}<script src="${asset('/assets/js/site.js')}${q}" defer></script>
 ${ld}
 </head>
 <body class="pg-${esc(pg.id)}${pg.classe ? ' ' + pg.classe : ''}" data-pagina="${esc(pg.id)}">

@@ -7,6 +7,7 @@
 import { readFileSync, readdirSync, existsSync } from 'node:fs';
 import { EN } from './textos-en.mjs';
 import * as R from './lib/regras.mjs';
+import { FICHEIRO_PORTES, problemasDosPortes } from './lib/portes.mjs';
 
 const raiz = new URL('..', import.meta.url);
 const ler = (f) => JSON.parse(readFileSync(new URL(f, raiz), 'utf8'));
@@ -30,9 +31,15 @@ const DADOS = {
   pecas: Object.fromEntries(nomesEm(R.PASTAS.pecas, '.json').map((id) => [id, lerTexto(R.ficheiroDaPeca(id))])),
   ficheirosFotos: nomesEm(R.PASTAS.fotos, '.jpg'),
 };
+const PROBLEMAS_PECAS = R.problemas(DADOS);
+// ——— os portes por peso (content/portes.json; a conta e a forma em src/lib/portes.mjs) ———
+const TEXTO_PORTES = lerTexto(FICHEIRO_PORTES);
+const PROBLEMAS_PORTES = problemasDosPortes(TEXTO_PORTES);
+/** A tabela dos portes (zonas e escalões), já conferida; null se tem problemas (e aí o build.mjs pára). */
+export const PORTES = PROBLEMAS_PORTES.length ? null : JSON.parse(TEXTO_PORTES);
 /** Os problemas do conteúdo (o build.mjs mostra-os e pára nos «bloqueia»). */
-export const PROBLEMAS = R.problemas(DADOS);
-const NEUTRO = R.neutralizar(DADOS, PROBLEMAS);
+export const PROBLEMAS = [...PROBLEMAS_PECAS, ...PROBLEMAS_PORTES];
+const NEUTRO = R.neutralizar(DADOS, PROBLEMAS_PECAS);
 /** Todas as peças (as escondidas também), já com o que as regras neutralizam. */
 export const TODAS = Object.entries(NEUTRO.pecas).map(([id, p]) => ({ ...p, id }));
 /** O que as regras mudam no site (peças escondidas, fotografias que não aparecem). */
