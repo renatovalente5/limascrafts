@@ -104,9 +104,44 @@ prova('ingles, unica e data com valores errados: avisam', () => {
   for (const c of ['ingles', 'unica', 'data']) assert.ok(l.includes(`peca:prato-gato:${c}`), c);
   assert.deepEqual(R.problemasDaPeca({ ...gato(), ingles: 'automatico', data: '2026-12-04T10:32' }, CTX), []);
 });
+// ——— o que o site não pode mostrar nos textos (o testar.mjs confere-o em todas as páginas e pararia tudo) ———
+prova('um telefone num texto esconde a peça (neutraliza), no campo onde está', () => {
+  const l = R.problemasDaPeca({ ...gato(), frase: 'Para encomendas, liga-me: 900 000 000.', frase_en: 'To order, call me: 900 000 000.' }, CTX);
+  for (const campo of ['frase', 'frase_en']) {
+    const p = comChave(l, `peca:prato-gato:telefone:${campo}`);
+    assert.equal(p?.classe, 'neutraliza', campo); assert.equal(p.efeito, 'esconder', campo); assert.equal(p.campo, campo);
+  }
+  assert.equal(comChave(l, 'peca:prato-gato:telefone:frase').mensagem, 'Tira o número de telefone (o site é público): a peça fica escondida do site.');
+});
+prova('um telefone com o indicativo, sem espaços ou partido numa linha nova também conta', () => {
+  for (const [campo, texto] of [['medidas', 'Ø 20 cm (+351 900000000)'], ['nome', 'Prato 900000000'], ['frase', 'Liga-me: 900 000\n000.']]) {
+    assert.ok(chaves(R.problemasDaPeca({ ...gato(), [campo]: texto }, CTX)).includes(`peca:prato-gato:telefone:${campo}`), texto);
+  }
+});
+prova('o inglês igual ao português (a cópia «por fazer») não repete o problema', () => {
+  const t = 'Liga-me: 900 000 000.';
+  const l = chaves(R.problemasDaPeca({ ...gato(), frase: t, frase_en: t, ingles: 'por-fazer' }, CTX));
+  assert.ok(l.includes('peca:prato-gato:telefone:frase'), l.join(', '));
+  assert.ok(!l.includes('peca:prato-gato:telefone:frase_en'), l.join(', '));
+});
+prova('uma frase que a lei proíbe esconde a peça, sem ligar a acentos, maiúsculas nem linhas', () => {
+  const l = R.problemasDaPeca({ ...gato(), frase: 'FOTOGRAFIAS MERAMENTE\nILUSTRATIVAS: cada peça é única.', nome: 'Prato (nao aceitamos devolucoes)' }, CTX);
+  const p = comChave(l, 'peca:prato-gato:frase-proibida:frase:fotografias-meramente-ilustrativas');
+  assert.equal(p?.classe, 'neutraliza'); assert.equal(p.efeito, 'esconder'); assert.equal(p.campo, 'frase');
+  assert.equal(p.mensagem, 'Tira «fotografias meramente ilustrativas» (a lei não deixa): a peça fica escondida do site.');
+  assert.ok(chaves(l).includes('peca:prato-gato:frase-proibida:nome:nao-aceitamos-devolucoes'), chaves(l).join(', '));
+});
+prova('as palavras de todos os dias não são problema («basta dizer», «undefined», «gerado por IA», um peso)', () => {
+  assert.deepEqual(R.problemasDaPeca({
+    ...gato(), frase: 'Faço noutras cores, basta dizer. Pintado à mão, nada gerado por IA.',
+    frase_en: 'If you change your mind about the colour, just tell me. The shape stays undefined until the kiln.',
+    medidas: 'Ø 22 cm, 960 g', medidas_en: 'Ø 22 cm, 960 g',
+  }, CTX), []);
+});
 prova('cada chave tem sempre a mesma classe', () => {
   const vistas = new Map();
-  const casos = [{ nome: '' }, { nome_en: '' }, { preco: null }, { preco: 'x' }, { preco: 0 }, { categoria: 'x' }, { estado: 'x' }, { fotos: [] }, { fotos: ['z'] }, { frase: '' }, { frase_en: '' }, { medidas: 'a' }, { peso: 'x' }, { peso: 1.5 }, { peso: 0 }, { peso: 99999 }];
+  const casos = [{ nome: '' }, { nome_en: '' }, { preco: null }, { preco: 'x' }, { preco: 0 }, { categoria: 'x' }, { estado: 'x' }, { fotos: [] }, { fotos: ['z'] }, { frase: '' }, { frase_en: '' }, { medidas: 'a' }, { peso: 'x' }, { peso: 1.5 }, { peso: 0 }, { peso: 99999 },
+    { frase: 'Liga 900 000 000' }, { nome_en: 'Plate 900 000 000' }, { frase: 'Imagens meramente ilustrativas.' }];
   for (const c of casos) for (const p of R.problemasDaPeca({ ...gato(), ...c }, CTX)) {
     if (vistas.has(p.chave)) assert.equal(vistas.get(p.chave), p.classe, p.chave); else vistas.set(p.chave, p.classe);
   }
@@ -149,6 +184,13 @@ prova('neutralizar(): a fotografia em falta sai; a peça escondida fica «escond
   assert.deepEqual(n.pecas['prato-gato'].fotos, ['prato-gato-1']);
   assert.equal(n.pecas['sem-nome'].estado, 'escondida');
   assert.deepEqual(n.efeitos.map((e) => [e.id, e.efeitos.join(',')]).sort(), [['prato-gato', 'sem_fotografia'], ['sem-nome', 'esconder']]);
+});
+prova('neutralizar(): a peça com um telefone fica «escondida»; a do lado continua à venda', () => {
+  const tel = { ...gato(), id: 'tel', slug_en: 'tel', frase: 'Liga-me: 900 000 000.', frase_en: 'Call me: 900 000 000.' };
+  const d = dados([gato(), tel]);
+  const n = R.neutralizar(d, R.problemas(d));
+  assert.equal(n.pecas.tel.estado, 'escondida'); assert.equal(n.pecas['prato-gato'].estado, 'a-venda');
+  assert.deepEqual(n.efeitos.map((e) => e.id), ['tel']);
 });
 
 // ——— o que o painel não pode mudar ———
@@ -208,6 +250,7 @@ prova('as constantes do desenho', () => {
   assert.deepEqual(R.CAMPOS_DE_NASCENCA, ['id', 'data', 'slug_en']);
   assert.deepEqual(R.TAMANHOS, { nome: 80, frase: 600, medidas: 80, fotos: 8, nomeFoto: 100 });
   assert.deepEqual(R.LIMITES, { preco: [0.5, 10000], peso: [1, 30000] });
+  assert.deepEqual(R.CAMPOS_DE_TEXTO, ['nome', 'nome_en', 'frase', 'frase_en', 'medidas', 'medidas_en']);
   assert.ok(!R.CAMPOS_EDITAVEIS.includes('data') && R.CAMPOS_EDITAVEIS.includes('estado') && R.CAMPOS_EDITAVEIS.includes('peso'));
 });
 

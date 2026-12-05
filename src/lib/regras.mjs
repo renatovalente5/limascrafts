@@ -17,9 +17,10 @@
  *   · bloqueia   — a publicação pára e o site fica como estava. Só a estrutura: um JSON que não se
  *                  lê, um ficheiro sem a forma que o gerador precisa, o ficheiro das categorias.
  *   · neutraliza — uma peça, só na cópia que o gerador lê (o ficheiro do repositório não muda — ver
- *                  neutralizar()): sem nome, sem fotografia, numa categoria que não existe — fica
- *                  escondida do site; uma fotografia que não existe não aparece. Um problema de UMA
- *                  peça nunca pára a publicação das outras.
+ *                  neutralizar()): sem nome, sem fotografia, numa categoria que não existe, com um
+ *                  telefone ou uma frase que a lei proíbe num texto — fica escondida do site; uma
+ *                  fotografia que não existe não aparece. Um problema de UMA peça nunca pára a
+ *                  publicação das outras.
  *   · avisa      — só aviso. No painel, os que não são lembrete são erro de campo (falta o preço, um
  *                  número fora dos limites, um texto demasiado comprido): o painel não os deixa
  *                  gravar. Os LEMBRETES (lembrete: true) não são erro de ninguém: o painel grava na
@@ -77,6 +78,17 @@ export const LIMITES = Object.freeze({ preco: [0.5, 10000], peso: [1, 30000] });
 /* O painel grava por uma API que lê até 64 KB por ficheiro; uma peça perto disso avisa. */
 export const TECTOS = Object.freeze({ pecaBytes: 64 * 1024, aviso: 0.8 });
 
+/* OS TEXTOS DE UMA PEÇA, e o que o site não pode mostrar neles: um número de telefone (o site é público)
+   e as frases que a lei proíbe — as do legal-comum (src/garantia.mjs; o scripts/test-estados.mjs confere
+   que são as mesmas). O scripts/testar.mjs procura o mesmo em todas as páginas, e um só pararia a
+   publicação inteira; aqui esconde só essa peça, e o painel não o deixa gravar. O resto do que a Clarisa
+   escreve é dela: o testar.mjs não confere os textos das peças como textos do site. */
+export const CAMPOS_DE_TEXTO = Object.freeze(['nome', 'nome_en', 'frase', 'frase_en', 'medidas', 'medidas_en']);
+export const RE_TELEFONE = /\b9\d{2}\s?\d{3}\s?\d{3}\b|\b351\s?9\d{8}\b/;
+export const FRASES_PROIBIDAS = Object.freeze(['garantia incluída no preço', 'oferecemos garantia', 'garantia de 1 ano',
+  'não aceitamos devoluções', 'fotografias meramente ilustrativas', 'imagens meramente ilustrativas',
+  'não são falta de conformidade', 'alterar sem aviso prévio', 'dados carecem de confirmação']);
+
 /* ------------------------------------------------------------------ */
 /* Ajudantes que o painel e o Worker também usam                      */
 /* ------------------------------------------------------------------ */
@@ -88,6 +100,8 @@ const temTexto = (x) => typeof x === 'string' && x.trim() !== '';
 const tem = (o, k) => Object.prototype.hasOwnProperty.call(o, k);
 const duasCasas = (n) => Math.abs(Math.round(n * 100) - n * 100) < 1e-6;
 const bytesDe = (s) => new TextEncoder().encode(s).length;
+/* Um texto como o legal-comum o compara: sem acentos, em minúsculas, com espaços simples. */
+const comparavel = (s) => String(s).normalize('NFD').replace(/\p{M}/gu, '').toLowerCase().replace(/\s+/g, ' ').trim();
 
 export const terminacaoDe = (texto) => (typeof texto === 'string' && texto.endsWith('\n') ? '\n' : '');
 /* Como os ficheiros estão escritos: 2 espaços e \n no fim. Abrir e gravar sem mexer deixa o ficheiro
@@ -219,6 +233,18 @@ export function problemasDaPeca(p, ctx = {}) {
   else if (donos) {
     const s = slugEnDe(p);
     if (tem(donos, s) && donos[s] !== id) esconde('slug_en:repetido', 'slug_en', 'Outra peça já tem este endereço em inglês: esta fica escondida do site. Fala com o Renato.');
+  }
+
+  /* Um telefone ou uma frase que a lei proíbe, num texto. Num inglês igual ao português (a cópia «por
+     fazer») conta só o português. */
+  for (const campo of CAMPOS_DE_TEXTO) {
+    const t = p[campo];
+    if (!temTexto(t) || (campo.endsWith('_en') && t === p[campo.slice(0, -3)])) continue;
+    if (RE_TELEFONE.test(t.replace(/\s+/g, ' '))) esconde(`telefone:${campo}`, campo, 'Tira o número de telefone (o site é público): a peça fica escondida do site.');
+    const c = comparavel(t);
+    for (const f of FRASES_PROIBIDAS) {
+      if (c.includes(comparavel(f))) esconde(`frase-proibida:${campo}:${gerarSlug(f)}`, campo, `Tira «${f}» (a lei não deixa): a peça fica escondida do site.`);
+    }
   }
 
   // --- avisa: erros de campo ----------------------------------------------

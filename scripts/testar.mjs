@@ -3,7 +3,9 @@
 // <h1>, título, descrição e partilha em cada página; noindex na pré-visualização; a língua de cada página e as ligações
 // para a mesma página na outra língua (hreflang e o botão PT/EN), sem misturar as línguas; nada de «undefined»; as
 // peças do pedido de cada língua; os portes por peso (a conta do browser é a do gerador); o Livro de Reclamações no
-// rodapé; nenhuma das frases que a lei proíbe (legal-comum).
+// rodapé; nenhuma das frases que a lei proíbe (legal-comum) e nenhum telefone à vista. Os textos das peças são os que a
+// Clarisa escreve: as regras (src/lib/regras.mjs) escondem a que tenha um telefone ou uma frase que a lei proíbe; o
+// resto é dela e não conta como texto do site.
 // Corre depois de construir:  node scripts/testar.mjs [_site] [/base]   (--final: falha também com «[por confirmar]»)
 import { readFileSync, existsSync, readdirSync, statSync } from 'node:fs';
 import { join, dirname } from 'node:path';
@@ -14,6 +16,7 @@ import {
   traduzCaminho, HTML_LANG, PREFIXO, pecas, categorias, IMAGENS, esgotada, reencaminhamentosDasEscondidas, PORTES, esc,
 } from '../src/util.mjs';
 import * as Portes from '../src/lib/portes.mjs';
+import * as R from '../src/lib/regras.mjs';
 import { PREFIXOS_ANTIGOS, CAMINHOS_ANTIGOS } from '../src/reencaminhar.mjs';
 
 const raiz = join(dirname(fileURLToPath(import.meta.url)), '..');
@@ -78,13 +81,26 @@ const DAS_PECAS = [...new Set(pecas.flatMap((p) => [p.nome_en, p.frase_en, p.med
   .filter(Boolean))]
   .sort((a, b) => b.length - a.length);
 const semOsDasPecas = (p) => DAS_PECAS.reduce((r, x) => (r.includes(x) ? r.split(x).join(' ') : r), p);
+// Os textos das peças (as duas línguas) saem antes de conferir as frases, o «undefined» e a menção à IA nos textos do
+// site: uma descrição como «Faço noutras cores, basta dizer.» é dela e não pára a publicação. Inteiros e linha a linha,
+// como ficam na página (escapados ou não, com os espaços juntos); só os de 3 letras ou mais, para um texto curto não
+// apagar o que o site escreve. O telefone e as frases proibidas conferem-se em tudo (as regras escondem a peça).
+const colapsar = (x) => x.replace(/\s+/g, ' ').trim();
+const TEXTOS_DAS_PECAS = [...new Set(pecas.flatMap((p) => R.CAMPOS_DE_TEXTO.map((k) => p[k]))
+  .filter((x) => typeof x === 'string')
+  .flatMap((x) => [x, esc(x)])
+  .flatMap((x) => [x, ...x.split('\n')])
+  .map(colapsar)
+  .filter((x) => x.length >= 3))]
+  .sort((a, b) => b.length - a.length);
+const semOsTextosDasPecas = (s) => TEXTOS_DAS_PECAS.reduce((r, x) => (r.includes(x) ? r.split(x).join(' ') : r), colapsar(s));
 for (const [e, { f, h }] of paginas) {
   const { lingua, caminho } = esperadas.get(e) || { lingua: e.startsWith('/en/') ? 'en' : 'pt', caminho: null };
   if (!/<title>[^<]{5,}<\/title>/.test(h)) falha(f, 'sem <title>');
   if (!/<meta name="description" content="[^"]{20,}">/.test(h)) falha(f, 'sem descrição');
   if (!h.includes('name="robots" content="noindex')) falha(f, 'a pré-visualização tem de ser noindex');
   if ((h.match(/<h1[\s>]/g) || []).length !== 1) falha(f, `tem ${(h.match(/<h1[\s>]/g) || []).length} <h1>`);
-  if (/undefined|NaN|\[object /.test(h.replace(/<script[\s\S]*?<\/script>/g, ''))) falha(f, 'texto estragado (undefined/NaN/[object])');
+  if (/undefined|NaN|\[object /.test(semOsTextosDasPecas(h.replace(/<script[\s\S]*?<\/script>/g, '')))) falha(f, 'texto estragado (undefined/NaN/[object])');
   if (!h.includes(`<html lang="${HTML_LANG[lingua]}"`)) falha(f, `devia ter lang="${HTML_LANG[lingua]}"`);
   if (!h.includes(`data-base="${base}${PREFIXO[lingua]}"`)) falha(f, `data-base devia ser «${base}${PREFIXO[lingua]}» (o pedido lê o pecas.json daí)`);
   for (const [, href] of h.matchAll(/(?:href|src|poster|data-src)="([^"]+)"/g)) {
@@ -128,12 +144,13 @@ for (const [e, { f, h }] of paginas) {
   }
   const texto = h.replace(/<script[\s\S]*?<\/script>|<style[\s\S]*?<\/style>/g, ' ').replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ');
   for (const p of procurarFrasesProibidas(texto)) falha(f, `frase proibida: «${p.frase}»`);
+  const doSite = semOsTextosDasPecas(texto);
   for (const fr of ['mudar de ideias', 'sem dar justificação', 'sem indicar o motivo', 'basta dizer', 'Como desistir', 'sem complicações', 'para se arrepender',
-    'change your mind', 'no questions asked', 'without giving a reason', 'how to cancel']) if (texto.toLowerCase().includes(fr.toLowerCase())) falha(f, `frase que empurra a desistir: «${fr}»`);
-  if (/\b9\d{2}\s?\d{3}\s?\d{3}\b|\b351\s?9\d{8}\b/.test(texto)) falha(f, 'número de telefone escrito à vista');
+    'change your mind', 'no questions asked', 'without giving a reason', 'how to cancel']) if (doSite.toLowerCase().includes(fr.toLowerCase())) falha(f, `frase que empurra a desistir: «${fr}»`);
+  if (R.RE_TELEFONE.test(texto)) falha(f, 'número de telefone escrito à vista');
   if (!/href="https:\/\/www\.livroreclamacoes\.pt\//.test(h)) falha(f, 'sem a ligação ao Livro de Reclamações no rodapé');
   if (!/data-pedido-contador/.test(h)) falha(f, 'o cabeçalho não tem o contador do pedido');
-  if (/(gerad[oa]s? (por|com) (IA|inteligência artificial)|AI[- ]generated)/i.test(texto)) falha(f, 'menção a imagens de IA');
+  if (/(gerad[oa]s? (por|com) (IA|inteligência artificial)|AI[- ]generated)/i.test(doSite)) falha(f, 'menção a imagens de IA');
   if (final && /por-confirmar/.test(h)) falha(f, 'ainda tem «[por confirmar]» (não pode ir para o ar assim)');
   // português esquecido nas páginas inglesas (fora das legais, que nomeiam as leis e as entidades em português)
   if (lingua === 'en' && !/class="[^"]*pg-legal/.test(h)) {

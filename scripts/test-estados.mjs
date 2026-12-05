@@ -12,12 +12,18 @@
 //   · uma descrição curta (menos de 20 letras) leva antes o nome e a marca, nas duas línguas;
 //   · o inglês das peças vai como o painel o gravou: a cópia do português («por fazer», quando a tradução falhou) e
 //     um nome próprio português no nome inglês não param o testar.mjs, que continua a apanhar o resto;
+//   · o que a Clarisa escreve numa peça é dela: palavras de todos os dias que o testar.mjs apanharia num texto do site
+//     («basta dizer», «change your mind», «undefined», «gerado por IA») vão para o site sem parar a publicação; um
+//     telefone ou uma frase que a lei proíbe escondem só essa peça (as regras) e não chegam a nenhuma página; as
+//     frases proibidas das regras são as do legal-comum; e o testar.mjs continua a apanhá-las nos textos do site;
 //   · o scripts/testar.mjs passa na cópia.
-import { mkdtempSync, readFileSync, writeFileSync, existsSync, rmSync } from 'node:fs';
+import { mkdtempSync, readFileSync, writeFileSync, existsSync, rmSync, readdirSync } from 'node:fs';
 import { execFileSync } from 'node:child_process';
 import { tmpdir } from 'node:os';
 import { join, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import * as R from '../src/lib/regras.mjs';
+import { frasesProibidas } from '../legal-comum/index.mjs';
 
 const raiz = join(dirname(fileURLToPath(import.meta.url)), '..');
 const pasta = mkdtempSync(join(tmpdir(), 'limascrafts-estados-'));
@@ -40,6 +46,15 @@ mudar('cao', { frase: 'Pintado à mão.', frase_en: 'Hand painted.' });
 const GATOS = { nome: 'Gatos com coração', frase: 'Três gatos de barro com um coração.\nPintados à mão, para pendurar à janela.', medidas: '3 peças de 10 cm' };
 mudar('gatos', { ...GATOS, nome_en: GATOS.nome, frase_en: GATOS.frase, medidas_en: GATOS.medidas, ingles: 'por-fazer' });
 mudar('coracoes', { nome_en: '“Corações” hearts', ingles: 'automatico' });
+// Palavras de todos os dias que o testar.mjs apanharia num texto do site; um telefone (de ensaio: 900…); uma frase que
+// a lei proíbe.
+const LIVRE = {
+  frase: 'Faço noutras cores, basta dizer. Pintado à mão, nada gerado por IA.',
+  frase_en: 'If you change your mind about the colour, just tell me. The shape stays undefined until the kiln. Nothing AI-generated.',
+};
+mudar('chavenas-cafe', LIVRE);
+mudar('queimador-monstrinho', { frase: 'Para encomendas, liga-me: 900 000 000.', frase_en: 'To order, call me: 900 000 000.' });
+mudar('saboneteira-concha', { frase: 'Fotografias meramente ilustrativas: cada peça é única.', frase_en: 'Photos for illustration only: each piece is unique.' });
 
 const correr = (cmd, args) => execFileSync(cmd, args, { cwd: copia, encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] });
 const saidaDe = (e) => `${String(e.stdout || '')}${String(e.stderr || '')}`;
@@ -177,16 +192,41 @@ if (construiu) {
     certo(h1(pagina('en/pieces/hearts/')) === '“Corações” hearts', `o nome inglês com «Corações»: «${h1(pagina('en/pieces/hearts/'))}»`);
   });
 
+  prova('as palavras de todos os dias numa peça («basta dizer», «undefined», «gerado por IA») vão para o site sem parar o testar.mjs', () => {
+    for (const q of ['frase que empurra a desistir', 'texto estragado', 'menção a imagens de IA']) {
+      certo(!testar.includes(q), `o testar.mjs queixa-se de um texto da peça («${q}»):\n${testar.split('\n').filter((l) => l.includes(q)).slice(0, 6).join('\n')}`);
+    }
+    certo(pagina('pecas/chavenas-cafe/').includes(LIVRE.frase), 'a descrição não está na ficha portuguesa');
+    certo(pagina('en/pieces/coffee-cups/').includes(LIVRE.frase_en), 'a descrição não está na ficha inglesa');
+  });
+  prova('um telefone ou uma frase que a lei proíbe escondem só essa peça: o endereço leva à categoria e o texto não chega ao site', () => {
+    certo(ehStubPara(pagina('pecas/queimador-monstrinho/'), '/loja/casa/'), 'a peça com o telefone não ficou escondida');
+    certo(ehStubPara(pagina('pecas/saboneteira-concha/'), '/loja/casa/'), 'a peça com «fotografias meramente ilustrativas» não ficou escondida');
+    certo(pagina('en/pieces/little-monster-oil-burner/').includes('content="redirect-stub"'), 'a ficha inglesa da peça com o telefone não é um reencaminhamento');
+    const ficheiros = (d) => readdirSync(d, { withFileTypes: true }).flatMap((e) => (e.isDirectory()
+      ? (e.name === 'assets' ? [] : ficheiros(join(d, e.name))) : /\.(html|json|xml|txt)$/.test(e.name) ? [join(d, e.name)] : []));
+    const tudo = ficheiros(join(copia, '_site')).map((f) => readFileSync(f, 'utf8')).join('\n');
+    certo(!tudo.includes('900 000 000'), 'o número de telefone está numa página do site');
+    certo(!/meramente ilustrativas|illustration only/i.test(tudo), 'a frase proibida está numa página do site');
+  });
+  prova('as frases proibidas das regras (que escondem a peça) são as do legal-comum (que o testar.mjs procura)', () => {
+    certo(JSON.stringify(R.FRASES_PROIBIDAS) === JSON.stringify(frasesProibidas), `regras: ${JSON.stringify(R.FRASES_PROIBIDAS)}\nlegal-comum: ${JSON.stringify(frasesProibidas)}`);
+  });
+
   // Por último, porque mexe no _site da cópia.
-  prova('o testar.mjs continua a apanhar o português esquecido numa página inglesa, também ao lado do inglês de uma peça', () => {
+  prova('o testar.mjs continua a apanhar o português esquecido numa página inglesa (também ao lado do inglês de uma peça), e as frases e o telefone num texto do site', () => {
     const meter = (c, html) => { const f = join(copia, '_site', c, 'index.html'); writeFileSync(f, readFileSync(f, 'utf8').replace('</main>', `${html}\n</main>`)); };
     meter('en/pieces/dog/', '<p>Peças pintadas à mão</p>');
     meter('en/pieces/cats/', `<p>${GATOS.nome} — ver mais</p>`);
+    meter('termos/', '<p>Para desistir, basta dizer.</p>');
+    meter('contactos/', '<p>Liga-me: 900 000 000</p>');
     let r = '';
     try { r = correr('node', ['scripts/testar.mjs', '_site']); } catch (e) { r = saidaDe(e); }
     certo(r.includes('/en/pieces/dog/index.html: português na página inglesa: «Peças pintadas à mão»'), `não apanhou o português na ficha do cão:\n${r.slice(0, 1500)}`);
     certo(r.includes(`/en/pieces/cats/index.html: português na página inglesa: «${GATOS.nome} — ver mais»`), `não apanhou o «ver mais» ao lado do nome por fazer:\n${r.slice(0, 1500)}`);
-    certo(r.startsWith('2 problema(s)'), `devia ter só estes 2 problemas:\n${r.slice(0, 1500)}`);
+    certo(r.includes('/termos/index.html: frase que empurra a desistir: «basta dizer»'), `não apanhou o «basta dizer» num texto do site:\n${r.slice(0, 1500)}`);
+    certo(r.includes('/contactos/index.html: número de telefone escrito à vista'), `não apanhou o telefone num texto do site:\n${r.slice(0, 1500)}`);
+    certo(r.startsWith('4 problema(s)'), `devia ter só estes 4 problemas:\n${r.slice(0, 1500)}`);
   });
 }
 
