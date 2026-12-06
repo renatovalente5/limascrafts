@@ -17,9 +17,10 @@ export const MARCA = ler('content/marca.json');
 // assets/img/. Cada ficheiro leva no nome um resumo do original: uma fotografia trocada tem endereços novos.
 const MANIFESTO = new URL('.cache/imagens/manifesto.json', raiz);
 if (!existsSync(MANIFESTO)) throw new Error('Faltam as versões web das fotografias: correr scripts/imagens.py antes do src/build.mjs');
-/** { nome: { w, h, larguras, resumo } } de cada fotografia de media/fotos/. */
+/** { nome: { w, h, larguras, grande, resumo } } de cada fotografia de media/fotos/ (`grande`: a largura da versão da
+ *  capa, maior do que as `larguras`; null quando o original não passa da maior delas). */
 export const IMAGENS = Object.fromEntries(Object.entries(JSON.parse(readFileSync(MANIFESTO, 'utf8')).fotos)
-  .map(([nome, d]) => [nome, { w: d.largura, h: d.altura, larguras: d.larguras, resumo: d.resumo, ficheiros: d.ficheiros }]));
+  .map(([nome, d]) => [nome, { w: d.largura, h: d.altura, larguras: d.larguras, grande: d.grande || null, resumo: d.resumo, ficheiros: d.ficheiros }]));
 
 // ——— as peças: uma por ficheiro (content/pecas/<id>.json) e as categorias (content/categorias.json) ———
 // As regras são as de src/lib/regras.mjs (as mesmas do painel): o build.mjs pára num problema «bloqueia»; os
@@ -178,12 +179,14 @@ const versao = (nome) => {
   return m;
 };
 const ficheiroImg = (nome, w, ext = 'webp') => `/assets/img/${nome}-${versao(nome).resumo}-${w}.${ext}`;
-/** <img> responsivo de uma imagem de media/fotos (webp nas larguras que ela aguenta). */
-export function foto(nome, { alt = '', sizes = '100vw', classe = '', prioridade = false, atributos = '' } = {}) {
+/** <img> responsivo de uma imagem de media/fotos (webp nas larguras que ela aguenta). `grande`: junta ao srcset a
+ *  versão grande (só a capa, a ecrã inteiro no computador). */
+export function foto(nome, { alt = '', sizes = '100vw', classe = '', prioridade = false, atributos = '', grande = false } = {}) {
   const m = versao(nome);
   const media = m.larguras.find((w) => w >= 700) || m.larguras.at(-1);
   const preguica = prioridade ? ' fetchpriority="high"' : /loading=|data-sem-preguica/.test(atributos) ? '' : ' loading="lazy"';
-  return `<img${classe ? ` class="${classe}"` : ''} src="${asset(ficheiroImg(nome, media))}" srcset="${srcsetDe(nome)}" sizes="${sizes}" width="${m.w}" height="${m.h}" alt="${esc(alt)}"${preguica} decoding="async"${atributos ? ' ' + atributos.replace('data-sem-preguica', '').trim() : ''}>`;
+  const srcset = srcsetDe(nome) + (grande && m.grande ? `, ${asset(ficheiroImg(nome, m.grande))} ${m.grande}w` : '');
+  return `<img${classe ? ` class="${classe}"` : ''} src="${asset(ficheiroImg(nome, media))}" srcset="${srcset}" sizes="${sizes}" width="${m.w}" height="${m.h}" alt="${esc(alt)}"${preguica} decoding="async"${atributos ? ' ' + atributos.replace('data-sem-preguica', '').trim() : ''}>`;
 }
 export const fotoUrl = (nome, w) => {
   const m = versao(nome);

@@ -97,37 +97,33 @@ a { text-underline-offset: .18em; text-decoration-thickness: 1.5px; }
 .seccao__titulo { font-size: clamp(1.75rem, 3vw, 2.4rem); }
 @media (max-width: 760px) { .seccao__titulo { font-size: 1.55rem; } .seccao__cabeca .ver-tudo { font-size: 15.5px; } }
 
-/* ——— a capa: o título ao centro e uma parede de pratos à volta ——— */
-.capa { position: relative; max-width: var(--largura); margin: 0 auto; padding: 0 var(--margem); min-height: clamp(480px, 58vh, 560px); display: grid; place-items: center; }
-.capa__texto { position: relative; z-index: 2; width: min(100%, 38rem, 54%); padding: clamp(36px, 5vw, 60px) 0; text-align: center; }
-.capa h1 { font-size: clamp(2.6rem, 4.9vw, 4.1rem); line-height: 1.04; letter-spacing: -.02em; text-wrap: balance; }
-.realce { position: relative; white-space: nowrap; }
-.realce::before { content: ''; position: absolute; z-index: -1; left: -.06em; right: -.08em; bottom: .04em; height: .34em; border-radius: .2em; background: var(--sol); transform: rotate(-2deg); }
-.capa__frase { margin: 20px auto 0; max-width: 31ch; color: var(--suave); font-size: clamp(1.08rem, 1.5vw, 1.2rem); }
-.botoes { display: flex; flex-wrap: wrap; justify-content: center; gap: 12px; margin-top: 30px; }
-.parede { position: absolute; inset: 0 var(--margem); pointer-events: none; }
-.prato { position: absolute; display: block; aspect-ratio: 1; border-radius: 50%; overflow: hidden; border: 6px solid #fff; background: var(--ceu); box-shadow: 0 18px 32px -14px rgba(18, 63, 72, .45), 0 2px 8px rgba(18, 63, 72, .1); pointer-events: auto; transform: rotate(var(--r, 0deg)); transition: transform .4s cubic-bezier(.3, 1.5, .5, 1); }
-.prato img { width: 100%; height: 100%; object-fit: cover; }
-@media (hover: hover) { .prato:hover { transform: rotate(0deg) scale(1.04); } }
-.prato:focus-visible { transform: rotate(0deg) scale(1.04); }
-.prato--1 { left: 76.5%; top: 7%; width: 22.5%; --r: 4deg; }
-.prato--2 { left: 2.5%; top: 49%; width: 17.5%; --r: -5deg; }
-.prato--3 { left: .5%; top: 3%; width: 12.5%; --r: 7deg; }
-.prato--4 { left: 84.5%; top: 61%; width: 13.5%; --r: -6deg; }
-.prato--5 { left: 15%; top: 26%; width: 9%; --r: 10deg; }
+/* ——— a capa: as fotografias dela a passar por trás, no ecrã todo (o pedido dela a 6 dez 2026, como no
+   estudiolazuli.pt). Sobe para debaixo da cápsula (e das pílulas, no telemóvel); o véu escurece em baixo e à esquerda,
+   onde fica o texto. O site.js troca as fotografias; com «menos movimento», fica a primeira. ——— */
+:root { --altura-topo: calc(var(--folga) + var(--capsula)); }
+.capa { position: relative; box-sizing: border-box; display: flex; align-items: flex-end; min-height: 100vh; min-height: 100svh; margin-top: calc(-1 * var(--altura-topo)); padding-top: calc(var(--altura-topo) + 24px); overflow: hidden; background: var(--tinta); color: #fff; }
+.capa__fotos { position: absolute; inset: 0; z-index: 0; }
+.capa__foto { position: absolute; inset: 0; z-index: 0; width: 100%; height: 100%; object-fit: cover; object-position: var(--pos, 50% 50%); opacity: 0; transition: opacity 1.6s ease; }
+.capa__foto.is-antes { z-index: 1; opacity: 1; }
+.capa__foto.is-vista { z-index: 2; opacity: 1; }
+.capa__fotos::after { content: ''; position: absolute; inset: 0; z-index: 3; background: linear-gradient(to top, rgba(9, 36, 42, .84) 0%, rgba(9, 36, 42, .5) 34%, rgba(9, 36, 42, 0) 66%), linear-gradient(to right, rgba(9, 36, 42, .5) 0%, rgba(9, 36, 42, 0) 60%); }
+.capa__texto { position: relative; z-index: 1; width: 100%; max-width: var(--largura); margin: 0 auto; padding: 0 var(--margem) clamp(40px, 9vh, 96px); }
+.capa h1 { max-width: 12.5em; color: #fff; font-size: clamp(2.6rem, 4.9vw, 4.1rem); line-height: 1.04; letter-spacing: -.02em; text-wrap: balance; text-shadow: 0 2px 28px rgba(9, 36, 42, .4); }
+.realce { color: var(--sol); white-space: nowrap; }
+.capa__frase { margin-top: 18px; max-width: 36ch; color: rgba(255, 255, 255, .92); font-size: clamp(1.08rem, 1.5vw, 1.22rem); text-shadow: 0 1px 14px rgba(9, 36, 42, .45); }
+.botoes { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 28px; }
+@media (max-width: 960px) {
+  :root { --altura-topo: calc(var(--folga) + var(--capsula) + 54px); } /* + as pílulas (10 px + 44 px) */
+  .pg-inicio .pilulas { position: relative; z-index: 2; }
+}
 @media (max-width: 900px) {
-  .capa { display: block; min-height: 0; padding-top: 18px; }
-  .capa__texto { width: auto; padding: 0; }
   .capa h1 { font-size: clamp(2.3rem, 9.6vw, 3.6rem); }
   .capa__frase { margin-top: 14px; }
   .botoes { margin-top: 22px; }
-  .parede { position: relative; inset: auto; width: min(100%, 460px); aspect-ratio: 3 / 2; margin: 24px auto 0; }
-  .prato { border-width: 4px; }
-  .prato--1 { left: 29.5%; top: 17%; width: 41%; }
-  .prato--2 { left: 0; top: 39%; width: 29%; }
-  .prato--3 { left: 6%; top: 1%; width: 21.5%; }
-  .prato--4 { left: 72.5%; top: 2%; width: 26.5%; }
-  .prato--5 { left: 75.5%; top: 56%; width: 23.5%; }
+}
+/* ao alto (telemóvel) o texto ocupa mais da fotografia: o véu sobe mais */
+@media (max-aspect-ratio: 4/5) {
+  .capa__fotos::after { background: linear-gradient(to top, rgba(9, 36, 42, .88) 0%, rgba(9, 36, 42, .62) 42%, rgba(9, 36, 42, 0) 74%); }
 }
 
 /* ——— as categorias em pastilhas redondas (fotografia + nome) ——— */

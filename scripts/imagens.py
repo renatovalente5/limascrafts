@@ -8,9 +8,11 @@ Lê:
 Escreve em .cache/imagens/ (fica entre publicações: cada ficheiro leva no nome um resumo do original, por isso só se
 refaz o que mudou), e o src/build.mjs copia-as para _site/assets/img/:
   <nome>-<resumo>-<largura>.webp   nas larguras que a fotografia aguenta (nunca se aumenta)
-  <nome>-<resumo>-<largura>.jpg    a maior, para os cartões de partilha (WhatsApp, Facebook)
+  <nome>-<resumo>-<grande>.webp    a «grande» (até 1440 px), quando o original passa da maior largura: só a capa do
+                                   início a usa (a ecrã inteiro no computador); o srcset das outras páginas fica igual
+  <nome>-<resumo>-<largura>.jpg    a maior das larguras, para os cartões de partilha (WhatsApp, Facebook)
   miniatura-<nome>.webp            320 px, a lista do PAINEL (https://limascrafts.pt/assets/img/miniatura-<nome>.webp)
-  manifesto.json                   {fotos: {nome: {resumo, larguras, largura, altura, ficheiros}}}
+  manifesto.json                   {fotos: {nome: {resumo, larguras, largura, altura, grande, ficheiros}}}
 
     python3 scripts/imagens.py
 (No Mac, o Pillow está no python3 do sistema, nas bibliotecas do utilizador: sem o -I.)"""
@@ -27,6 +29,7 @@ FOTOS = os.path.join(RAIZ, 'media', 'fotos')
 CACHE = os.path.join(RAIZ, '.cache', 'imagens')
 
 LARGURAS = [360, 720, 1080]
+GRANDE = 1440   # fora do VERSAO de propósito: juntá-la não muda o nome das versões que já estão no ar
 QUALIDADE_WEBP = 80
 QUALIDADE_JPG = 84
 MINIATURA = 320
@@ -56,7 +59,8 @@ def versoes(nome, origem, Image, ImageOps):
     marca = os.path.join(CACHE, f'{nome}-{h}.json')
     if os.path.exists(marca):
         dados = json.load(open(marca))
-        if all(os.path.exists(os.path.join(CACHE, f)) for f in dados['ficheiros']):
+        # (as da cache de antes da «grande» não têm a chave: refazem-se, e o guardar() só escreve o que falta)
+        if 'grande' in dados and all(os.path.exists(os.path.join(CACHE, f)) for f in dados['ficheiros']):
             return dados
     # exif_transpose: uma fotografia do telemóvel deitada no ficheiro fica de pé (como o telemóvel a mostra)
     im = ImageOps.exif_transpose(Image.open(origem)).convert('RGB')
@@ -67,6 +71,12 @@ def versoes(nome, origem, Image, ImageOps):
         reduzida = im if w == im.width else im.resize((w, alto), Image.LANCZOS)
         f = f'{nome}-{h}-{w}.webp'
         guardar(reduzida, os.path.join(CACHE, f), 'webp')
+        ficheiros.append(f)
+    grande = min(im.width, GRANDE) if im.width > larguras[-1] else None
+    if grande:
+        f = f'{nome}-{h}-{grande}.webp'
+        guardar(im if grande == im.width else im.resize((grande, round(im.height * grande / im.width)), Image.LANCZOS),
+                os.path.join(CACHE, f), 'webp')
         ficheiros.append(f)
     maior = larguras[-1]
     alto = round(im.height * maior / im.width)
@@ -83,7 +93,7 @@ def versoes(nome, origem, Image, ImageOps):
     p.thumbnail((MINIATURA, MINIATURA), Image.LANCZOS)
     guardar(p, destino, 'webp')
     ficheiros.append(f)
-    dados = {'resumo': h, 'larguras': larguras, 'largura': maior, 'altura': alto, 'ficheiros': ficheiros}
+    dados = {'resumo': h, 'larguras': larguras, 'largura': maior, 'altura': alto, 'grande': grande, 'ficheiros': ficheiros}
     with open(marca, 'w') as fh:
         json.dump(dados, fh)
     return dados

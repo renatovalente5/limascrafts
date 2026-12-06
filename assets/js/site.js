@@ -1,5 +1,6 @@
 /* Limas'Crafts — o que mexe no site: o pedido (guardado só neste browser, o mesmo nas duas línguas), as opções da ficha,
-   os separadores da loja (mudam no sítio) e o envio do pedido e da encomenda por email ou pelo Instagram.
+   os separadores da loja (mudam no sítio), o envio do pedido e da encomenda por email ou pelo Instagram e as
+   fotografias que passam na capa do início.
    Os textos saem na língua da página (<html lang>): português ou inglês. */
 (function () {
   'use strict';
@@ -344,6 +345,44 @@
     history.replaceState({ loja: location.pathname }, '', location.href);
     window.addEventListener('popstate', function (e) { if (e.state && e.state.loja) trocar(e.state.loja, false); });
     mostrarSeparador();
+  }
+
+  // ——— a capa do início: as fotografias dela passam por trás, uma de cada vez. A primeira vem na página; as outras
+  // esperam no <template> e entram uma de cada vez (uma à frente da que se vê), só depois de a página carregar. Pára
+  // quando a capa sai do ecrã ou o separador fica escondido; com «menos movimento», fica a primeira. ———
+  var capa = $('[data-capa-fotos]');
+  var molde = capa && $('template[data-capa-mais]', capa);
+  if (molde && !(window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches)) {
+    var porVir = $$('img', molde.content);
+    var fotos = [$('.capa__foto', capa)];
+    var aVista = 0, relogio = null, capaNoEcra = true;
+    var juntarFoto = function () {
+      if (porVir.length) fotos.push(capa.insertBefore(document.importNode(porVir.shift(), true), molde));
+    };
+    var passarFoto = function () {
+      var seguinte = (aVista + 1) % fotos.length, nova = fotos[seguinte], antes = fotos[aVista];
+      if (nova === antes || !nova.complete || !nova.naturalWidth) return; // ainda a chegar: fica para a próxima volta
+      antes.classList.remove('is-vista');
+      antes.classList.add('is-antes');
+      nova.classList.add('is-vista');
+      aVista = seguinte;
+      setTimeout(function () { antes.classList.remove('is-antes'); }, 1800);
+      if (aVista === fotos.length - 1) juntarFoto();
+    };
+    var mexerCapa = function () {
+      var deve = capaNoEcra && !document.hidden;
+      if (deve && !relogio) relogio = setInterval(passarFoto, 6000);
+      if (!deve && relogio) { clearInterval(relogio); relogio = null; }
+    };
+    var comecarCapa = function () {
+      juntarFoto();
+      if ('IntersectionObserver' in window) {
+        new IntersectionObserver(function (e) { capaNoEcra = e[e.length - 1].isIntersecting; mexerCapa(); }).observe(capa);
+      }
+      document.addEventListener('visibilitychange', mexerCapa);
+      mexerCapa();
+    };
+    if (document.readyState === 'complete') comecarCapa(); else window.addEventListener('load', comecarCapa);
   }
 
   contar();

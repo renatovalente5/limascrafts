@@ -6,8 +6,7 @@
 //   · a ficha da esgotada não tem o formulário: tem «Esgotada», «Perguntar se volto a fazer» e o SoldOut no ld;
 //   · a escondida não tem página: o endereço dela (pt e en) reencaminha para a categoria, com noindex;
 //   · o pecas.json (pt e en) não tem as escondidas e marca as esgotadas;
-//   · a parede da página inicial liga o prato escondido à categoria;
-//   · «As preferidas»: 5, só à venda, fora da parede, as destaque primeiro e depois as mais novas;
+//   · «As preferidas»: 5, só à venda, as destaque primeiro e depois as mais novas;
 //   · as medidas: «Medidas:» em português; «Size:» em inglês só com medidas_en;
 //   · uma descrição curta (menos de 20 letras) leva antes o nome e a marca, nas duas línguas;
 //   · o inglês das peças vai como o painel o gravou: a cópia do português («por fazer», quando a tradução falhou) e
@@ -142,35 +141,26 @@ if (construiu) {
     }
   });
 
-  prova('a parede liga o prato escondido à categoria', () => {
-    const h = pagina('');
-    certo(/<a class="prato prato--\d" href="\/loja\/pratos\/"><img[^>]+prato-limoes-1/.test(h), 'o prato de limões não liga a /loja/pratos/');
-    certo(/<a class="prato prato--\d" href="\/pecas\/prato-gato\/">/.test(h), 'o prato do gato deixou de ligar à ficha');
-  });
-
-  prova('«As preferidas»: 5, só à venda, fora da parede, as destaque primeiro e depois as mais novas', () => {
+  prova('«As preferidas»: 5, só à venda, as destaque primeiro e depois as mais novas', () => {
     const h = pagina('');
     const sec = h.match(/<section class="seccao preferidas"[\s\S]*?<\/section>/)[0];
     const ids = cartoes(sec).map((c) => c.slug);
     certo(ids.length === 5, `${ids.length} peças`);
-    const parede = ['prato-menina-sonhadora', 'prato-gato', 'prato-boa-sorte', 'prato-limoes', 'folha-figueira'];
     const ler = (id) => JSON.parse(readFileSync(ficheiro(id), 'utf8'));
     const todas = execFileSync('ls', [join(copia, 'content/pecas')], { encoding: 'utf8' }).trim().split('\n').map((n) => ler(n.replace(/\.json$/, '')));
-    for (const id of ids) {
-      const p = ler(id);
-      certo(p.estado === 'a-venda', `${id} não está à venda`);
-      certo(!parede.includes(id), `${id} está na parede`);
-    }
+    for (const id of ids) certo(ler(id).estado === 'a-venda', `${id} não está à venda`);
     certo(!ids.includes('arvores-de-natal'), 'a esgotada está nas preferidas');
     const dest = ids.map((id) => Boolean(ler(id).destaque));
     certo(dest.indexOf(false) === -1 || !dest.slice(dest.indexOf(false)).includes(true), `as destaque não vêm primeiro: ${ids.join(', ')}`);
     const resto = ids.filter((id) => !ler(id).destaque);
     if (resto.length) {
       const ultima = ler(resto.at(-1)).data;
-      const maisNova = todas.filter((p) => p.estado === 'a-venda' && !p.destaque && !parede.includes(p.id) && !ids.includes(p.id) && p.data > ultima);
+      const maisNova = todas.filter((p) => p.estado === 'a-venda' && !p.destaque && !ids.includes(p.id) && p.data > ultima);
       certo(!maisNova.length, `ficou de fora uma mais nova: ${maisNova.map((p) => p.id).join(', ')}`);
     }
-    certo(resto.length === 3, `deviam ser 2 destaque e 3 das mais novas: ${ids.join(', ')}`);
+    // todas as destaque à venda entram (até 5); o resto são as mais novas
+    const destaques = Math.min(5, todas.filter((p) => p.estado === 'a-venda' && p.destaque).length);
+    certo(ids.length - resto.length === destaques, `deviam ser ${destaques} destaque e ${5 - destaques} das mais novas: ${ids.join(', ')}`);
   });
 
   const descricao = (h) => (h.match(/<meta name="description" content="([^"]*)">/) || [])[1] ?? '';

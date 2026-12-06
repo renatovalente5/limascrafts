@@ -165,6 +165,35 @@ for (const [e, { f, h }] of paginas) {
   }
 }
 
+// ——— a capa do início: as fotografias dela passam por trás, no ecrã todo (o pedido da Clarisa a 6 dez 2026). A
+// primeira já vem à vista e com prioridade; as outras vêm num <template>, que o site.js põe na página uma de cada vez.
+// São fundo: sem texto alternativo e escondidas dos leitores de ecrã. ———
+for (const l of ['pt', 'en']) {
+  const pg = paginas.get(traduzCaminho('/', l));
+  if (!pg) continue;
+  const { f, h } = pg;
+  const caixa = h.match(/<div class="capa__fotos" data-capa-fotos aria-hidden="true">([\s\S]*?)<\/div>/);
+  if (!caixa) { falha(f, 'a capa não tem as fotografias de fundo (div.capa__fotos com data-capa-fotos e aria-hidden)'); continue; }
+  const [vista, molde = ''] = caixa[1].split('<template data-capa-mais>');
+  const imgs = (s) => [...s.matchAll(/<img\b[^>]*>/g)].map((m) => m[0]);
+  const primeiras = imgs(vista);
+  const outras = imgs(molde);
+  if (primeiras.length !== 1) falha(f, `a capa devia mostrar 1 fotografia logo (tem ${primeiras.length})`);
+  else if (!/class="capa__foto is-vista"/.test(primeiras[0]) || !/fetchpriority="high"/.test(primeiras[0]) || /loading="lazy"/.test(primeiras[0])) {
+    falha(f, 'a 1.ª fotografia da capa tem de vir à vista (is-vista), com fetchpriority="high" e sem loading="lazy"');
+  }
+  if (outras.length < 3) falha(f, `a capa devia ter pelo menos 3 fotografias a passar no <template data-capa-mais> (tem ${outras.length})`);
+  for (const i of outras) if (!/class="capa__foto"/.test(i) || /loading="lazy"/.test(i)) falha(f, 'as fotografias que passam na capa: class="capa__foto" e sem loading="lazy"');
+  for (const i of [...primeiras, ...outras]) if (!/ alt=""/.test(i)) falha(f, 'as fotografias da capa são fundo: alt=""');
+  // no computador a fotografia é o ecrã todo: além das larguras de sempre (até 1080 px), a capa leva a maior que o
+  // original deixa (a «grande» do scripts/imagens.py)
+  const maior = (i) => Math.max(0, ...[...((i.match(/srcset="([^"]*)"/) || [])[1] || '').matchAll(/ (\d+)w/g)].map((m) => Number(m[1])));
+  for (const i of [...primeiras, ...outras]) {
+    if (maior(i) <= 1080) falha(f, `uma fotografia da capa só vai até ${maior(i)} px: no ecrã todo do computador fica desfocada (${(i.match(/assets\/img\/([a-z0-9-]+?)-[0-9a-f]{10}-/) || [])[1]})`);
+  }
+  if (/class="parede"/.test(h)) falha(f, 'a parede de pratos saiu da capa');
+}
+
 // ——— os reencaminhamentos das propostas antigas ———
 for (const [e, { f, h }] of stubs) {
   const refresh = h.match(/<meta http-equiv="refresh" content="0; url=([^"]+)">/);

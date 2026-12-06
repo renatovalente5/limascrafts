@@ -2,10 +2,11 @@
 // brincalhão dela — as caras «marafadas», as meninas sonhadoras e os gatos ajudantes. Branco, azul-petróleo na letra,
 // turquesa nos botões e pormenores de coral, gengibre e sol. Logótipo: o DELA (o sol com o coração e a espiral, das
 // etiquetas e do carimbo), melhorado. Letras: Shantell Sans (títulos, preços e rótulos) + Signika (texto). Cabeçalho
-// numa cápsula que flutua; na capa, uma parede de pratos redondos. Em português e em inglês (o t() e o tx()).
+// numa cápsula que flutua; na capa, as fotografias dela a passar por trás, no ecrã todo. Em português e em inglês (o
+// t() e o tx()).
 import {
-  MARCA, ANO, esc, url, urlNaLingua, foto, preco, icone, logotipo, categorias, categoria, pecasDe, preferidas, urlCategoria,
-  urlPeca, peca, altPeca, t, tx, emIngles, HTML_LANG, noSite, esgotada,
+  MARCA, ANO, esc, url, urlNaLingua, foto, preco, icone, logotipo, categorias, pecasDe, preferidas, urlCategoria,
+  urlPeca, peca, altPeca, t, tx, emIngles, HTML_LANG, esgotada,
 } from './util.mjs';
 import {
   INICIO, ENCOMENDAR, POR_ENCOMENDA, SOBRE, CONTACTOS, ERRO, LEMA, canalHtml, redesHtml, livro, identificacao, mailEncomendaLoja,
@@ -30,13 +31,17 @@ const FOTO_CATEGORIA = {
   natal: 'presepio-medalhao-1',
 };
 
-/** A parede de pratos da capa: cada prato leva à sua peça (ou à categoria dela, se a peça não estiver no site). */
-const PAREDE = [
-  { id: 'prato-menina-sonhadora', foto: 'menina-ruiva', alt: 'Prato «Menina sonhadora», ruiva' },
-  { id: 'prato-gato', foto: 'prato-gato-1', alt: 'Prato «Eu ❤ o meu gato», com o gato ao lado' },
-  { id: 'prato-boa-sorte', foto: 'prato-boa-sorte-1', alt: 'Prato «Boa sorte», com duas andorinhas' },
-  { id: 'prato-limoes', foto: 'prato-limoes-1', alt: 'Prato com limões' },
-  { id: 'folha-figueira', foto: 'folha-figueira-1', alt: 'Folha de figueira amarela e turquesa' },
+/** A capa: as fotografias dela que passam por trás, no ecrã todo (o pedido dela a 6 dez 2026, como no
+ *  estudiolazuli.pt). Só originais com mais de 1080 px de largura: no computador a fotografia é o ecrã todo. O `pos`
+ *  escolhe o que fica à vista (no computador corta-se em cima e em baixo; no telemóvel, dos lados). A primeira é a que
+ *  chega logo. */
+const CAPA = [
+  { foto: 'meninas-grupo', pos: '50% 45%' },
+  { foto: 'lagarto-2', pos: '50% 50%' },
+  { foto: 'pintar-caras', pos: '50% 55%' },
+  { foto: 'prato-limoes-1', pos: '50% 55%' },
+  { foto: 'coracao-pomba-1', pos: '50% 45%' },
+  { foto: 'prato-boa-sorte-2', pos: '50% 45%' },
 ];
 
 const contaPecas = (n) => (EN ? `${n} ${n === 1 ? 'piece' : 'pieces'}` : `${n} ${n === 1 ? 'peça' : 'peças'}`);
@@ -130,16 +135,21 @@ const fila = (lista, sizes, classe = '') => `<div class="faixa${classe ? ' ' + c
 
 // ——— início ———
 function inicio() {
-  const naParede = PAREDE.map((x) => x.id);
-  const escolhidas = preferidas(5, naParede);
-  const destinoDoPrato = (id) => {
-    const p = peca(id);
-    if (p && noSite(p)) return urlPeca(p);
-    return url(`/loja/${p && categoria(p.categoria) ? p.categoria : 'pratos'}/`);
-  };
+  const escolhidas = preferidas(5);
   const titulo = EN ? 'Pieces with <span class="realce">personality</span>, made by hand.' : 'Peças com <span class="realce">cara</span>, feitas à mão.';
+  // a fotografia enche a capa: deitada (computador) leva a largura do ecrã; ao alto (telemóvel), a altura × 4/5
+  const fotoCapa = (x, i) => foto(x.foto, {
+    alt: '', classe: i ? 'capa__foto' : 'capa__foto is-vista', sizes: '(max-aspect-ratio: 4/5) 80vh, 100vw', grande: true,
+    prioridade: i === 0, atributos: `${i ? 'loading="eager" ' : ''}style="--pos: ${x.pos}"`,
+  });
   return `
 <section class="capa" aria-labelledby="t-capa">
+  <div class="capa__fotos" data-capa-fotos aria-hidden="true">
+    ${fotoCapa(CAPA[0], 0)}
+    <template data-capa-mais>
+      ${CAPA.slice(1).map((x, i) => fotoCapa(x, i + 1)).join('\n      ')}
+    </template>
+  </div>
   <div class="capa__texto">
     <h1 id="t-capa">${titulo}</h1>
     <p class="capa__frase">${esc(INICIO.frase)}</p>
@@ -147,9 +157,6 @@ function inicio() {
       <a class="botao botao--principal" href="${url('/loja/')}">${t('Ver as peças')}</a>
       <a class="botao botao--secundario" href="${url('/por-encomenda/')}">${t('Por encomenda')}</a>
     </div>
-  </div>
-  <div class="parede">
-    ${PAREDE.map((x, i) => `<a class="prato prato--${i + 1}" href="${destinoDoPrato(x.id)}">${foto(x.foto, { alt: t(x.alt), sizes: i === 0 ? '(min-width: 901px) 260px, 150px' : '(min-width: 901px) 200px, 104px', prioridade: i === 0, atributos: i ? 'loading="eager"' : '' })}</a>`).join('\n    ')}
   </div>
 </section>
 
