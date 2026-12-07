@@ -5,7 +5,7 @@
   "categoria": "pratos",
   "preco": null,
   "unica": false,
-  "estado": "a-venda",
+  "estado": "escondida",
   "frase": "Um mocho em relevo, num prato turquesa vidrado.",
   "frase_en": "An owl in relief on a glazed turquoise plate.",
   "fotos": [
