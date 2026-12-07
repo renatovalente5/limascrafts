@@ -4,6 +4,10 @@
    branco e 5,3:1 no céu; botão turquesa-forte com branco 4,7:1; turquesa-funda 6,2:1; preço 5,2:1; contorno dos
    campos 3,6:1. O turquesa da marca (3,1:1) só em contornos, ícones e números grandes. */
 :root {
+  /* «light dark» (aqui e na meta do layout.mjs), sem nenhum estilo escuro: o navegador das apps da Meta no Android,
+     com o telemóvel em modo escuro, escurece sozinho as páginas que não o dizem («only light» não chega). Como as
+     cores do site são todas explícitas, ele fica claro; o que o browser desenharia em escuro é desenhado aqui. */
+  color-scheme: light dark;
   --fundo: #ffffff;
   --tinta: #123f48;
   --suave: #4b6b72;
@@ -333,10 +337,28 @@ a { text-underline-offset: .18em; text-decoration-thickness: 1.5px; }
 .pedido__envio > label, .encomenda label { display: grid; gap: 6px; font-weight: 600; font-size: 15.5px; }
 .pedido__envio input:not([type=radio]), .pedido__envio textarea, .encomenda input, .encomenda textarea { width: 100%; padding: 13px 16px; border: 2px solid var(--campo); border-radius: 16px; background: #fff; color: var(--tinta); font-weight: 400; font-size: 16.5px; }
 .pedido__envio input:focus, .pedido__envio textarea:focus, .encomenda input:focus, .encomenda textarea:focus { outline: none; border-color: var(--turquesa-forte); box-shadow: 0 0 0 4px rgba(23, 162, 180, .22); }
+/* Com o telemóvel em modo escuro, o browser pintaria de escuro o preenchimento automático e a pega da caixa de texto:
+   ficam como no modo claro. */
+@media (prefers-color-scheme: dark) {
+  .pedido__envio input:-webkit-autofill, .pedido__envio textarea:-webkit-autofill, .encomenda input:-webkit-autofill, .encomenda textarea:-webkit-autofill {
+    -webkit-text-fill-color: #000; caret-color: #000; box-shadow: inset 0 0 0 100vmax #e8f0fe;
+  }
+  .pedido__envio input:-webkit-autofill:focus, .pedido__envio textarea:-webkit-autofill:focus, .encomenda input:-webkit-autofill:focus, .encomenda textarea:-webkit-autofill:focus {
+    box-shadow: 0 0 0 4px rgba(23, 162, 180, .22), inset 0 0 0 100vmax #e8f0fe;
+  }
+  .pedido__envio textarea::-webkit-resizer, .encomenda textarea::-webkit-resizer {
+    background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 10 10'%3E%3Cpath d='M9.5 2.5 2.5 9.5M9.5 6 6 9.5' fill='none' stroke='%2386868D' stroke-width='1.1' stroke-linecap='round'/%3E%3C/svg%3E") no-repeat right 3px bottom 3px / 9px 9px;
+  }
+}
 .pedido__envio fieldset { display: grid; gap: 6px; min-width: 0; margin: 0; padding: 0; border: 0; }
 .pedido__envio legend { margin-bottom: 4px; padding: 0; font-weight: 600; font-size: 15.5px; }
 .escolha { display: flex; align-items: center; gap: 10px; min-height: 36px; font-weight: 400; cursor: pointer; }
-.escolha input { width: 20px; height: 20px; margin: 0; accent-color: var(--turquesa-forte); }
+/* As bolinhas desenhadas aqui (as do browser ficavam escuras a quem tem o telemóvel em modo escuro). */
+.escolha input {
+  -webkit-appearance: none; appearance: none; flex: none; width: 20px; height: 20px; margin: 0; cursor: pointer;
+  border: 2px solid var(--campo); border-radius: 50%; background: #fff;
+}
+.escolha input:checked { border-color: var(--turquesa-forte); background: radial-gradient(circle, var(--turquesa-forte) 0 4.5px, #fff 5px); }
 .opcional { font-weight: 400; color: var(--suave); }
 .pedido__total strong { color: var(--preco); font-family: var(--titulo); font-variant-numeric: lining-nums tabular-nums; }
 .pedido__botoes { display: flex; flex-wrap: wrap; gap: 12px; }
