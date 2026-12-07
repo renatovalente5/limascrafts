@@ -2,7 +2,10 @@
   "id": "prato-com-peixe-morcego-e-poema",
   "nome": "Prato com peixe-morcego e \"poema\"",
   "nome_en": "Plate with bat-fish and “poema”",
-  "categoria": "pratos",
+  "categorias": [
+    "parede",
+    "pratos"
+  ],
   "preco": 80,
   "unica": true,
   "estado": "a-venda",
