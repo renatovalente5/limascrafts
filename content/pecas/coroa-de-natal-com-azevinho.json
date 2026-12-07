@@ -1,0 +1,20 @@
+{
+  "id": "coroa-de-natal-com-azevinho",
+  "nome": "Coroa de Natal com azevinho",
+  "nome_en": "Christmas wreath with holly",
+  "categoria": "natal",
+  "preco": 7,
+  "unica": false,
+  "estado": "a-venda",
+  "frase": "Uma peça para a sua árvore de Natal ou para oferecer. Lembra as coroas decorativas que se penduram na porta na altura das festas.\n\nMaterial: faiança vidrada a 1000º C. Peça feita e pintada à mão.",
+  "frase_en": "A piece for your Christmas tree or to give as a gift. It reminds me of the decorative wreaths hung on doors during the festive season.\n\nMaterial: glazed earthenware fired at 1000ºC. Piece made and painted by hand.",
+  "medidas": "9cm diâmetro",
+  "medidas_en": "9cm in diameter",
+  "peso": 80,
+  "fotos": [
+    "peca-09fc8097"
+  ],
+  "data": "2026-12-07T18:42",
+  "slug_en": "christmas-wreath-with-holly",
+  "ingles": "automatico"
+}
