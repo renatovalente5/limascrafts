@@ -3,7 +3,9 @@
   "nome": "Folha de figueira no Outono",
   "nome_en": "Autumn fig leaf",
   "categorias": [
-    "pratos"
+    "parede",
+    "pratos",
+    "prendinhas"
   ],
   "preco": 15,
   "unica": true,
