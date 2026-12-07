@@ -3,7 +3,7 @@
   "nome": "Peça de prova (apagar)",
   "nome_en": "Test piece (delete)",
   "categoria": "casa",
-  "preco": 1,
+  "preco": 2.5,
   "unica": true,
   "estado": "a-venda",
   "frase": "Peça de prova do painel. Vai ser apagada.",
