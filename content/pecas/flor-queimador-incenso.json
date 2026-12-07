@@ -5,14 +5,14 @@
   "categorias": [
     "prendinhas"
   ],
-  "preco": 3,
-  "unica": false,
+  "categoria": "prendinhas",
+  "preco": 5,
+  "unica": true,
   "estado": "a-venda",
-  "frase": "Uma flor de barro com um furo para o pauzinho de incenso.",
-  "frase_en": "A clay flower with a hole for the incense stick.",
+  "frase": "Uma flor de barro com um furo para o pauzinho de incenso.\n\nMaterial: faiança vidrada a 1000º C. Peça feita e pintada à mão.",
+  "frase_en": "A clay flower with a hole for an incense stick.\n\nMaterial: glazed earthenware fired at 1000º C. Piece made and painted by hand.",
   "fotos": [
-    "flor-laranja",
-    "flor-rosa"
+    "flor-laranja"
   ],
   "data": "2025-11-28",
   "slug_en": "flower-incense-holder",
@@ -37,5 +37,6 @@
   "fonte": [
     "DRmeCLGgCsD"
   ],
-  "confirmar": "preço da Black Friday 2025"
+  "confirmar": "preço da Black Friday 2025",
+  "ingles": "automatico"
 }
