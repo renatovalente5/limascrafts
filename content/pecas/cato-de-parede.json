@@ -5,6 +5,7 @@
   "categorias": [
     "parede"
   ],
+  "categoria": "parede",
   "preco": 25,
   "unica": true,
   "estado": "a-venda",
