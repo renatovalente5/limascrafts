@@ -1,13 +1,13 @@
 {
   "id": "bola-natal",
-  "nome": "Bola «Merry Christmas»",
-  "nome_en": "“Merry Christmas” bauble",
+  "nome": "Disco «Merry Christmas»",
+  "nome_en": "“Merry Christmas” disc",
   "categoria": "natal",
-  "preco": null,
+  "preco": 5,
   "unica": false,
   "estado": "a-venda",
-  "frase": "Bola vermelha com rendas e votos de Boas Festas, para a árvore.",
-  "frase_en": "A red bauble with lace and season’s greetings, for the tree.",
+  "frase": "Disco com rendas e votos de Boas Festas, para a árvore. \n\nMaterial: faiança vidrada a 1000º C. Peça feita e pintada à mão.",
+  "frase_en": "A disc with lace and Christmas wishes, for the tree. \n\nMaterial: glazed earthenware at 1000º C. Piece made and painted by hand.",
   "fotos": [
     "bola-natal-1"
   ],
@@ -15,5 +15,6 @@
   "slug_en": "merry-christmas-bauble",
   "fonte": [
     "DSpWA2KgLLl"
-  ]
+  ],
+  "ingles": "automatico"
 }
