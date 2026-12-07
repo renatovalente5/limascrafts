@@ -1,0 +1,21 @@
+{
+  "id": "prato-com-peixinho",
+  "nome": "Prato com peixinho",
+  "nome_en": "Plate with a little fish",
+  "categoria": "pratos",
+  "preco": 19,
+  "unica": true,
+  "estado": "a-venda",
+  "frase": "Um prato original, único, em que usei a técnica \"sgrafitto\", que é raspar ou arranhar a camada de tinta ou vidrado, para deixar à mostra a camada inferior. \nMaterial: faiança vidrada a 1000º C. Peça feita e pintada à mão.",
+  "frase_en": "An original, unique plate where I used the “sgraffito” technique, which is scratching or scraping the layer of paint or glaze to reveal the layer underneath. \nMaterial: glazed earthenware at 1000º C. Piece made and painted by hand.",
+  "medidas": "18cm",
+  "medidas_en": "18cm",
+  "peso": 400,
+  "fotos": [
+    "peca-2b67588e",
+    "prato-com-peixinho-ce781a59"
+  ],
+  "data": "2026-12-07T21:35",
+  "slug_en": "plate-with-a-little-fish",
+  "ingles": "automatico"
+}

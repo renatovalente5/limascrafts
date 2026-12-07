@@ -1,0 +1,20 @@
+{
+  "id": "folha-de-figueira-no-outono",
+  "nome": "Folha de figueira no Outono",
+  "nome_en": "Autumn fig leaf",
+  "categoria": "pratos",
+  "preco": 15,
+  "unica": true,
+  "estado": "a-venda",
+  "frase": "Um prato único, feito a partir duma folha proveniente da minha figueira. Podes usá-lo para colocar as tuas bijutarias, de noite, para decorar uma mesinha de apoio ou, se quiseres, posso adaptá-lo para o pendurar na parede. \n\nMaterial: faiança vidrada a 1000º C. Peça feita e pintada à mão.",
+  "frase_en": "A unique plate, made from a leaf from my fig tree. You can use it to place your jewellery at night, to decorate a side table or, if you wish, I can adapt it to hang on the wall. \n\nMaterial: glazed earthenware at 1000º C. Piece made and painted by hand.",
+  "medidas": "20,50cm, x 17cm",
+  "medidas_en": "20.50cm, x 17cm",
+  "peso": 250,
+  "fotos": [
+    "peca-ce3e6492"
+  ],
+  "data": "2026-12-07T21:51",
+  "slug_en": "autumn-fig-leaf",
+  "ingles": "automatico"
+}

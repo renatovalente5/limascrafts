@@ -1,0 +1,21 @@
+{
+  "id": "castical-pinheiro-3",
+  "nome": "Castiçal pinheiro",
+  "nome_en": "Pine tree candle holder",
+  "categoria": "natal",
+  "preco": 9,
+  "unica": true,
+  "estado": "a-venda",
+  "frase": "Um suporte para vela que cria sombras simpáticas no escuro. \n\nMaterial: faiança vidrada a 1000º C. Peça feita e pintada à mão.",
+  "frase_en": "A candle holder that creates lovely shadows in the dark. \n\nMaterial: glazed earthenware fired at 1000º C. Piece made and painted by hand.",
+  "medidas": "12cm altura, 6cm a base",
+  "medidas_en": "12cm height, 6cm base",
+  "peso": 150,
+  "fotos": [
+    "peca-fd166f86",
+    "peca-034d58b3"
+  ],
+  "data": "2026-12-07T21:28",
+  "slug_en": "pine-tree-candle-holder-3",
+  "ingles": "automatico"
+}

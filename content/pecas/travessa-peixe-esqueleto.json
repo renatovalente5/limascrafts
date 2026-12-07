@@ -2,14 +2,12 @@
   "id": "travessa-peixe-esqueleto",
   "nome": "Travessa com peixe-esqueleto",
   "nome_en": "Fish-skeleton platter",
-  "categorias": [
-    "pratos"
-  ],
-  "preco": 17,
+  "categoria": "pratos",
+  "preco": 18,
   "unica": false,
   "estado": "a-venda",
-  "frase": "A peça mais pedida do atelier: uma travessa oval moldada à mão, com o peixe pintado a azul-cobalto. Nenhuma é igual à outra.",
-  "frase_en": "The most requested piece from the studio: an oval platter shaped by hand, with the fish painted in cobalt blue. No two are alike.",
+  "frase": "Uma das peças mais pedidas do atelier: uma travessa oval moldada à mão, com o peixe pintado a azul-cobalto. Nenhuma é igual à outra: formas orgânicas e pinturas \"espontâneas\".\n\nEste prato pode ser lavado na máquina de lavar loiça, mas deve ser manuseado com cuidado.\n\nMaterial: faiança vidrada a 1000º C. Peça feita e pintada à mão.",
+  "frase_en": "One of the most requested pieces from the studio: an oval platter shaped by hand, with the fish painted in cobalt blue. No two are alike: organic shapes and “spontaneous” paintings.\n\nThis plate can be washed in the dishwasher, but should be handled with care.\n\nMaterial: glazed earthenware fired at 1000º C. Piece made and painted by hand.",
   "fotos": [
     "travessa-peixe-1"
   ],
@@ -18,5 +16,6 @@
   "destaque": true,
   "fonte": [
     "DYrg6qhFojZ"
-  ]
+  ],
+  "ingles": "automatico"
 }

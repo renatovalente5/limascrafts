@@ -2,14 +2,12 @@
   "id": "sol-e-estrelas",
   "nome": "Sol e estrelas",
   "nome_en": "Sun and stars",
-  "categorias": [
-    "espanta-espiritos"
-  ],
-  "preco": null,
+  "categoria": "espanta-espiritos",
+  "preco": 19,
   "unica": false,
   "estado": "a-venda",
-  "frase": "Um sol a dormir e estrelas a tilintar: um pouco de paz celestial à janela.",
-  "frase_en": "A sleeping sun and tinkling stars: a little heavenly peace by the window.",
+  "frase": "Um sol a dormir e estrelas a tilintar: um pouco de paz celestial à janela. \n\nMaterial: faiança vidrada a 1000º C. Peça feita e pintada à mão.\nA corda não aguenta muito tempo as intempéries e o sol forte.",
+  "frase_en": "A sleeping sun and chiming stars: a little bit of celestial peace by the window. \n\nMaterial: glazed earthenware at 1000º C. Piece made and painted by hand.\nThe cord cannot withstand the weather and strong sun for very long.",
   "fotos": [
     "ee-sol-1"
   ],
@@ -18,5 +16,6 @@
   "destaque": true,
   "fonte": [
     "DR5dknoDSJW"
-  ]
+  ],
+  "ingles": "automatico"
 }

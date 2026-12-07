@@ -1,0 +1,20 @@
+{
+  "id": "cavalinho-de-baloico",
+  "nome": "Cavalinho de baloiço",
+  "nome_en": "Rocking horse",
+  "categoria": "casa",
+  "preco": 19,
+  "unica": true,
+  "estado": "a-venda",
+  "frase": "Um objeto ternurento, a lembrar a infância. Pode ser uma prenda engraçada para quem quer acolher em casa a inocência ou para colecionadores de peças com o tema dos cavalos.\nPara personalizar com o nome duma criança, contectem-me. \n\nMaterial: faiança vidrada a 1000º C. Peça feita e pintada à mão.",
+  "frase_en": "A tender object, reminiscent of childhood. It can be a fun gift for those who want to welcome innocence into their home, or for collectors of horse-themed pieces.\nTo personalise with a child’s name, please contact me.\n\nMaterial: glazed earthenware fired at 1000ºC. Piece made and painted by hand.",
+  "medidas": "15cm comprimento, 11cm altura",
+  "medidas_en": "15cm length, 11cm height",
+  "peso": 250,
+  "fotos": [
+    "peca-203fb9bb"
+  ],
+  "data": "2026-12-07T22:00",
+  "slug_en": "rocking-horse",
+  "ingles": "automatico"
+}

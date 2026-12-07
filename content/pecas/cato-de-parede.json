@@ -2,14 +2,15 @@
   "id": "cato-de-parede",
   "nome": "Cato de parede",
   "nome_en": "Wall cactus",
-  "categorias": [
-    "parede"
-  ],
-  "preco": null,
-  "unica": false,
+  "categoria": "parede",
+  "preco": 25,
+  "unica": true,
   "estado": "a-venda",
-  "frase": "Os catos também têm o direito de ser pendurados na parede!",
-  "frase_en": "Cacti also have the right to hang on the wall!",
+  "frase": "Os catos também têm o direito de ser pendurados na parede! Este já foi verde, mas com o calor do deserto, virou laranja! \n\nMaterial: faiança vidrada a 1000º C. Peça feita e pintada à mão.",
+  "frase_en": "Cacti also have the right to be hung on the wall! This one used to be green, but with the desert heat, it turned orange! \n\nMaterial: glazed earthenware at 1000º C. Piece made and painted by hand.",
+  "medidas": "28cm altura, 19cm largura",
+  "medidas_en": "28cm height, 19cm width",
+  "peso": 400,
   "fotos": [
     "cato-parede-1"
   ],
@@ -17,5 +18,6 @@
   "slug_en": "wall-cactus",
   "fonte": [
     "DYVAnYKlp2t"
-  ]
+  ],
+  "ingles": "automatico"
 }
