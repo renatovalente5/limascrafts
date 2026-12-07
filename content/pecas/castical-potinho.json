@@ -2,7 +2,9 @@
   "id": "castical-potinho",
   "nome": "Castiçal potinho",
   "nome_en": "Little pot candle holder",
-  "categoria": "casa",
+  "categorias": [
+    "prendinhas"
+  ],
   "preco": 9,
   "unica": true,
   "estado": "a-venda",

@@ -2,7 +2,9 @@
   "id": "cavalinho-de-baloico",
   "nome": "Cavalinho de baloiço",
   "nome_en": "Rocking horse",
-  "categoria": "casa",
+  "categorias": [
+    "prendinhas"
+  ],
   "preco": 19,
   "unica": true,
   "estado": "a-venda",

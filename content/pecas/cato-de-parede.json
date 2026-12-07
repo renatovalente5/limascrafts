@@ -2,7 +2,9 @@
   "id": "cato-de-parede",
   "nome": "Cato de parede",
   "nome_en": "Wall cactus",
-  "categoria": "parede",
+  "categorias": [
+    "parede"
+  ],
   "preco": 25,
   "unica": true,
   "estado": "a-venda",

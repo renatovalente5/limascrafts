@@ -2,7 +2,9 @@
   "id": "gatos",
   "nome": "Disco com gatos e mais gatos",
   "nome_en": "Disc with cats and more cats",
-  "categoria": "espanta-espiritos",
+  "categorias": [
+    "espanta-espiritos"
+  ],
   "preco": 39,
   "unica": true,
   "estado": "a-venda",

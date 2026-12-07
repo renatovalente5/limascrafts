@@ -2,7 +2,9 @@
   "id": "prato-com-peixinho",
   "nome": "Prato com peixinho",
   "nome_en": "Plate with a little fish",
-  "categoria": "pratos",
+  "categorias": [
+    "pratos"
+  ],
   "preco": 19,
   "unica": true,
   "estado": "a-venda",

@@ -2,7 +2,9 @@
   "id": "sol-e-estrelas",
   "nome": "Sol e estrelas",
   "nome_en": "Sun and stars",
-  "categoria": "espanta-espiritos",
+  "categorias": [
+    "espanta-espiritos"
+  ],
   "preco": 19,
   "unica": false,
   "estado": "a-venda",

@@ -2,7 +2,9 @@
   "id": "castical-casinha",
   "nome": "Castiçal casinha",
   "nome_en": "Little house candle holder",
-  "categoria": "natal",
+  "categorias": [
+    "natal"
+  ],
   "preco": 9,
   "unica": true,
   "estado": "a-venda",

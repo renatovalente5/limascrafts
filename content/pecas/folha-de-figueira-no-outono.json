@@ -2,7 +2,9 @@
   "id": "folha-de-figueira-no-outono",
   "nome": "Folha de figueira no Outono",
   "nome_en": "Autumn fig leaf",
-  "categoria": "pratos",
+  "categorias": [
+    "pratos"
+  ],
   "preco": 15,
   "unica": true,
   "estado": "a-venda",

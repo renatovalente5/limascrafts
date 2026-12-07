@@ -2,7 +2,9 @@
   "id": "castical-casinha-2",
   "nome": "Castiçal casinha",
   "nome_en": "Little house candle holder",
-  "categoria": "casa",
+  "categorias": [
+    "prendinhas"
+  ],
   "preco": 9,
   "unica": true,
   "estado": "a-venda",
