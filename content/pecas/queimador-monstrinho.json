@@ -2,7 +2,9 @@
   "id": "queimador-monstrinho",
   "nome": "Queimador de óleos «Monstrinho»",
   "nome_en": "“Little monster” oil burner",
-  "categoria": "casa",
+  "categorias": [
+    "prendinhas"
+  ],
   "preco": null,
   "unica": false,
   "estado": "a-venda",

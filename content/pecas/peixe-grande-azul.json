@@ -2,7 +2,9 @@
   "id": "peixe-grande-azul",
   "nome": "Peixe grande azul",
   "nome_en": "Big blue fish",
-  "categoria": "parede",
+  "categorias": [
+    "parede"
+  ],
   "preco": 23,
   "unica": true,
   "estado": "escondida",

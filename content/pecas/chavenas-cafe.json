@@ -2,7 +2,9 @@
   "id": "chavenas-cafe",
   "nome": "Chávenas de café",
   "nome_en": "Coffee cups",
-  "categoria": "casa",
+  "categorias": [
+    "prendinhas"
+  ],
   "preco": null,
   "unica": false,
   "estado": "escondida",

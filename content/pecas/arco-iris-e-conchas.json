@@ -2,7 +2,9 @@
   "id": "arco-iris-e-conchas",
   "nome": "Arco-íris e conchas",
   "nome_en": "Rainbow and shells",
-  "categoria": "espanta-espiritos",
+  "categorias": [
+    "espanta-espiritos"
+  ],
   "preco": 12,
   "unica": false,
   "estado": "a-venda",

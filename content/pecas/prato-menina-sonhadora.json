@@ -2,7 +2,9 @@
   "id": "prato-menina-sonhadora",
   "nome": "Prato «Menina sonhadora»",
   "nome_en": "“Dreaming girl” plate",
-  "categoria": "pratos",
+  "categorias": [
+    "pratos"
+  ],
   "preco": 25,
   "unica": false,
   "estado": "escondida",

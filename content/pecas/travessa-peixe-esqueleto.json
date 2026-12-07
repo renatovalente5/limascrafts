@@ -2,7 +2,9 @@
   "id": "travessa-peixe-esqueleto",
   "nome": "Travessa com peixe-esqueleto",
   "nome_en": "Fish-skeleton platter",
-  "categoria": "pratos",
+  "categorias": [
+    "pratos"
+  ],
   "preco": 17,
   "unica": false,
   "estado": "a-venda",

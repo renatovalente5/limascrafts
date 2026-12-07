@@ -2,7 +2,9 @@
   "id": "alforreca",
   "nome": "Alforreca",
   "nome_en": "Jellyfish",
-  "categoria": "espanta-espiritos",
+  "categorias": [
+    "espanta-espiritos"
+  ],
   "preco": 20,
   "unica": true,
   "estado": "escondida",

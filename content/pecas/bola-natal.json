@@ -2,7 +2,9 @@
   "id": "bola-natal",
   "nome": "Bola «Merry Christmas»",
   "nome_en": "“Merry Christmas” bauble",
-  "categoria": "natal",
+  "categorias": [
+    "natal"
+  ],
   "preco": null,
   "unica": false,
   "estado": "a-venda",

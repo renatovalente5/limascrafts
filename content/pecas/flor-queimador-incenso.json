@@ -2,7 +2,9 @@
   "id": "flor-queimador-incenso",
   "nome": "Flor queimador de incenso",
   "nome_en": "Flower incense holder",
-  "categoria": "casa",
+  "categorias": [
+    "prendinhas"
+  ],
   "preco": 3,
   "unica": false,
   "estado": "a-venda",

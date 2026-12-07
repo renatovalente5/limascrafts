@@ -2,7 +2,9 @@
   "id": "jarra-peixe",
   "nome": "Jarra com peixe azul",
   "nome_en": "Vase with a blue fish",
-  "categoria": "casa",
+  "categorias": [
+    "prendinhas"
+  ],
   "preco": null,
   "unica": true,
   "estado": "escondida",

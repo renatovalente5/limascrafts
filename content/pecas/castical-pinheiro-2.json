@@ -2,7 +2,9 @@
   "id": "castical-pinheiro-2",
   "nome": "Castiçal pinheiro",
   "nome_en": "Pine tree candle holder",
-  "categoria": "natal",
+  "categorias": [
+    "natal"
+  ],
   "preco": 9,
   "unica": true,
   "estado": "a-venda",

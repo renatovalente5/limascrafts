@@ -2,7 +2,9 @@
   "id": "mascara-claudinha",
   "nome": "Máscara «Claudinha»",
   "nome_en": "“Claudinha” mask",
-  "categoria": "parede",
+  "categorias": [
+    "parede"
+  ],
   "preco": null,
   "unica": true,
   "estado": "escondida",

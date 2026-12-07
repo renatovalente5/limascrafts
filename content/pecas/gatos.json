@@ -2,7 +2,9 @@
   "id": "gatos",
   "nome": "Gatos",
   "nome_en": "Cats",
-  "categoria": "espanta-espiritos",
+  "categorias": [
+    "espanta-espiritos"
+  ],
   "preco": null,
   "unica": false,
   "estado": "a-venda",

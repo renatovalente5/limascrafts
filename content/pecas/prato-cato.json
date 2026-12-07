@@ -2,7 +2,9 @@
   "id": "prato-cato",
   "nome": "Prato-cato",
   "nome_en": "Cactus plate",
-  "categoria": "pratos",
+  "categorias": [
+    "pratos"
+  ],
   "preco": 16,
   "unica": false,
   "estado": "a-venda",

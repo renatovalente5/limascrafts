@@ -2,7 +2,9 @@
   "id": "coracao-pomba",
   "nome": "Coração com pomba",
   "nome_en": "Heart with a dove",
-  "categoria": "parede",
+  "categorias": [
+    "parede"
+  ],
   "preco": null,
   "unica": false,
   "estado": "escondida",

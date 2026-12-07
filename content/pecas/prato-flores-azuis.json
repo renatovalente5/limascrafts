@@ -2,7 +2,9 @@
   "id": "prato-flores-azuis",
   "nome": "Prato com flores azuis",
   "nome_en": "Blue flower plate",
-  "categoria": "pratos",
+  "categorias": [
+    "pratos"
+  ],
   "preco": null,
   "unica": false,
   "estado": "escondida",

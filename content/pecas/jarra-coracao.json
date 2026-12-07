@@ -2,7 +2,9 @@
   "id": "jarra-coracao",
   "nome": "Jarra branca com coração",
   "nome_en": "White vase with a heart",
-  "categoria": "casa",
+  "categorias": [
+    "prendinhas"
+  ],
   "preco": null,
   "unica": true,
   "estado": "escondida",

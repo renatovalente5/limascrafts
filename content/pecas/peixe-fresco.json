@@ -2,7 +2,9 @@
   "id": "peixe-fresco",
   "nome": "Peixe «Fresh fish»",
   "nome_en": "“Fresh fish”",
-  "categoria": "parede",
+  "categorias": [
+    "parede"
+  ],
   "preco": null,
   "unica": false,
   "estado": "escondida",

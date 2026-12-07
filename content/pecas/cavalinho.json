@@ -2,7 +2,9 @@
   "id": "cavalinho",
   "nome": "Cavalinho de baloiço",
   "nome_en": "Little rocking horse",
-  "categoria": "parede",
+  "categorias": [
+    "parede"
+  ],
   "preco": null,
   "unica": false,
   "estado": "a-venda",

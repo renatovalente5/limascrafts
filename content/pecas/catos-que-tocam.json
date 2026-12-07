@@ -2,7 +2,9 @@
   "id": "catos-que-tocam",
   "nome": "Catos",
   "nome_en": "Cacti",
-  "categoria": "espanta-espiritos",
+  "categorias": [
+    "espanta-espiritos"
+  ],
   "preco": 6,
   "unica": false,
   "estado": "escondida",

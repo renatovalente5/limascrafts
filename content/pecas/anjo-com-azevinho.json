@@ -2,7 +2,9 @@
   "id": "anjo-com-azevinho",
   "nome": "Anjo com azevinho",
   "nome_en": "Angel with holly",
-  "categoria": "natal",
+  "categorias": [
+    "natal"
+  ],
   "preco": 7,
   "unica": false,
   "estado": "a-venda",

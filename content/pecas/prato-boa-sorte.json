@@ -2,7 +2,9 @@
   "id": "prato-boa-sorte",
   "nome": "Prato «Boa sorte»",
   "nome_en": "“Boa sorte” plate",
-  "categoria": "pratos",
+  "categorias": [
+    "pratos"
+  ],
   "preco": 15,
   "unica": false,
   "estado": "a-venda",

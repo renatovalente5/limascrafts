@@ -2,7 +2,9 @@
   "id": "sr-dracula-morcego",
   "nome": "Sr. Drácula - morcego",
   "nome_en": "Mr. Dracula - bat",
-  "categoria": "parede",
+  "categorias": [
+    "parede"
+  ],
   "preco": 19,
   "unica": true,
   "estado": "a-venda",

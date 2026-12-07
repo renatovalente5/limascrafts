@@ -2,7 +2,9 @@
   "id": "prato-limoes",
   "nome": "Prato com limões",
   "nome_en": "Lemon plate",
-  "categoria": "pratos",
+  "categorias": [
+    "pratos"
+  ],
   "preco": null,
   "unica": false,
   "estado": "escondida",

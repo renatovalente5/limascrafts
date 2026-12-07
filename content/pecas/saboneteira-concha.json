@@ -2,7 +2,9 @@
   "id": "saboneteira-concha",
   "nome": "Saboneteira concha",
   "nome_en": "Shell soap dish",
-  "categoria": "casa",
+  "categorias": [
+    "prendinhas"
+  ],
   "preco": null,
   "unica": false,
   "estado": "a-venda",

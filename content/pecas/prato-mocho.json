@@ -2,7 +2,9 @@
   "id": "prato-mocho",
   "nome": "Prato com mocho",
   "nome_en": "Owl plate",
-  "categoria": "pratos",
+  "categorias": [
+    "pratos"
+  ],
   "preco": null,
   "unica": false,
   "estado": "escondida",

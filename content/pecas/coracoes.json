@@ -2,7 +2,9 @@
   "id": "coracoes",
   "nome": "Corações",
   "nome_en": "Hearts",
-  "categoria": "espanta-espiritos",
+  "categorias": [
+    "espanta-espiritos"
+  ],
   "preco": 30,
   "unica": false,
   "estado": "escondida",

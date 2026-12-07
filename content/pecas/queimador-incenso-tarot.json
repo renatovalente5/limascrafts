@@ -2,7 +2,9 @@
   "id": "queimador-incenso-tarot",
   "nome": "Queimador de incenso Tarot",
   "nome_en": "Tarot incense holder",
-  "categoria": "casa",
+  "categorias": [
+    "prendinhas"
+  ],
   "preco": 9,
   "unica": false,
   "estado": "escondida",

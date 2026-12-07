@@ -2,7 +2,9 @@
   "id": "folha-figueira",
   "nome": "Folha de figueira",
   "nome_en": "Fig leaf",
-  "categoria": "pratos",
+  "categorias": [
+    "pratos"
+  ],
   "preco": null,
   "unica": false,
   "estado": "escondida",

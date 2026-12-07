@@ -2,7 +2,9 @@
   "id": "presepio-2026",
   "nome": "Presépio 2026",
   "nome_en": "2026 nativity scene",
-  "categoria": "natal",
+  "categorias": [
+    "natal"
+  ],
   "preco": 12,
   "unica": true,
   "estado": "a-venda",

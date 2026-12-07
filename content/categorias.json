@@ -1,25 +1,25 @@
 [
   {
-    "id": "pratos",
-    "nome": "Pratos e travessas",
-    "curto": "Pratos",
-    "frase": "Pintados à mão, um a um: cada prato é diferente e guarda a marca dos meus dedos.",
-    "foto": "travessa-peixe-1",
-    "nome_en": "Plates and platters",
-    "curto_en": "Plates",
-    "frase_en": "Painted by hand, one by one: every plate is different and carries my fingerprints.",
-    "slug_en": "plates"
-  },
-  {
     "id": "parede",
-    "nome": "Para a parede",
+    "nome": "Decorações de parede",
     "curto": "Parede",
     "frase": "Peixes, máscaras e bichos de barro que dão vida a uma parede branca.",
     "foto": "peixe-fresco-2",
-    "nome_en": "For the wall",
+    "nome_en": "Wall decorations",
     "curto_en": "Wall",
     "frase_en": "Fish, masks and clay creatures that bring a white wall to life.",
     "slug_en": "wall"
+  },
+  {
+    "id": "pratos",
+    "nome": "Pratos",
+    "curto": "Pratos",
+    "frase": "Pintados à mão, um a um: cada prato é diferente e guarda a marca dos meus dedos.",
+    "foto": "travessa-peixe-1",
+    "nome_en": "Plates",
+    "curto_en": "Plates",
+    "frase_en": "Painted by hand, one by one: every plate is different and carries my fingerprints.",
+    "slug_en": "plates"
   },
   {
     "id": "espanta-espiritos",
@@ -33,25 +33,36 @@
     "slug_en": "wind-chimes"
   },
   {
-    "id": "casa",
-    "nome": "Casa e mesa",
-    "curto": "Casa",
-    "frase": "Jarras, candeeiros, castiçais e pequenas coisas para o dia a dia.",
-    "foto": "jarra-turquesa-1",
-    "nome_en": "Home and table",
-    "curto_en": "Home",
-    "frase_en": "Vases, lamps, candle holders and little things for every day.",
-    "slug_en": "home"
-  },
-  {
     "id": "natal",
-    "nome": "Presépios e Natal",
+    "nome": "Natal",
     "curto": "Natal",
     "frase": "Presépios feitos à mão com muita paciência e enfeites para a árvore.",
     "foto": "presepio-2026-1",
-    "nome_en": "Nativity scenes and Christmas",
+    "nome_en": "Christmas",
     "curto_en": "Christmas",
     "frase_en": "Nativity scenes made by hand with a lot of patience, and decorations for the tree.",
     "slug_en": "christmas"
+  },
+  {
+    "id": "prendinhas",
+    "nome": "Prendinhas",
+    "curto": "Prendinhas",
+    "frase": "Castiçais, jarras e outras pequenas peças, boas para oferecer.",
+    "foto": "casinha-laranja",
+    "nome_en": "Little gifts",
+    "curto_en": "Little gifts",
+    "frase_en": "Candle holders, vases and other little pieces, lovely to give.",
+    "slug_en": "little-gifts"
+  },
+  {
+    "id": "promocoes",
+    "nome": "Promoções",
+    "curto": "Promoções",
+    "frase": "Peças a preço especial, enquanto houver.",
+    "foto": "estrela-vermelha",
+    "nome_en": "Sale",
+    "curto_en": "Sale",
+    "frase_en": "Pieces at a special price, while they last.",
+    "slug_en": "sale"
   }
 ]

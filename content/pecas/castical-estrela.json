@@ -2,7 +2,9 @@
   "id": "castical-estrela",
   "nome": "Castiçal estrela",
   "nome_en": "Star candle holder",
-  "categoria": "casa",
+  "categorias": [
+    "prendinhas"
+  ],
   "preco": 6,
   "unica": false,
   "estado": "a-venda",

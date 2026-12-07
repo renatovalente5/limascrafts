@@ -2,7 +2,9 @@
   "id": "nuvem-com-estrelas",
   "nome": "Nuvem com estrelas",
   "nome_en": "Cloud with stars",
-  "categoria": "espanta-espiritos",
+  "categorias": [
+    "espanta-espiritos"
+  ],
   "preco": 10,
   "unica": false,
   "estado": "a-venda",

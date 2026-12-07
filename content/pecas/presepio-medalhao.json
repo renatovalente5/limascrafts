@@ -2,7 +2,9 @@
   "id": "presepio-medalhao",
   "nome": "Presépio de pendurar",
   "nome_en": "Hanging nativity",
-  "categoria": "natal",
+  "categorias": [
+    "natal"
+  ],
   "preco": 10,
   "unica": false,
   "estado": "escondida",

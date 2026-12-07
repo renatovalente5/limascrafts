@@ -2,7 +2,9 @@
   "id": "prato-de-natal-2",
   "nome": "Prato de Natal",
   "nome_en": "Christmas plate",
-  "categoria": "natal",
+  "categorias": [
+    "natal"
+  ],
   "preco": 15,
   "unica": true,
   "estado": "a-venda",

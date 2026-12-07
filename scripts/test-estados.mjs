@@ -65,6 +65,8 @@ mudar('saboneteira-concha', { frase: 'Fotografias meramente ilustrativas: cada p
 // Várias categorias e a quantidade (7 dez 2026). Duas categorias novas no catálogo da cópia: «Prendinhas», com uma
 // peça, e «Promoções», sem nenhuma no site.
 const lerPeca = (id) => JSON.parse(readFileSync(ficheiro(id), 'utf8'));
+/** A página da categoria de uma peça (a primeira das dela), como o reencaminhamento de uma escondida a mostra. */
+const daCategoria = (id) => `/loja/${R.categoriasDe(lerPeca(id))[0]}/`;
 const trocarCategorias = (id, categorias, campos = {}) => {
   const p = lerPeca(id);
   delete p.categoria;
@@ -72,9 +74,11 @@ const trocarCategorias = (id, categorias, campos = {}) => {
 };
 const fCategorias = join(copia, 'content/categorias.json');
 const catNova = (id, nome, nomeEn, foto) => ({ id, nome, curto: nome, frase: `${nome} feitas à mão.`, foto, nome_en: nomeEn, curto_en: nomeEn, frase_en: `${nomeEn}, handmade.`, slug_en: R.gerarSlug(nomeEn) });
-writeFileSync(fCategorias, JSON.stringify([...JSON.parse(readFileSync(fCategorias, 'utf8')),
-  catNova('prendinhas', 'Prendinhas', 'Little gifts', lerPeca('castical-estrela').fotos[0]),
-  catNova('promocoes', 'Promoções', 'Sale', lerPeca('cavalinho').fotos[0])], null, 2) + '\n');
+const catalogo = JSON.parse(readFileSync(fCategorias, 'utf8'));
+const juntar = (c) => { if (!catalogo.some((k) => k.id === c.id)) catalogo.push(c); };
+juntar(catNova('prendinhas', 'Prendinhas', 'Little gifts', lerPeca('castical-estrela').fotos[0]));
+juntar(catNova('promocoes', 'Promoções', 'Sale', lerPeca('cavalinho').fotos[0]));
+writeFileSync(fCategorias, JSON.stringify(catalogo, null, 2) + '\n');
 trocarCategorias('prato-boa-sorte', ['pratos', 'natal']);
 trocarCategorias('castical-estrela', ['prendinhas']);
 trocarCategorias('peixe-grande-azul', ['promocoes'], { estado: 'escondida' });
@@ -155,7 +159,7 @@ if (construiu) {
   prova('a escondida não tem página: o endereço reencaminha para a categoria (pt e en)', () => {
     certo(ehStubPara(pagina('pecas/prato-limoes/'), '/loja/pratos/'), '/pecas/prato-limoes/ não é um reencaminhamento para /loja/pratos/');
     certo(ehStubPara(pagina('en/pieces/lemon-plate/'), '/en/shop/plates/'), '/en/pieces/lemon-plate/ não é um reencaminhamento para /en/shop/plates/');
-    certo(ehStubPara(pagina('pecas/jarra-turquesa/'), '/loja/casa/'), 'a jarra escondida não vai para /loja/casa/');
+    certo(ehStubPara(pagina('pecas/jarra-turquesa/'), daCategoria('jarra-turquesa')), `a jarra escondida não vai para ${daCategoria('jarra-turquesa')}`);
     certo(ehStubPara(pagina('propostas/c/pecas/prato-limoes/'), '/loja/pratos/'), 'o link antigo da proposta não vai para a categoria');
   });
 
@@ -217,7 +221,6 @@ if (construiu) {
     certo(pagina('en/pieces/coffee-cups/').includes(LIVRE.frase_en), 'a descrição não está na ficha inglesa');
   });
   prova('um telefone ou uma frase que a lei proíbe escondem só essa peça: o endereço leva à categoria e o texto não chega ao site', () => {
-    const daCategoria = (id) => `/loja/${R.categoriasDe(lerPeca(id))[0]}/`;
     certo(ehStubPara(pagina('pecas/queimador-monstrinho/'), daCategoria('queimador-monstrinho')), 'a peça com o telefone não ficou escondida');
     certo(ehStubPara(pagina('pecas/saboneteira-concha/'), daCategoria('saboneteira-concha')), 'a peça com «fotografias meramente ilustrativas» não ficou escondida');
     certo(pagina('en/pieces/little-monster-oil-burner/').includes('content="redirect-stub"'), 'a ficha inglesa da peça com o telefone não é um reencaminhamento');

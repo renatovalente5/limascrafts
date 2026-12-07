@@ -2,7 +2,9 @@
   "id": "candeeiro-turquesa",
   "nome": "Candeeiro turquesa",
   "nome_en": "Turquoise lamp",
-  "categoria": "casa",
+  "categorias": [
+    "prendinhas"
+  ],
   "preco": null,
   "unica": true,
   "estado": "escondida",

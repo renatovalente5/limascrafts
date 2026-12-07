@@ -2,7 +2,9 @@
   "id": "candeeiro-peixe",
   "nome": "Candeeiro com peixe",
   "nome_en": "Lamp with a fish",
-  "categoria": "casa",
+  "categorias": [
+    "prendinhas"
+  ],
   "preco": null,
   "unica": true,
   "estado": "escondida",

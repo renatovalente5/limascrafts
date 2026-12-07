@@ -2,7 +2,9 @@
   "id": "cao",
   "nome": "Cão",
   "nome_en": "Dog",
-  "categoria": "espanta-espiritos",
+  "categorias": [
+    "espanta-espiritos"
+  ],
   "preco": 35,
   "unica": false,
   "estado": "escondida",

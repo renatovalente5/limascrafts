@@ -2,7 +2,9 @@
   "id": "mascara-asdrubal",
   "nome": "Máscara «Asdrúbal»",
   "nome_en": "“Asdrúbal” mask",
-  "categoria": "parede",
+  "categorias": [
+    "parede"
+  ],
   "preco": null,
   "unica": true,
   "estado": "escondida",

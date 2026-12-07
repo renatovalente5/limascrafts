@@ -2,7 +2,9 @@
   "id": "coroa-de-natal-com-azevinho",
   "nome": "Coroa de Natal com azevinho",
   "nome_en": "Christmas wreath with holly",
-  "categoria": "natal",
+  "categorias": [
+    "natal"
+  ],
   "preco": 7,
   "unica": false,
   "estado": "a-venda",

@@ -2,7 +2,9 @@
   "id": "queimador-de-oleos-essenciais-monstrinho-3",
   "nome": "Queimador de óleos essenciais Monstrinho",
   "nome_en": "“Monstrinho” oil burner",
-  "categoria": "casa",
+  "categorias": [
+    "prendinhas"
+  ],
   "preco": 12,
   "unica": true,
   "estado": "a-venda",
