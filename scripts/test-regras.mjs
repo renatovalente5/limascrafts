@@ -222,8 +222,14 @@ prova('ordenarComo: as chaves que havia ficam no lugar; as novas pela ordem do f
 // ——— várias categorias por peça (7 dez 2026: a Clarisa quer um prato de Natal em «Pratos» e em «Natal») ———
 prova('categoriasDe: a lista de categorias, sem repetidas', () => assert.deepEqual(R.categoriasDe({ categorias: ['pratos', 'natal', 'pratos'] }), ['pratos', 'natal']));
 prova('categoriasDe: a peça antiga, com «categoria» em texto, vale como uma lista de uma', () => assert.deepEqual(R.categoriasDe({ categoria: 'pratos' }), ['pratos']));
-prova('categoriasDe: a lista ganha à antiga; sem nenhuma, lista vazia', () => {
-  assert.deepEqual(R.categoriasDe({ categorias: ['natal'], categoria: 'pratos' }), ['natal']);
+/* As duas juntas só as escreve um separador do painel aberto desde antes das categorias em lista (o painel de agora
+   tira a «categoria» quando grava as categorias): a «categoria» é a escolha mais nova dela, e não se pode perder. */
+prova('categoriasDe: a «categoria» em texto ao lado da lista (de um painel aberto de antes) ganha à lista', () => {
+  assert.deepEqual(R.categoriasDe({ categorias: ['natal'], categoria: 'pratos' }), ['pratos']);
+  assert.deepEqual(R.categoriasDe({ categorias: ['natal', 'pratos'], categoria: null }), ['natal', 'pratos']);
+  assert.deepEqual(R.categoriasDe({ categorias: ['natal'], categoria: '' }), ['natal']);
+});
+prova('categoriasDe: sem nenhuma, lista vazia', () => {
   assert.deepEqual(R.categoriasDe({}), []);
   assert.deepEqual(R.categoriasDe({ categorias: [] }), []);
   assert.deepEqual(R.categoriasDe({ categorias: ['', 3, null, 'natal'] }), ['natal']);
