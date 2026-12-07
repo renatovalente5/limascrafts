@@ -1,0 +1,20 @@
+{
+  "id": "sr-dracula-morcego",
+  "nome": "Sr. Drácula - morcego",
+  "nome_en": "Mr. Dracula - bat",
+  "categoria": "parede",
+  "preco": 19,
+  "unica": true,
+  "estado": "a-venda",
+  "frase": "Um morcego nada assustador, apesar do nome. A prenda perfeita para aquele amigo que gosta da natureza.\n\nMaterial: faiança vidrada a 1000º C. Peça feita e pintada à mão.",
+  "frase_en": "A not-so-scary bat, despite the name. The perfect gift for that friend who loves nature.\n\nMaterial: glazed earthenware at 1000º C. Piece made and painted by hand.",
+  "medidas": "23cm largura, 25cm altura",
+  "medidas_en": "23cm width, 25cm height",
+  "peso": 350,
+  "fotos": [
+    "peca-5a62b0ef"
+  ],
+  "data": "2026-12-07T18:57",
+  "slug_en": "mr-dracula-bat",
+  "ingles": "automatico"
+}
