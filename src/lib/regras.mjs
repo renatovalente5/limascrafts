@@ -190,10 +190,12 @@ export function ordemDoPainel(a, b) { return porData(a, b) || porNome(a, b); }
 export const slugEnDe = (p) => (eObjeto(p) && temTexto(p.slug_en) ? p.slug_en : gerarSlug(eObjeto(p) ? (p.nome_en || p.nome) : ''));
 
 /* AS CATEGORIAS DE UMA PEÇA, pela ordem em que estão, sem repetidas: a lista «categorias» ou, numa peça
-   antiga, a «categoria» em texto. A primeira é a principal (a das migalhas e a do reencaminhamento). */
+   antiga, a «categoria» em texto. A primeira é a principal (a das migalhas e a do reencaminhamento).
+   As duas juntas só as escreve um separador do painel aberto desde antes das categorias em lista (o painel
+   de agora tira a «categoria» quando grava as categorias): a «categoria» é então a escolha mais nova, e ganha. */
 export function categoriasDe(p) {
   if (!eObjeto(p)) return [];
-  const l = Array.isArray(p.categorias) ? p.categorias : temTexto(p.categoria) ? [p.categoria] : [];
+  const l = temTexto(p.categoria) ? [p.categoria] : Array.isArray(p.categorias) ? p.categorias : [];
   return [...new Set(l.filter(temTexto))];
 }
 
