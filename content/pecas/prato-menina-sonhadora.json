@@ -5,7 +5,7 @@
   "categoria": "pratos",
   "preco": 25,
   "unica": false,
-  "estado": "a-venda",
+  "estado": "escondida",
   "frase": "Caras de olhos fechados, a sonhar, para pendurar na parede. Cada menina tem o seu cabelo.",
   "frase_en": "Faces with closed eyes, dreaming, to hang on the wall. Each girl has her own hair.",
   "fotos": [
