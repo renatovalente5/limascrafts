@@ -1,15 +1,16 @@
 {
   "id": "arco-iris-e-conchas",
-  "nome": "Arco-íris e conchas",
-  "nome_en": "Rainbow and shells",
+  "nome": "Arco-íris azul",
+  "nome_en": "Blue rainbow",
   "categorias": [
     "espanta-espiritos"
   ],
+  "categoria": "espanta-espiritos",
   "preco": 12,
   "unica": false,
   "estado": "a-venda",
-  "frase": "Um arco-íris azul com conchas penduradas, inspirado no mar.",
-  "frase_en": "A blue rainbow with shells hanging from it, inspired by the sea.",
+  "frase": "Um arco-íris azul com conchas penduradas, inspirado no mar. \n\nNão se esqueça que as cordas não aguentam muito tempo as intempéries e o sol forte. Material: faiança vidrada a 1000º C. Peça feita e pintada à mão.",
+  "frase_en": "A blue rainbow with hanging shells, inspired by the sea. \n\nPlease remember that the cords cannot withstand harsh weather and strong sun for long periods. Material: glazed earthenware fired at 1000º C. Piece made and painted by hand.",
   "fotos": [
     "ee-arco-iris-1"
   ],
@@ -18,5 +19,6 @@
   "fonte": [
     "DRmehtwgJZE"
   ],
-  "confirmar": "preço da Black Friday 2025"
+  "confirmar": "preço da Black Friday 2025",
+  "ingles": "automatico"
 }
