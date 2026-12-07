@@ -1,0 +1,23 @@
+{
+  "id": "presepio",
+  "nome": "Presépio",
+  "nome_en": "Nativity scene",
+  "categorias": [
+    "natal"
+  ],
+  "preco": 12,
+  "unica": true,
+  "estado": "a-venda",
+  "frase": "Um presépio puro como a neve. \n\nMaterial: faiança vidrada a 1000º C. Peça feita e pintada à mão.",
+  "frase_en": "A nativity scene as pure as snow.\n\nMaterial: glazed earthenware fired at 1000º C. Piece made and painted by hand.",
+  "medidas": "7cm altura, 9cm diâmetro da base",
+  "medidas_en": "7cm height, 9cm base diameter",
+  "peso": 130,
+  "fotos": [
+    "peca-a9b7123d",
+    "peca-9508463f"
+  ],
+  "data": "2026-12-07T23:08",
+  "slug_en": "nativity-scene",
+  "ingles": "automatico"
+}
