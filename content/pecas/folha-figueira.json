@@ -5,7 +5,7 @@
   "categoria": "pratos",
   "preco": null,
   "unica": false,
-  "estado": "a-venda",
+  "estado": "escondida",
   "frase": "Moldada numa folha verdadeira da minha figueira, com as nervuras todas. Amarela e turquesa, como o outono no Algarve.",
   "frase_en": "Pressed from a real leaf of my fig tree, with every vein. Yellow and turquoise, like autumn in the Algarve.",
   "fotos": [
