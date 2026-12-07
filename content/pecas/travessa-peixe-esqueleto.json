@@ -5,6 +5,7 @@
   "categorias": [
     "pratos"
   ],
+  "categoria": "pratos",
   "preco": 18,
   "unica": false,
   "estado": "a-venda",
