@@ -1,0 +1,20 @@
+{
+  "id": "anjo-com-azevinho",
+  "nome": "Anjo com azevinho",
+  "nome_en": "Angel with holly",
+  "categoria": "natal",
+  "preco": 7,
+  "unica": false,
+  "estado": "a-venda",
+  "frase": "Um anjinho para a sua árvore de Natal ou para oferecer aos amigos e familiares. \nMaterial: faiança vidrada a 1000º C. Feito e pintado à mão.",
+  "frase_en": "A little angel for your Christmas tree or to give to friends and family. \nMaterial: glazed earthenware at 1000ºC. Made and painted by hand.",
+  "medidas": "9cm altura, 9cm largura",
+  "medidas_en": "9cm height, 9cm width",
+  "peso": 80,
+  "fotos": [
+    "peca-c41e85b7"
+  ],
+  "data": "2026-12-07T18:39",
+  "slug_en": "angel-with-holly",
+  "ingles": "automatico"
+}
