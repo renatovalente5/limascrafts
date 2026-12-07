@@ -5,7 +5,7 @@
   "categoria": "pratos",
   "preco": null,
   "unica": false,
-  "estado": "a-venda",
+  "estado": "escondida",
   "frase": "Flores azuis em relevo e ramos de alecrim pintados à mão: a primavera num prato.",
   "frase_en": "Blue flowers in relief and sprigs of rosemary painted by hand: spring on a plate.",
   "fotos": [
