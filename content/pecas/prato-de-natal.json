@@ -1,0 +1,20 @@
+{
+  "id": "prato-de-natal",
+  "nome": "Prato de Natal",
+  "nome_en": "Christmas plate",
+  "categoria": "natal",
+  "preco": 15,
+  "unica": true,
+  "estado": "a-venda",
+  "frase": "Um prato natalício divertido. Para servir petiscos ou não...\n\nPode ir à máquina de lavar loiça. Manusear com cuidado. \nMaterial: faiança vidrada a 1000º C. Peça feita e pintada à mão.",
+  "frase_en": "A fun Christmas plate. For serving snacks or otherwise...\n\nDishwasher safe. Handle with care.\nMaterial: glazed earthenware fired at 1000ºC. Piece made and painted by hand.",
+  "medidas": "17cm",
+  "medidas_en": "17cm",
+  "peso": 300,
+  "fotos": [
+    "peca-8c729ce3"
+  ],
+  "data": "2026-12-07T18:48",
+  "slug_en": "christmas-plate",
+  "ingles": "automatico"
+}
