@@ -1,0 +1,21 @@
+{
+  "id": "esqueleto-de-peixe",
+  "nome": "Esqueleto de peixe",
+  "nome_en": "Fish skeleton",
+  "categoria": "parede",
+  "preco": 40,
+  "unica": true,
+  "estado": "a-venda",
+  "frase": "Um peixe que foi comido pelo gato e sobrou apenas o esqueleto. Uma peça que nunca passa despercebida numa casa. \n\nNão se esqueça que as cordas não aguentam muito tempo as intempéries e o sol forte. Material: faiança vidrada a 1000º C. Peça feita e pintada à mão.",
+  "frase_en": "A fish that was eaten by the cat, leaving only the skeleton. A piece that never goes unnoticed in a home.\n\nDo not forget that the strings cannot withstand the weather and strong sun for long. Material: glazed earthenware fired at 1000º C. Piece made and painted by hand.",
+  "medidas": "64cm",
+  "medidas_en": "64cm",
+  "peso": 1000,
+  "fotos": [
+    "peca-d319f6e3",
+    "esqueleto-de-peixe-3ef1b203"
+  ],
+  "data": "2026-12-07T22:46",
+  "slug_en": "fish-skeleton",
+  "ingles": "automatico"
+}
