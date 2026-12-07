@@ -30,6 +30,8 @@
   --capsula: 64px;
   --folga: 14px;
 }
+/* No computador em modo escuro, o «light dark» punha a barra de deslocamento escura: fica com as cores da do modo claro. */
+@media (prefers-color-scheme: dark) { :root { scrollbar-color: #c1c1c1 #fafafa; } }
 @media (max-width: 960px) { :root { --capsula: 56px; --folga: 10px; } }
 html { scroll-padding-top: calc(var(--capsula) + var(--folga) + 20px); }
 body { background: var(--fundo); color: var(--tinta); font: 400 17px/1.55 var(--texto); }
