@@ -16,6 +16,8 @@ const FONTE_DPF = (nome, estado = 'Active') =>
 /**
  * O catálogo das entidades. `transferencia`: 'DPF' (consta da lista do Data Privacy Framework), 'SCC'
  * (cláusulas contratuais-tipo), 'UE' (sem transferência para fora da UE) ou 'verificar' (não confirmado).
+ * `nome` é o português. `nomes` traz as outras línguas, só nos nomes com palavras portuguesas («contraente na UE»,
+ * «Irlanda»); uma firma («GitHub, Inc.») é igual em todas. Ler com nomeDestinatario(d, língua).
  */
 export const CATALOGO_DESTINATARIOS = Object.freeze({
   github: {
@@ -48,6 +50,10 @@ export const CATALOGO_DESTINATARIOS = Object.freeze({
   },
   microsoft: {
     nome: 'Microsoft Corporation (contraente na UE: Microsoft Ireland Operations Ltd.)',
+    nomes: {
+      en: 'Microsoft Corporation (EU contracting entity: Microsoft Ireland Operations Ltd.)',
+      fr: 'Microsoft Corporation (entité contractante dans l’UE : Microsoft Ireland Operations Ltd.)',
+    },
     pais: 'EUA / Irlanda',
     transferencia: 'DPF',
     fonte: FONTE_DPF('Microsoft Corporation'),
@@ -55,6 +61,10 @@ export const CATALOGO_DESTINATARIOS = Object.freeze({
   },
   google: {
     nome: 'Google LLC (contraente na UE: Google Ireland Ltd.)',
+    nomes: {
+      en: 'Google LLC (EU contracting entity: Google Ireland Ltd.)',
+      fr: 'Google LLC (entité contractante dans l’UE : Google Ireland Ltd.)',
+    },
     pais: 'EUA / Irlanda',
     transferencia: 'DPF',
     fonte: FONTE_DPF('Google LLC'),
@@ -69,6 +79,10 @@ export const CATALOGO_DESTINATARIOS = Object.freeze({
   },
   meta: {
     nome: 'Meta Platforms, Inc. (contraentes na UE: Meta Platforms Ireland Ltd. e WhatsApp Ireland Ltd.)',
+    nomes: {
+      en: 'Meta Platforms, Inc. (EU contracting entities: Meta Platforms Ireland Ltd. and WhatsApp Ireland Ltd.)',
+      fr: 'Meta Platforms, Inc. (entités contractantes dans l’UE : Meta Platforms Ireland Ltd. et WhatsApp Ireland Ltd.)',
+    },
     pais: 'EUA / Irlanda',
     transferencia: 'DPF',
     fonte: FONTE_DPF('Meta Platforms, Inc.', 'Active (recertificação em análise)'),
@@ -83,6 +97,10 @@ export const CATALOGO_DESTINATARIOS = Object.freeze({
   },
   stripe: {
     nome: 'Stripe Payments Europe, Ltd. (Irlanda) e Stripe, LLC (EUA)',
+    nomes: {
+      en: 'Stripe Payments Europe, Ltd. (Ireland) and Stripe, LLC (USA)',
+      fr: 'Stripe Payments Europe, Ltd. (Irlande) et Stripe, LLC (États-Unis)',
+    },
     pais: 'Irlanda / EUA',
     transferencia: 'DPF',
     fonte: FONTE_DPF('Stripe, LLC'),
@@ -110,6 +128,24 @@ export const CATALOGO_DESTINATARIOS = Object.freeze({
     verificado: DATA_VERIFICACAO,
   },
 });
+
+const LINGUAS_DOS_NOMES = ['pt', 'en', 'fr'];
+
+/**
+ * O nome de um destinatário (do catálogo ou de destinatarios()) numa língua. Em português é o `nome`; nas outras, a
+ * versão de `nomes`, ou o próprio `nome` quando é igual em todas (uma firma, a pessoa da manutenção). Uma língua sem
+ * nomes no catálogo lança erro, para o português não passar despercebido numa página noutra língua.
+ * @param {{ nome: string, nomes?: Record<string, string> }} destinatario
+ * @param {string} [lingua] 'pt' (por omissão), 'en' ou 'fr'; também na forma do atributo lang («en-GB», «pt-PT»)
+ * @returns {string}
+ */
+export function nomeDestinatario(destinatario, lingua = 'pt') {
+  const l = String(lingua).toLowerCase().split(/[-_]/)[0];
+  if (!LINGUAS_DOS_NOMES.includes(l)) {
+    throw new Error(`nomeDestinatario: o catálogo não tem nomes em «${lingua}» (tem ${LINGUAS_DOS_NOMES.join(', ')}); acrescenta a língua em src/privacidade.mjs`);
+  }
+  return (l !== 'pt' && destinatario.nomes?.[l]) || destinatario.nome;
+}
 
 const FINALIDADES = {
   alojamento: {
@@ -180,7 +216,7 @@ function entradaDesconhecida(chave, valor, finalidade) {
  * @param {'ga4'|'plausible'|'cloudflare'|null} [config.analytics]
  * @param {{ nome: string, papel?: string }} [config.manutencao] quem mantém o site (subcontratante)
  * @param {boolean} [config.videovigilancia] não é destinatário; serve a frasesPrivacidade()
- * @returns {{ chave: string, nome: string, finalidade: string, pais: string, transferencia: 'DPF'|'SCC'|'UE'|'verificar', fonte: string, verificado: string|null }[]}
+ * @returns {{ chave: string, nome: string, nomes?: Record<string, string>, finalidade: string, pais: string, transferencia: 'DPF'|'SCC'|'UE'|'verificar', fonte: string, verificado: string|null }[]}
  */
 export function destinatarios(config = {}) {
   const lista = [];
