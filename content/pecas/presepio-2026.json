@@ -3,18 +3,22 @@
   "nome": "Presépio 2026",
   "nome_en": "2026 nativity scene",
   "categoria": "natal",
-  "preco": null,
-  "unica": false,
+  "preco": 12,
+  "unica": true,
   "estado": "a-venda",
-  "frase": "O novo modelo de presépio deste ano: Maria, José e o Menino, num muro branco com uma estrela.",
-  "frase_en": "This year’s new nativity: Mary, Joseph and the baby Jesus on a white wall with a star.",
+  "frase": "O novo modelo de presépio deste ano: Maria, José e o Menino. \nO material é a faiança.",
+  "frase_en": "This year’s new nativity model: Mary, Joseph and the Baby. \nThe material is earthenware.",
+  "medidas": "9cm de altura, 7,50cm largura",
+  "medidas_en": "9cm in height, 7.50cm width",
+  "peso": 150,
   "fotos": [
-    "presepio-2026-1"
+    "presepio-2026-eed9e755"
   ],
   "data": "2026-10-05",
   "slug_en": "2026-nativity-scene",
   "destaque": true,
   "fonte": [
     "DeG61KQgDf1"
-  ]
+  ],
+  "ingles": "automatico"
 }
