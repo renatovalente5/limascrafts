@@ -1,6 +1,7 @@
 /* Limas'Crafts — o que mexe no site: o pedido (guardado só neste browser, o mesmo nas duas línguas), as opções da ficha,
-   os separadores da loja (mudam no sítio), o envio do pedido e da encomenda por email ou pelo Instagram e as
-   fotografias que passam na capa do início.
+   os separadores da loja (mudam no sítio), o envio do pedido e da encomenda por email ou pelo Instagram, as
+   fotografias que passam na capa do início, e a lista das línguas e o menu do telemóvel (fecham com Escape e com um
+   toque fora).
    Os textos saem na língua da página (<html lang>): português ou inglês. */
 (function () {
   'use strict';
@@ -315,9 +316,13 @@
       painel.innerHTML = novo.innerHTML;
       painel.removeAttribute('aria-busy');
       document.title = d.title;
-      // a ligação para a outra língua passa a apontar para a mesma categoria
-      var outra = $('.capsula__lingua'), outraNova = $('.capsula__lingua', d);
-      if (outra && outraNova) outra.setAttribute('href', outraNova.getAttribute('href'));
+      // as línguas (na lista e no menu) passam a apontar para a mesma categoria
+      var linguas = {};
+      $$('[data-lingua]', d).forEach(function (a) { linguas[a.getAttribute('data-lingua')] = a.getAttribute('href'); });
+      $$('[data-lingua]').forEach(function (a) {
+        var alvo = linguas[a.getAttribute('data-lingua')];
+        if (alvo) a.setAttribute('href', alvo);
+      });
       $$('[data-separadores] a').forEach(function (a) {
         if (a.getAttribute('href') === href) a.setAttribute('aria-current', 'page'); else a.removeAttribute('aria-current');
       });
@@ -345,6 +350,40 @@
     history.replaceState({ loja: location.pathname }, '', location.href);
     window.addEventListener('popstate', function (e) { if (e.state && e.state.loja) trocar(e.state.loja, false); });
     mostrarSeparador();
+  }
+
+  // ——— o cabeçalho: a lista das línguas (computador) e o menu (telemóvel) são <details> e abrem sem JS. Aqui fecham:
+  // com Escape (o foco volta ao botão), com um toque fora, quando o foco sai deles e quando o ecrã muda de lado dos
+  // 960 px; abrir um fecha o outro. ———
+  var gavetas = $$('.topo details');
+  function fechar(d, focar) {
+    if (!d.open) return;
+    d.open = false;
+    if (focar) $('summary', d).focus();
+  }
+  gavetas.forEach(function (d) {
+    d.addEventListener('toggle', function () {
+      if (d.open) gavetas.forEach(function (o) { if (o !== d) fechar(o); });
+    });
+    d.addEventListener('focusout', function (e) {
+      if (e.relatedTarget && !d.contains(e.relatedTarget)) fechar(d);
+    });
+    // o fundo escuro por trás do menu é do próprio <details> (::before): um toque nele fecha o menu. Fecha no «click» e
+    // não ao carregar, para o toque não seguir para o que estava por baixo.
+    d.addEventListener('click', function (e) { if (e.target === d) fechar(d); });
+  });
+  document.addEventListener('keydown', function (e) {
+    if (e.key === 'Escape') gavetas.forEach(function (d) { fechar(d, true); });
+  });
+  // fora deles (a lista do computador não tem fundo): fecha logo ao carregar, e o clique segue para onde foi
+  document.addEventListener('pointerdown', function (e) {
+    gavetas.forEach(function (d) { if (d.open && !d.contains(e.target)) fechar(d); });
+  });
+  if (window.matchMedia) {
+    var largura = matchMedia('(max-width: 960px)');
+    var mudou = function () { gavetas.forEach(function (d) { fechar(d); }); };
+    if (largura.addEventListener) largura.addEventListener('change', mudou);
+    else if (largura.addListener) largura.addListener(mudou);
   }
 
   // ——— a capa do início: as fotografias dela passam por trás, uma de cada vez. A primeira vem na página; as outras

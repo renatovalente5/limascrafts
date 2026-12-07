@@ -217,6 +217,8 @@ const ICONES = {
   seta: `<path d="M5 12h14M13 6l6 6-6 6" ${T}/>`,
   setaEsq: `<path d="M19 12H5M11 6l-6 6 6 6" ${T}/>`,
   direita: `<path d="M9 6l6 6-6 6" ${T}/>`,
+  baixo: `<path d="M6 9.5l6 6 6-6" ${T}/>`,
+  globo: `<circle cx="12" cy="12" r="8.5" ${T}/><path d="M3.5 12h17M12 3.5c2.2 2.3 3.4 5.2 3.4 8.5s-1.2 6.2-3.4 8.5c-2.2-2.3-3.4-5.2-3.4-8.5s1.2-6.2 3.4-8.5z" ${T}/>`,
   esquerda: `<path d="M15 6l-6 6 6 6" ${T}/>`,
   mais: `<path d="M12 5v14M5 12h14" ${T}/>`,
   menos: `<path d="M5 12h14" ${T}/>`,

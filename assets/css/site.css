@@ -50,40 +50,74 @@ a { text-underline-offset: .18em; text-decoration-thickness: 1.5px; }
 
 @media (max-width: 480px) { .botao { padding-inline: 20px; } }
 
-/* ——— cabeçalho: a cápsula que flutua (igual em todas as páginas) ——— */
+/* ——— cabeçalho: a cápsula que flutua (igual em todas as páginas). No computador, o menu ao meio e a língua num botão
+   que mostra a de agora e abre a lista por baixo da cápsula. No telemóvel (até 960 px), um botão abre o menu na própria
+   cápsula, que cresce para baixo: o painel cobre a cápsula e a linha de cima (logótipo, pedido e botão) fica por cima
+   dele; a página por trás escurece e não rola (o pedido do Renato a 7 dez 2026: nada do menu debaixo da cápsula). ——— */
 .topo { position: sticky; top: 0; z-index: 40; padding: var(--folga) var(--margem) 0; pointer-events: none; }
-.capsula { pointer-events: auto; max-width: var(--largura); height: var(--capsula); margin: 0 auto; display: grid; grid-template-columns: minmax(max-content, 1fr) auto minmax(max-content, 1fr); align-items: center; gap: 16px; padding: 0 9px 0 22px; border-radius: 999px; background: #fff; box-shadow: 0 10px 30px -8px rgba(18, 63, 72, .2), 0 1px 3px rgba(18, 63, 72, .1); }
-.capsula__marca { justify-self: start; display: block; border-radius: 10px; }
+.capsula { position: relative; pointer-events: auto; max-width: var(--largura); height: var(--capsula); margin: 0 auto; display: grid; grid-template-columns: minmax(max-content, 1fr) auto minmax(max-content, 1fr); align-items: center; gap: 16px; padding: 0 9px 0 22px; border-radius: 999px; background: #fff; box-shadow: 0 10px 30px -8px rgba(18, 63, 72, .2), 0 1px 3px rgba(18, 63, 72, .1); }
+.capsula__marca { position: relative; z-index: 1; justify-self: start; display: block; border-radius: 10px; }
 .capsula__logo { width: auto; height: 50px; }
 .capsula__menu ul { display: flex; gap: 2px; list-style: none; margin: 0; padding: 0; }
 .capsula__ligacao { display: block; padding: 11px 16px; border-radius: 999px; color: var(--tinta); font-weight: 600; font-size: 16px; line-height: 1.2; text-decoration: none; transition: background-color .2s; }
 .capsula__ligacao:hover { text-decoration: underline; }
 .capsula__ligacao[aria-current] { background: var(--ceu); color: var(--turquesa-funda); }
 .capsula__fim { justify-self: end; display: flex; align-items: center; gap: 6px; }
-.capsula__lingua { display: inline-grid; place-items: center; min-width: 46px; height: 46px; padding: 0 10px; border: 2px solid var(--ceu-forte); border-radius: 999px; color: var(--tinta); font: 700 14.5px/1 var(--titulo); letter-spacing: .04em; text-decoration: none; transition: background-color .2s, border-color .2s; }
-.capsula__lingua:hover { background: var(--ceu); border-color: var(--ceu); text-decoration: underline; }
-.capsula__pedido { position: relative; display: inline-flex; align-items: center; gap: 8px; height: 46px; padding: 0 16px 0 14px; border-radius: 999px; background: var(--ceu); color: var(--tinta); font-weight: 600; font-size: 16px; text-decoration: none; transition: background-color .2s; }
+.capsula__pedido { position: relative; z-index: 1; display: inline-flex; align-items: center; gap: 8px; height: 46px; padding: 0 16px 0 14px; border-radius: 999px; background: var(--ceu); color: var(--tinta); font-weight: 600; font-size: 16px; text-decoration: none; transition: background-color .2s; }
 .capsula__pedido:hover { background: var(--ceu-forte); }
 .capsula__pedido[aria-current] { background: var(--tinta); color: #fff; }
 .capsula__pedido .icone { width: 24px; height: 24px; }
 .contador { min-width: 22px; height: 22px; padding: 0 6px; border-radius: 999px; background: var(--preco); color: #fff; font: 700 12.5px/22px var(--texto); text-align: center; }
-.pilulas { display: none; }
+.lingua__botao, .menu-movel__botao { list-style: none; cursor: pointer; }
+.lingua__botao::-webkit-details-marker, .menu-movel__botao::-webkit-details-marker { display: none; }
+/* a língua: o botão mostra a de agora (o globo, «PT» e a seta); a lista pendura-se por baixo da cápsula, à direita */
+.lingua { position: relative; }
+.lingua__botao { display: inline-flex; align-items: center; gap: 5px; height: 46px; padding: 0 10px 0 11px; border: 2px solid var(--ceu-forte); border-radius: 999px; color: var(--tinta); font: 700 14.5px/1 var(--titulo); letter-spacing: .04em; transition: background-color .2s, border-color .2s; }
+.lingua__botao:hover, .lingua[open] > .lingua__botao { background: var(--ceu); border-color: var(--ceu); }
+.lingua__botao .icone { flex: none; width: 20px; height: 20px; }
+.lingua__botao .lingua__seta { width: 16px; height: 16px; margin-right: 2px; transition: transform .2s; }
+.lingua[open] .lingua__seta { transform: rotate(180deg); }
+.lingua__lista { position: absolute; z-index: 2; top: calc(100% + 17px); right: 0; min-width: 196px; margin: 0; padding: 6px; list-style: none; border-radius: 18px; background: #fff; box-shadow: 0 18px 40px -12px rgba(18, 63, 72, .3), 0 1px 3px rgba(18, 63, 72, .12); }
+.lingua__opcao { display: flex; align-items: center; justify-content: space-between; gap: 14px; min-height: 44px; padding: 0 12px 0 14px; border-radius: 12px; color: var(--tinta); font-weight: 600; font-size: 16px; text-decoration: none; }
+.lingua__opcao:hover { background: var(--ceu); text-decoration: underline; }
+.lingua__opcao[aria-current] { color: var(--turquesa-funda); }
+.lingua__opcao .icone { flex: none; width: 20px; height: 20px; }
+.menu-movel { display: none; }
 @media (max-width: 960px) {
   .capsula { grid-template-columns: minmax(0, 1fr) auto; padding: 0 5px 0 18px; }
-  .capsula__menu { display: none; }
+  .capsula__menu, .lingua { display: none; }
   .capsula__logo { width: 183px; max-width: 100%; height: auto; } /* 40 px de altura; encolhe nos telemóveis estreitos */
   .capsula__fim { gap: 4px; }
   .capsula__pedido { width: 46px; padding: 0; justify-content: center; }
   .capsula__pedido-texto { display: none; }
   .capsula__pedido .contador { position: absolute; top: 0; right: -2px; min-width: 20px; height: 20px; padding: 0 5px; font-size: 11.5px; line-height: 20px; }
-  /* as quatro ligações numa fila de pílulas, por baixo da cápsula (sem menu escondido) */
-  .pilulas { display: block; width: 100%; max-width: 620px; margin: 0 auto; padding: 10px var(--margem) 0; }
-  .pilulas ul { display: flex; list-style: none; margin: 0; padding: 0; border-radius: 999px; background: var(--ceu); }
-  .pilulas li { flex: 1 1 auto; }
-  .pilula { display: flex; align-items: center; justify-content: center; min-height: 44px; padding: 0 5px; border-radius: 999px; color: var(--tinta); font-weight: 600; font-size: clamp(14px, 3.9vw, 15.5px); line-height: 1.1; text-decoration: none; white-space: nowrap; }
-  .pilula:hover { text-decoration: underline; }
-  .pilula[aria-current] { background: var(--tinta); color: #fff; }
+  /* o menu: o botão ao lado do pedido; o painel tem a largura da cápsula, começa no topo dela e cresce para baixo */
+  .menu-movel { display: block; }
+  .menu-movel__botao { position: relative; z-index: 1; display: grid; place-items: center; width: 46px; height: 46px; border-radius: 999px; color: var(--tinta); transition: background-color .2s; }
+  .menu-movel__botao:hover, .menu-movel[open] > .menu-movel__botao { background: var(--ceu); }
+  .menu-movel__botao .icone { width: 26px; height: 26px; }
+  .menu-movel__fechar, .menu-movel[open] .menu-movel__abrir { display: none; }
+  .menu-movel[open] .menu-movel__fechar { display: block; }
+  .menu-movel__painel { position: absolute; z-index: 0; top: 0; left: 0; right: 0; padding: calc(var(--capsula) + 2px) 8px 10px; border-radius: 28px; background: #fff; box-shadow: 0 24px 50px -14px rgba(9, 36, 42, .45), 0 1px 3px rgba(18, 63, 72, .12); transform-origin: 50% 0; }
+  .menu-movel[open]::before { content: ''; position: fixed; inset: 0; z-index: -1; background: rgba(9, 36, 42, .45); cursor: pointer; }
+  html:has(.menu-movel[open]) { overflow: hidden; }
+  .menu-movel__paginas { margin: 0; padding: 6px 0 0; list-style: none; border-top: 1.5px solid var(--linha); }
+  .menu-movel__ligacao { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 52px; padding: 0 12px 0 10px; border-radius: 14px; color: var(--tinta); font: 700 19px/1.2 var(--titulo); text-decoration: none; }
+  .menu-movel__ligacao .icone { flex: none; width: 20px; height: 20px; color: var(--turquesa-funda); }
+  .menu-movel__ligacao:hover, .menu-movel__ligacao[aria-current] { background: var(--ceu); color: var(--turquesa-funda); }
+  .menu-movel__titulo { margin: 14px 10px 8px; color: var(--suave); font-size: 14.5px; font-weight: 600; }
+  .menu-movel__linguas { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin: 0; padding: 0; list-style: none; }
+  .menu-movel__lingua { display: flex; align-items: center; justify-content: center; gap: 6px; min-height: 46px; padding: 0 10px; border: 2px solid var(--ceu-forte); border-radius: 999px; color: var(--tinta); font-weight: 600; font-size: 16px; text-decoration: none; }
+  .menu-movel__lingua:hover { background: var(--ceu); }
+  .menu-movel__lingua[aria-current] { background: var(--tinta); border-color: var(--tinta); color: #fff; }
+  .menu-movel__lingua .icone { flex: none; width: 18px; height: 18px; }
 }
+@media (max-width: 960px) and (prefers-reduced-motion: no-preference) {
+  .menu-movel[open] .menu-movel__painel { animation: menu-abre .24s cubic-bezier(.2, .8, .2, 1); }
+  .menu-movel[open]::before { animation: menu-fundo .24s ease-out; }
+}
+@keyframes menu-abre { from { opacity: 0; transform: translateY(-6px) scale(.98); } }
+@keyframes menu-fundo { from { opacity: 0; } }
 
 /* ——— páginas ——— */
 .pagina { max-width: var(--largura); margin: 0 auto; padding: clamp(32px, 5vw, 60px) var(--margem) 0; }
@@ -98,7 +132,7 @@ a { text-underline-offset: .18em; text-decoration-thickness: 1.5px; }
 @media (max-width: 760px) { .seccao__titulo { font-size: 1.55rem; } .seccao__cabeca .ver-tudo { font-size: 15.5px; } }
 
 /* ——— a capa: as fotografias dela a passar por trás, no ecrã todo (o pedido dela a 6 dez 2026, como no
-   estudiolazuli.pt). Sobe para debaixo da cápsula (e das pílulas, no telemóvel); o véu escurece em baixo e à esquerda,
+   estudiolazuli.pt). Sobe para debaixo da cápsula; o véu escurece em baixo e à esquerda,
    onde fica o texto. O site.js troca as fotografias; com «menos movimento», fica a primeira. ——— */
 :root { --altura-topo: calc(var(--folga) + var(--capsula)); }
 .capa { position: relative; box-sizing: border-box; display: flex; align-items: flex-end; min-height: 100vh; min-height: 100svh; margin-top: calc(-1 * var(--altura-topo)); padding-top: calc(var(--altura-topo) + 24px); overflow: hidden; background: var(--tinta); color: #fff; }
@@ -112,10 +146,6 @@ a { text-underline-offset: .18em; text-decoration-thickness: 1.5px; }
 .realce { color: var(--sol); white-space: nowrap; }
 .capa__frase { margin-top: 18px; max-width: 36ch; color: rgba(255, 255, 255, .92); font-size: clamp(1.08rem, 1.5vw, 1.22rem); text-shadow: 0 1px 14px rgba(9, 36, 42, .45); }
 .botoes { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 28px; }
-@media (max-width: 960px) {
-  :root { --altura-topo: calc(var(--folga) + var(--capsula) + 54px); } /* + as pílulas (10 px + 44 px) */
-  .pg-inicio .pilulas { position: relative; z-index: 2; }
-}
 @media (max-width: 900px) {
   .capa h1 { font-size: clamp(2.3rem, 9.6vw, 3.6rem); }
   .capa__frase { margin-top: 14px; }

@@ -46,28 +46,43 @@ const CAPA = [
 
 const contaPecas = (n) => (EN ? `${n} ${n === 1 ? 'piece' : 'pieces'}` : `${n} ${n === 1 ? 'peça' : 'peças'}`);
 
-/** A ligação para a mesma página na outra língua (no cabeçalho). */
-function outraLingua(pg) {
-  const outra = EN ? 'pt' : 'en';
+const NOME_LINGUA = { pt: 'Português', en: 'English' };
+
+/** As duas línguas, cada uma para a mesma página nessa língua; a de agora fica marcada (na lista do cabeçalho e no
+ *  menu do telemóvel). Na página de erro, o início. */
+function linguas(pg, classe) {
+  const agora = EN ? 'en' : 'pt';
   const caminho = pg.id === 'erro' ? '/' : pg.caminho;
-  const rotulo = EN ? 'Ver em português' : 'View in English';
-  return `<a class="capsula__lingua" href="${urlNaLingua(caminho, outra)}" hreflang="${HTML_LANG[outra]}" lang="${HTML_LANG[outra]}" aria-label="${rotulo}">${outra.toUpperCase()}</a>`;
+  return ['pt', 'en'].map((l) => `<li><a class="${classe}" href="${urlNaLingua(caminho, l)}" hreflang="${HTML_LANG[l]}" lang="${HTML_LANG[l]}" data-lingua="${l}"${l === agora ? ' aria-current="true"' : ''}>${NOME_LINGUA[l]}${l === agora ? icone('certo') : ''}</a></li>`).join('');
 }
 
-// ——— cabeçalho: a cápsula (o mesmo em todas as páginas) ———
+// ——— cabeçalho: a cápsula (o mesmo em todas as páginas). No computador, o menu ao meio e a língua num botão que mostra
+// a de agora e abre a lista. No telemóvel, um botão abre o menu na própria cápsula, com as páginas e as línguas (o
+// pedido do Renato a 7 dez 2026: nada do menu debaixo da cápsula). Abrem e fecham sem JS (<details>); o site.js fecha-os
+// com Escape e com um toque fora. ———
 function cabecalho(pg) {
-  const itens = (classe) => MENU.map(([id, txt, h]) => `<li><a class="${classe}" href="${url(h)}"${atual(pg, id)}>${t(txt)}</a></li>`).join('');
+  const itens = (classe, fim = '') => MENU.map(([id, txt, h]) => `<li><a class="${classe}" href="${url(h)}"${atual(pg, id)}>${t(txt)}${fim}</a></li>`).join('');
   return `<header class="topo">
   <div class="capsula">
     <a class="capsula__marca" href="${url('/')}" aria-label="${esc(MARCA.nome)}, ${t('página inicial')}">${logotipo('logo', { classe: 'capsula__logo', alt: '' })}</a>
     <nav class="capsula__menu" aria-label="${t('Principal')}"><ul>${itens('capsula__ligacao')}</ul></nav>
     <div class="capsula__fim">
-      ${outraLingua(pg)}
+      <details class="lingua">
+        <summary class="lingua__botao">${icone('globo')}<span class="vh">${t('Linguagem')}: </span><span class="lingua__codigo">${EN ? 'EN' : 'PT'}</span>${icone('baixo', 'icone lingua__seta')}</summary>
+        <ul class="lingua__lista">${linguas(pg, 'lingua__opcao')}</ul>
+      </details>
       <a class="capsula__pedido" href="${url('/pedido/')}" data-pedido-ligacao aria-label="${t('O pedido')}"${pg.id === 'pedido' ? ' aria-current="page"' : ''}>${icone('saco')}<span class="capsula__pedido-texto">${t('Pedido')}</span><span class="contador" data-pedido-contador hidden>0</span></a>
+      <details class="menu-movel">
+        <summary class="menu-movel__botao" aria-label="${t('Menu')}">${icone('menu', 'icone menu-movel__abrir')}${icone('fechar', 'icone menu-movel__fechar')}</summary>
+        <div class="menu-movel__painel">
+          <nav aria-label="${t('Principal')}"><ul class="menu-movel__paginas">${itens('menu-movel__ligacao', icone('direita'))}</ul></nav>
+          <p class="menu-movel__titulo" id="t-linguagem">${t('Linguagem')}</p>
+          <ul class="menu-movel__linguas" aria-labelledby="t-linguagem">${linguas(pg, 'menu-movel__lingua')}</ul>
+        </div>
+      </details>
     </div>
   </div>
-</header>
-<nav class="pilulas" aria-label="${t('Principal')}"><ul>${itens('pilula')}</ul></nav>`;
+</header>`;
 }
 
 // ——— rodapé: céu com a borda recortada como a aba de um prato ———

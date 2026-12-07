@@ -7,6 +7,8 @@ export const EN = {
   'Saltar para o conteúdo': 'Skip to content',
   'página inicial': 'home page',
   Principal: 'Main',
+  Menu: 'Menu',
+  Linguagem: 'Language',
   'O pedido': 'Your order',
   Pedido: 'Order',
   Loja: 'Shop',

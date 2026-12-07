@@ -1,7 +1,8 @@
 // Confere o site construído (_site/: o português na raiz, o inglês em /en/ e os reencaminhamentos das propostas
 // antigas): as páginas que existem, comparadas com a lista nos dois sentidos; ligações e ficheiros que existem; um só
 // <h1>, título, descrição e partilha em cada página; noindex na pré-visualização; a língua de cada página e as ligações
-// para a mesma página na outra língua (hreflang e o botão PT/EN), sem misturar as línguas; nada de «undefined»; as
+// para a mesma página na outra língua (hreflang e a escolha da língua: a lista do cabeçalho e o menu do telemóvel, que
+// só abre com o botão), sem misturar as línguas; nada de «undefined»; as
 // peças do pedido de cada língua; os portes por peso (a conta do browser é a do gerador); o Livro de Reclamações no
 // rodapé; nenhuma das frases que a lei proíbe (legal-comum) e nenhum telefone à vista. Os textos das peças são os que a
 // Clarisa escreve: as regras (src/lib/regras.mjs) escondem a que tenha um telefone ou uma frase que a lei proíbe; o
@@ -114,8 +115,8 @@ for (const [e, { f, h }] of paginas) {
   const og = h.match(/property="og:image" content="([^"]+)"/);
   if (!og) falha(f, 'sem og:image');
   else if (!existe(semOrigem(og[1]))) falha(f, `og:image em falta: ${og[1]}`);
-  // as ligações dentro do site ficam na mesma língua (menos o botão PT/EN, as alternativas e a linha inglesa da 404)
-  const corpo = h.replace(/<link rel="alternate"[^>]*>/g, '').replace(/<a class="capsula__lingua"[^>]*>[^<]*<\/a>/, '').replace(/<p class="erro__outra"[\s\S]*?<\/p>/, '');
+  // as ligações dentro do site ficam na mesma língua (menos a escolha da língua, as alternativas e a linha inglesa da 404)
+  const corpo = h.replace(/<link rel="alternate"[^>]*>/g, '').replace(/<a [^>]*data-lingua="[a-z]+"[^>]*>[\s\S]*?<\/a>/g, '').replace(/<p class="erro__outra"[\s\S]*?<\/p>/, '');
   for (const [, href] of corpo.matchAll(/<a [^>]*href="([^"]+)"/g)) {
     const c = semBase(href);
     if (!c.startsWith('/') || c.startsWith('/assets/')) continue;
@@ -134,13 +135,36 @@ for (const [e, { f, h }] of paginas) {
     const xd = h.match(/<link rel="alternate" hreflang="x-default" href="([^"]+)">/);
     if (!xd || semBase(semOrigem(xd[1])) !== caminho) falha(f, 'hreflang x-default devia ser a página em português');
   }
-  const outra = h.match(/<a class="capsula__lingua" href="([^"]+)" hreflang="([^"]+)" lang="([^"]+)"/);
-  if (!outra) falha(f, 'sem o botão para a outra língua');
+  // a escolha da língua (o pedido do Renato a 7 dez 2026): no computador, um botão com a língua de agora que abre a
+  // lista; no telemóvel, dentro do menu, que só abre com o botão (as pílulas debaixo da cápsula saíram). Nas duas, as
+  // duas línguas, cada uma para a mesma página nessa língua e só a de agora marcada.
+  if (/class="pilulas?"/.test(h)) falha(f, 'ainda tem as pílulas do menu debaixo da cápsula');
+  const listaL = h.match(/<details class="lingua">\s*<summary class="lingua__botao">([\s\S]*?)<\/summary>([\s\S]*?)<\/details>/);
+  const menuM = h.match(/<details class="menu-movel">\s*<summary class="menu-movel__botao" aria-label="([^"]*)">[\s\S]*?<\/summary>([\s\S]*?)<\/details>/);
+  const nomeL = lingua === 'en' ? 'Language' : 'Linguagem';
+  if (!listaL) falha(f, 'sem a lista das línguas no cabeçalho (details.lingua com o botão)');
+  else if (!listaL[1].includes(`>${lingua.toUpperCase()}<`) || !listaL[1].includes(nomeL)) falha(f, `o botão das línguas devia mostrar ${lingua.toUpperCase()} e dizer «${nomeL}» aos leitores de ecrã`);
+  if (!menuM) falha(f, 'sem o menu do telemóvel (details.menu-movel com o botão)');
   else {
-    const l = lingua === 'en' ? 'pt' : 'en';
-    const alvo = caminho && caminho !== '/404.html' ? traduzCaminho(caminho, l) : traduzCaminho('/', l);
-    if (semBase(outra[1]) !== alvo) falha(f, `o botão ${l.toUpperCase()} aponta para ${outra[1]} (devia ser ${alvo})`);
-    if (outra[2] !== HTML_LANG[l] || outra[3] !== HTML_LANG[l]) falha(f, 'o botão da outra língua devia ter hreflang e lang dessa língua');
+    if (menuM[1] !== 'Menu') falha(f, `o botão do menu devia chamar-se «Menu» (chama-se «${menuM[1]}»)`);
+    const paginasM = [...menuM[2].matchAll(/<a class="menu-movel__ligacao" href="([^"]+)"/g)].map((m) => semBase(m[1]));
+    const devia = ['/loja/', '/por-encomenda/', '/sobre/', '/contactos/'].map((c) => traduzCaminho(c, lingua));
+    if (paginasM.join() !== devia.join()) falha(f, `o menu do telemóvel devia ter ${devia.join(', ')} (tem ${paginasM.join(', ') || 'nada'})`);
+    if (!menuM[2].includes(`>${nomeL}<`)) falha(f, `o menu do telemóvel devia ter o título «${nomeL}» por cima das línguas`);
+  }
+  const escolhas = (bloco) => [...(bloco || '').matchAll(/<a ([^>]*data-lingua="(pt|en)"[^>]*)>/g)].map(([, a, l]) => ({
+    l, href: (a.match(/href="([^"]+)"/) || [])[1] || '', hreflang: (a.match(/hreflang="([^"]+)"/) || [])[1], lang: (a.match(/ lang="([^"]+)"/) || [])[1], atual: /aria-current="true"/.test(a),
+  }));
+  for (const [onde, bloco] of [['a lista das línguas', listaL && listaL[2]], ['o menu do telemóvel', menuM && menuM[2]]]) {
+    if (!bloco) continue;
+    const ls = escolhas(bloco);
+    if (ls.map((x) => x.l).join() !== 'pt,en') { falha(f, `${onde}: devia ter o português e o inglês (tem ${ls.map((x) => x.l).join() || 'nada'})`); continue; }
+    for (const x of ls) {
+      const alvo = caminho && caminho !== '/404.html' ? traduzCaminho(caminho, x.l) : traduzCaminho('/', x.l);
+      if (semBase(x.href) !== alvo) falha(f, `${onde}: ${x.l.toUpperCase()} aponta para ${x.href} (devia ser ${alvo})`);
+      if (x.hreflang !== HTML_LANG[x.l] || x.lang !== HTML_LANG[x.l]) falha(f, `${onde}: ${x.l.toUpperCase()} devia ter hreflang e lang dessa língua`);
+      if (x.atual !== (x.l === lingua)) falha(f, `${onde}: só a língua da página (${lingua.toUpperCase()}) fica marcada com aria-current="true"`);
+    }
   }
   const texto = h.replace(/<script[\s\S]*?<\/script>|<style[\s\S]*?<\/style>/g, ' ').replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ');
   for (const p of procurarFrasesProibidas(texto)) falha(f, `frase proibida: «${p.frase}»`);
@@ -293,4 +317,4 @@ for (const p of pecas) for (const f of [...p.fotos, ...(p.opcoes?.valores || [])
 
 if (erros.length) { console.error(`${erros.length} problema(s):\n` + erros.slice(0, 80).join('\n')); process.exit(1); }
 const nPt = [...paginas.keys()].filter((e) => !e.startsWith('/en/')).length;
-console.log(`ok: ${nPt} páginas em português, ${paginas.size - nPt} em inglês e ${stubs.size} reencaminhamentos, iguais à lista; ligações, imagens, partilhas, noindex, um <h1> por página, as línguas (hreflang e PT/EN), o pedido e os textos legais conferidos`);
+console.log(`ok: ${nPt} páginas em português, ${paginas.size - nPt} em inglês e ${stubs.size} reencaminhamentos, iguais à lista; ligações, imagens, partilhas, noindex, um <h1> por página, as línguas (hreflang, a lista do cabeçalho e o menu do telemóvel), o pedido e os textos legais conferidos`);
