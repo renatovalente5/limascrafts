@@ -1,0 +1,17 @@
+{
+  "id": "peca-de-prova-apagar",
+  "nome": "Peça de prova (apagar)",
+  "nome_en": "Test piece (delete)",
+  "categoria": "casa",
+  "preco": 1,
+  "unica": true,
+  "estado": "a-venda",
+  "frase": "Peça de prova do painel. Vai ser apagada.",
+  "frase_en": "Test piece for the panel. This will be deleted.",
+  "fotos": [
+    "peca-f6a08e89"
+  ],
+  "data": "2026-12-07T12:52",
+  "slug_en": "test-piece-delete",
+  "ingles": "automatico"
+}
