@@ -1,0 +1,20 @@
+{
+  "id": "prato-com-peixe-morcego-e-poema",
+  "nome": "Prato com peixe-morcego e \"poema\"",
+  "nome_en": "Plate with bat-fish and “poema”",
+  "categoria": "pratos",
+  "preco": 80,
+  "unica": true,
+  "estado": "a-venda",
+  "frase": "Como não consegui decidir se queria pintar um peixe ou um morcego, eis que se juntaram num híbrido simpático! Para quem não percebe a minha letra e a minha poesia:\n\"Este é o peixe-morcego/ \nTem umas asas que metem medo./\nPassa os dias a nadar no mar, /\nE as noites pendurado de patas para o ar.\" \n\nCuidado comigo, Camões!\n\nMaterial: faiança vidrada a 1000º C. Peça feita e pintada à mão.",
+  "frase_en": "As I couldn’t decide whether I wanted to paint a fish or a bat, they joined together into a lovely hybrid! For those who can’t read my handwriting or my poetry:\n“This is the bat-fish/ \nIt has wings that are rather scary./\nIt spends its days swimming in the sea, /\nAnd its nights hanging upside down by its feet.” \n\nWatch out, Camões!\n\nMaterial: glazed earthenware fired at 1000º C. Piece made and painted by hand.",
+  "medidas": "32cm",
+  "medidas_en": "32cm",
+  "peso": 1500,
+  "fotos": [
+    "peca-a71f584a"
+  ],
+  "data": "2026-12-07T22:30",
+  "slug_en": "plate-with-bat-fish-and-poema",
+  "ingles": "automatico"
+}
