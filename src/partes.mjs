@@ -2,7 +2,7 @@
 // página do pedido e o formulário das encomendas personalizadas. O site.js liga-se a estes data-*. Os textos passam
 // pelo t() (as frases) e pelo tx() (os campos do catálogo), para saírem na língua da construção.
 import {
-  MARCA, esc, url, foto, fotoUrl, preco, precoTexto, icone, categorias, pecasDe, urlPeca, altPeca, mailPeca, t, tx,
+  MARCA, esc, url, foto, fotoUrl, preco, precoTexto, icone, categoriaDa, maximoDe, pecasDe, urlPeca, altPeca, mailPeca, t, tx,
   esgotada, mailVoltaAFazer, PORTES, emIngles,
 } from './util.mjs';
 import { LINHAS_DA_FICHA, mailEncomendaLoja } from './conteudo.mjs';
@@ -14,14 +14,15 @@ const etiquetaDoCartao = (p, classe) => (esgotada(p) ? `<span class="${classe} e
 
 /** O cartão de uma peça: a fotografia (4:5), o nome e o preço. O cartão inteiro é a ligação. */
 export function cartaoPeca(p, { classe = 'cartao', sizes = '(min-width: 1100px) 22vw, (min-width: 700px) 30vw, 46vw', prioridade = false, comCategoria = false, semPreguica = false } = {}) {
-  const cat = categorias.find((c) => c.id === p.categoria);
+  const cat = comCategoria ? categoriaDa(p) : null;
   return `<a class="${classe}" href="${urlPeca(p)}">
   <span class="${classe}__foto">${foto(p.fotos[0], { alt: tx(p, 'nome'), sizes, prioridade, atributos: semPreguica && !prioridade ? 'data-sem-preguica' : '' })}${etiquetaDoCartao(p, `${classe}__etiqueta etiqueta`)}</span>
   <span class="${classe}__texto">${comCategoria ? `<span class="${classe}__categoria">${esc(tx(cat, 'curto'))}</span>` : ''}<span class="${classe}__nome">${esc(tx(p, 'nome'))}</span>${preco(p, { curto: true })}</span>
 </a>`;
 }
 
-/** O formulário da ficha: opções em pastilhas (com a fotografia de cada uma), quantidade e o botão. */
+/** O formulário da ficha: opções em pastilhas (com a fotografia de cada uma), quantidade e o botão. A quantidade vai
+ * até ao máximo da peça (data-maximo, que o site.js respeita); quando só há uma, não há escolha. */
 export function formularioPeca(p, { classe = 'compra' } = {}) {
   const op = p.opcoes;
   const opcoes = op ? `<fieldset class="${classe}__opcoes" data-opcoes>
@@ -30,12 +31,13 @@ export function formularioPeca(p, { classe = 'compra' } = {}) {
       ${op.valores.map((o, i) => `<label class="pastilha"><input type="radio" name="opcao" value="${esc(o.id)}" data-rotulo="${esc(tx(o, 'rotulo'))}"${o.foto ? ` data-foto="${esc(o.foto)}"` : ''}${i === 0 ? ' checked' : ''}><span>${esc(tx(o, 'rotulo'))}</span></label>`).join('\n      ')}
     </div>
   </fieldset>` : '';
-  const qtd = p.unica ? '' : `<div class="${classe}__quantidade quantidade" data-quantidade>
+  const maximo = maximoDe(p);
+  const qtd = maximo <= 1 ? '' : `<div class="${classe}__quantidade quantidade" data-quantidade>
       <button type="button" data-menos aria-label="${t('Menos uma')}">${icone('menos')}</button>
-      <input type="number" name="quantidade" value="1" min="1" max="20" inputmode="numeric" aria-label="${t('Quantidade')}">
+      <input type="number" name="quantidade" value="1" min="1" max="${maximo}" inputmode="numeric" aria-label="${t('Quantidade')}">
       <button type="button" data-mais aria-label="${t('Mais uma')}">${icone('mais')}</button>
     </div>`;
-  return `<form class="${classe}" data-peca="${esc(p.id)}" data-nome="${esc(tx(p, 'nome'))}" data-unica="${p.unica ? '1' : '0'}">
+  return `<form class="${classe}" data-peca="${esc(p.id)}" data-nome="${esc(tx(p, 'nome'))}" data-unica="${p.unica ? '1' : '0'}" data-maximo="${maximo}">
   ${opcoes}
   <div class="${classe}__acoes">
     ${qtd}

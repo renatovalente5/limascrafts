@@ -1,6 +1,6 @@
 // A lista das páginas, na língua da construção. O pg.caminho é sempre o português ('/loja/pratos/'): o url() e o
 // absoluto() traduzem-no ('/en/shop/plates/'). A 404 só se faz em português (o GitHub Pages só tem uma).
-import { MARCA, pecas, categorias, jpgDe, IMAGENS, absoluto, url, fotoUrl, t, tx, emIngles, esgotada } from './util.mjs';
+import { MARCA, pecas, categorias, categoriaDa, maximoDe, jpgDe, IMAGENS, absoluto, url, fotoUrl, t, tx, emIngles, esgotada } from './util.mjs';
 import { TERMOS, PRIVACIDADE, ENCOMENDAR, SOBRE, CONTACTOS, POR_ENCOMENDA, HISTORIA } from './conteudo.mjs';
 import { ldInicio } from './layout.mjs';
 
@@ -41,7 +41,7 @@ export function listaDePaginas(v) {
   for (const p of pecas) {
     const f = p.fotos[0];
     const nome = tx(p, 'nome');
-    const cat = categorias.find((c) => c.id === p.categoria);
+    const cat = categoriaDa(p);
     const ld = {
       '@context': 'https://schema.org', '@type': 'Product', name: nome, description: tx(p, 'frase'),
       image: p.fotos.map(jpgDe), brand: { '@type': 'Brand', name: MARCA.nome }, material: EN ? 'Ceramic' : 'Cerâmica',
@@ -50,7 +50,7 @@ export function listaDePaginas(v) {
     L.push({
       id: 'peca', peca: p, caminho: `/pecas/${p.id}/`, titulo: nome, corpo: v.peca(p), descricao: descricaoDaPeca(nome, tx(p, 'frase')),
       imagem: jpgDe(f), imagemW: IMAGENS[f].w, imagemH: IMAGENS[f].h,
-      ld: [ld, migalhas([[INICIO, '/'], [loja, '/loja/'], [tx(cat, 'nome'), `/loja/${p.categoria}/`], [nome, `/pecas/${p.id}/`]])],
+      ld: [ld, migalhas([[INICIO, '/'], [loja, '/loja/'], [tx(cat, 'nome'), `/loja/${cat.id}/`], [nome, `/pecas/${p.id}/`]])],
     });
   }
   L.push({
@@ -81,18 +81,20 @@ export function listaDePaginas(v) {
 }
 
 /** As peças para a página do pedido, nesta língua (o site.js lê-as de /pecas.json ou de /en/pecas.json): as do site,
- * com as esgotadas marcadas (uma que já estava no pedido aparece como esgotada e não conta). */
+ * com as esgotadas marcadas (uma que já estava no pedido aparece como esgotada e não conta) e o «maximo» de cada uma
+ * (quantas se podem pedir: o pedido não passa disso). */
 export function pecasJson() {
   return pecas.map((p) => ({
     id: p.id,
     nome: tx(p, 'nome'),
-    categoria: tx(categorias.find((c) => c.id === p.categoria), 'nome'),
+    categoria: tx(categoriaDa(p), 'nome'),
     url: url(`/pecas/${p.id}/`),
     foto: fotoUrl(p.fotos[0], 360),
     preco: typeof p.preco === 'number' ? p.preco : null,
     // em gramas, para os portes (src/lib/portes.mjs); null = sem peso, e os portes confirmam-se na resposta
     peso: Number.isInteger(p.peso) && p.peso > 0 ? p.peso : null,
     unica: !!p.unica,
+    maximo: maximoDe(p),
     esgotada: esgotada(p),
     opcoes: p.opcoes ? {
       rotulo: tx(p.opcoes, 'rotulo'),

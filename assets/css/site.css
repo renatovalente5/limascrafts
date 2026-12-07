@@ -291,6 +291,7 @@ a { text-underline-offset: .18em; text-decoration-thickness: 1.5px; }
 .quantidade { display: inline-flex; align-items: center; height: 50px; border: 2px solid var(--linha); border-radius: 999px; }
 .quantidade button { display: grid; place-items: center; width: 44px; height: 100%; border: 0; border-radius: 999px; background: none; color: var(--tinta); }
 .quantidade button:hover { color: var(--turquesa-funda); }
+.quantidade button:disabled { color: var(--tinta); opacity: .3; cursor: default; }
 .quantidade input { width: 36px; padding: 0; border: 0; background: none; text-align: center; font-weight: 700; -moz-appearance: textfield; appearance: textfield; }
 .quantidade input::-webkit-inner-spin-button, .quantidade input::-webkit-outer-spin-button { -webkit-appearance: none; margin: 0; }
 .compra__feito { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-top: 16px; color: #1d7a45; font-weight: 600; }

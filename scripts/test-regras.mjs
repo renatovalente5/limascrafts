@@ -13,8 +13,8 @@ function prova(nome, f) {
 
 /* Uma peça como as de hoje (a prato-gato, com o estado que a migração lhe dá). */
 const gato = () => ({
-  id: 'prato-gato', nome: 'Prato «Eu ❤ o meu gato»', nome_en: '“Eu ❤ o meu gato” plate', categoria: 'pratos', preco: 12,
-  unica: false, estado: 'a-venda', frase: 'Para quem tem um gato a mandar lá em casa.', frase_en: 'For anyone with a cat running the house.',
+  id: 'prato-gato', nome: 'Prato «Eu ❤ o meu gato»', nome_en: '“Eu ❤ o meu gato” plate', categorias: ['pratos'], preco: 12,
+  unica: false, quantidade: 3, estado: 'a-venda', frase: 'Para quem tem um gato a mandar lá em casa.', frase_en: 'For anyone with a cat running the house.',
   fotos: ['prato-gato-1'], data: '2025-12-11', slug_en: 'i-love-my-cat-plate', fonte: ['DSHl12yjUKC'],
 });
 const CTX = { id: 'prato-gato', categorias: ['pratos', 'parede', 'espanta-espiritos', 'casa', 'natal'], fotos: ['prato-gato-1', 'outra'] };
@@ -68,7 +68,7 @@ prova('preço fora dos limites: preco:limites', () => {
   assert.ok(!chaves(R.problemasDaPeca({ ...gato(), preco: 0.5 }, CTX)).includes('peca:prato-gato:preco:limites'));
 });
 prova('sem descrição: avisa', () => assert.equal(comChave(R.problemasDaPeca({ ...gato(), frase: '', frase_en: '' }, CTX), 'peca:prato-gato:frase')?.classe, 'avisa'));
-prova('categoria que não existe: esconde', () => assert.equal(comChave(R.problemasDaPeca({ ...gato(), categoria: 'vasos' }, CTX), 'peca:prato-gato:categoria')?.efeito, 'esconder'));
+prova('categoria que não existe: esconde', () => assert.equal(comChave(R.problemasDaPeca({ ...gato(), categorias: ['vasos'] }, CTX), 'peca:prato-gato:categoria')?.efeito, 'esconder'));
 prova('estado inválido: esconde', () => assert.equal(comChave(R.problemasDaPeca({ ...gato(), estado: 'vendida' }, CTX), 'peca:prato-gato:estado')?.efeito, 'esconder'));
 prova('os três estados valem', () => { for (const e of R.ESTADOS) assert.deepEqual(R.problemasDaPeca({ ...gato(), estado: e }, CTX), []); });
 prova('sem fotografias: esconde', () => assert.equal(comChave(R.problemasDaPeca({ ...gato(), fotos: [] }, CTX), 'peca:prato-gato:fotos')?.efeito, 'esconder'));
@@ -140,7 +140,7 @@ prova('as palavras de todos os dias não são problema («basta dizer», «undef
 });
 prova('cada chave tem sempre a mesma classe', () => {
   const vistas = new Map();
-  const casos = [{ nome: '' }, { nome_en: '' }, { preco: null }, { preco: 'x' }, { preco: 0 }, { categoria: 'x' }, { estado: 'x' }, { fotos: [] }, { fotos: ['z'] }, { frase: '' }, { frase_en: '' }, { medidas: 'a' }, { peso: 'x' }, { peso: 1.5 }, { peso: 0 }, { peso: 99999 },
+  const casos = [{ nome: '' }, { nome_en: '' }, { preco: null }, { preco: 'x' }, { preco: 0 }, { categorias: ['x'] }, { categorias: [] }, { quantidade: 0 }, { quantidade: 1000 }, { quantidade: 'x' }, { quantidade: null }, { estado: 'x' }, { fotos: [] }, { fotos: ['z'] }, { frase: '' }, { frase_en: '' }, { medidas: 'a' }, { peso: 'x' }, { peso: 1.5 }, { peso: 0 }, { peso: 99999 },
     { frase: 'Liga 900 000 000' }, { nome_en: 'Plate 900 000 000' }, { frase: 'Imagens meramente ilustrativas.' }];
   for (const c of casos) for (const p of R.problemasDaPeca({ ...gato(), ...c }, CTX)) {
     if (vistas.has(p.chave)) assert.equal(vistas.get(p.chave), p.classe, p.chave); else vistas.set(p.chave, p.classe);
@@ -219,6 +219,72 @@ prova('ordenarComo: as chaves que havia ficam no lugar; as novas pela ordem do f
   assert.deepEqual(Object.keys(r), ['id', 'nome', 'estado', 'medidas', 'fotos', 'fonte']);
 });
 
+// ——— várias categorias por peça (7 dez 2026: a Clarisa quer um prato de Natal em «Pratos» e em «Natal») ———
+prova('categoriasDe: a lista de categorias, sem repetidas', () => assert.deepEqual(R.categoriasDe({ categorias: ['pratos', 'natal', 'pratos'] }), ['pratos', 'natal']));
+prova('categoriasDe: a peça antiga, com «categoria» em texto, vale como uma lista de uma', () => assert.deepEqual(R.categoriasDe({ categoria: 'pratos' }), ['pratos']));
+prova('categoriasDe: a lista ganha à antiga; sem nenhuma, lista vazia', () => {
+  assert.deepEqual(R.categoriasDe({ categorias: ['natal'], categoria: 'pratos' }), ['natal']);
+  assert.deepEqual(R.categoriasDe({}), []);
+  assert.deepEqual(R.categoriasDe({ categorias: [] }), []);
+  assert.deepEqual(R.categoriasDe({ categorias: ['', 3, null, 'natal'] }), ['natal']);
+  assert.deepEqual(R.categoriasDe(null), []);
+});
+prova('duas categorias que existem: nada a dizer', () => assert.deepEqual(R.problemasDaPeca({ ...gato(), categorias: ['pratos', 'natal'] }, CTX), []));
+prova('a peça antiga, com «categoria» em texto, continua certa', () => {
+  const g = gato(); delete g.categorias;
+  assert.deepEqual(R.problemasDaPeca({ ...g, categoria: 'pratos' }, CTX), []);
+});
+prova('sem nenhuma categoria: esconde, e o erro é do campo das categorias', () => {
+  const p = comChave(R.problemasDaPeca({ ...gato(), categorias: [] }, CTX), 'peca:prato-gato:categoria');
+  assert.equal(p?.efeito, 'esconder'); assert.equal(p.campo, 'categorias');
+  assert.equal(p.mensagem, 'Escolhe pelo menos uma categoria: sem ela, a peça fica escondida do site.');
+});
+prova('uma das categorias não existe: esconde e diz qual', () => {
+  const p = comChave(R.problemasDaPeca({ ...gato(), categorias: ['pratos', 'vasos'] }, CTX), 'peca:prato-gato:categoria');
+  assert.equal(p?.efeito, 'esconder'); assert.ok(p.mensagem.includes('«vasos»'), p.mensagem);
+});
+prova('mudancasBloqueadas: as categorias e a quantidade mudam à vontade, e a «categoria» antiga pode sair', () => {
+  const g = gato(); delete g.categorias; g.categoria = 'pratos';
+  assert.deepEqual(R.mudancasBloqueadas(g, gato()), []);
+  assert.deepEqual(R.mudancasBloqueadas(gato(), { ...gato(), categorias: ['natal', 'pratos'], quantidade: 7 }), []);
+});
+prova('ordenarComo: a quantidade entra a seguir a «Peça única»', () => {
+  const g = gato(); delete g.quantidade;
+  const k = Object.keys(R.ordenarComo(g, { ...g, quantidade: 4 }));
+  assert.equal(k.indexOf('quantidade'), k.indexOf('unica') + 1, k.join(','));
+});
+
+// ——— a quantidade (7 dez 2026: «pode pedir as que eu tiver em stock») ———
+prova('quantidade: um número inteiro de 1 a 999', () => {
+  for (const q of [1, 3, 999]) assert.deepEqual(R.problemasDaPeca({ ...gato(), quantidade: q }, CTX), [], String(q));
+});
+prova('quantidade que não é um número inteiro: quantidade:numero', () => {
+  for (const q of [2.5, '3', 'muitas']) assert.equal(comChave(R.problemasDaPeca({ ...gato(), quantidade: q }, CTX), 'peca:prato-gato:quantidade:numero')?.classe, 'avisa', String(q));
+});
+prova('quantidade 0: diz para a marcar como esgotada', () => {
+  const p = comChave(R.problemasDaPeca({ ...gato(), quantidade: 0 }, CTX), 'peca:prato-gato:quantidade:limites');
+  assert.equal(p?.classe, 'avisa'); assert.equal(p.campo, 'quantidade');
+  assert.equal(p.mensagem, 'Se já não tens nenhuma, marca a peça como esgotada.');
+});
+prova('quantidade acima de 999: quantidade:limites', () => assert.equal(comChave(R.problemasDaPeca({ ...gato(), quantidade: 1000 }, CTX), 'peca:prato-gato:quantidade:limites')?.mensagem, 'A quantidade vai até 999.'));
+prova('uma peça que não é única tem de dizer quantas há', () => {
+  const g = gato(); delete g.quantidade;
+  const p = comChave(R.problemasDaPeca(g, CTX), 'peca:prato-gato:quantidade');
+  assert.equal(p?.classe, 'avisa'); assert.ok(!p.lembrete); assert.equal(p.campo, 'quantidade'); assert.equal(p.mensagem, 'Diz quantas tens.');
+});
+prova('uma peça única não precisa de quantidade', () => {
+  const g = gato(); delete g.quantidade;
+  assert.deepEqual(R.problemasDaPeca({ ...g, unica: true }, CTX), []);
+});
+prova('maximoDe: quantas se podem pedir de uma vez', () => {
+  assert.equal(R.maximoDe({ ...gato(), quantidade: 4 }), 4);
+  assert.equal(R.maximoDe({ ...gato(), unica: true, quantidade: 4 }), 1);
+  const g = gato(); delete g.quantidade;
+  assert.equal(R.maximoDe(g), 20);
+  assert.equal(R.maximoDe({ ...g, quantidade: 0 }), 20);
+  assert.equal(R.maximoDe({ ...g, quantidade: 'x' }), 20);
+});
+
 // ——— a ordem e o estado ———
 const p = (id, estado, data, nome = id) => ({ id, estado, data, nome });
 prova('ordemDoSite: as à venda primeiro, as mais novas primeiro, as esgotadas no fim', () => {
@@ -249,7 +315,8 @@ prova('as constantes do desenho', () => {
   assert.deepEqual(R.NOMES_ESTADOS, { 'a-venda': 'À venda', esgotada: 'Esgotada', escondida: 'Escondida' });
   assert.deepEqual(R.CAMPOS_DE_NASCENCA, ['id', 'data', 'slug_en']);
   assert.deepEqual(R.TAMANHOS, { nome: 80, frase: 600, medidas: 80, fotos: 8, nomeFoto: 100 });
-  assert.deepEqual(R.LIMITES, { preco: [0.5, 10000], peso: [1, 30000] });
+  assert.deepEqual(R.LIMITES, { preco: [0.5, 10000], peso: [1, 30000], quantidade: [1, 999] });
+  assert.ok(R.CAMPOS_EDITAVEIS.includes('categorias') && R.CAMPOS_EDITAVEIS.includes('quantidade') && R.CAMPOS_EDITAVEIS.includes('categoria'));
   assert.deepEqual(R.CAMPOS_DE_TEXTO, ['nome', 'nome_en', 'frase', 'frase_en', 'medidas', 'medidas_en']);
   assert.ok(!R.CAMPOS_EDITAVEIS.includes('data') && R.CAMPOS_EDITAVEIS.includes('estado') && R.CAMPOS_EDITAVEIS.includes('peso'));
 });

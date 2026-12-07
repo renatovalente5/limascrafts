@@ -11,7 +11,9 @@
  * (A forma é a das regras da ÚNICA, 29 nov 2026; o modelo é o da Limas'Crafts, 4 dez 2026: peças de
  * cerâmica feitas à mão, uma por ficheiro em content/pecas/<id>.json, em português e em inglês, com
  * três estados — à venda, esgotada, escondida. O peso, em gramas, entrou a 5 dez 2026 para os portes por
- * peso, que se calculam em src/lib/portes.mjs.)
+ * peso, que se calculam em src/lib/portes.mjs. A 7 dez 2026 entraram as várias categorias por peça
+ * («categorias», uma lista; a «categoria» antiga, em texto, ainda se lê) e a quantidade que há de uma
+ * peça que não é única: quem compra pede até essa quantidade.)
  *
  * CADA PROBLEMA TEM UMA CLASSE:
  *   · bloqueia   — a publicação pára e o site fica como estava. Só a estrutura: um JSON que não se
@@ -63,9 +65,10 @@ export const NOMES_ESTADOS = Object.freeze({ 'a-venda': 'À venda', esgotada: 'E
    falhou e o inglês ficou igual ao português até alguém o corrigir). */
 export const INGLES = Object.freeze(['automatico', 'por-fazer']);
 
-/* A ordem das chaves de uma peça nova (e onde entra uma chave nova numa peça que já existe). */
-export const CAMPOS_PECA = Object.freeze(['id', 'nome', 'nome_en', 'categoria', 'preco', 'unica', 'estado', 'frase',
-  'frase_en', 'medidas', 'medidas_en', 'peso', 'fotos', 'data', 'slug_en', 'ingles']);
+/* A ordem das chaves de uma peça nova (e onde entra uma chave nova numa peça que já existe).
+   A «categoria» (em texto) é a forma antiga de «categorias»: está aqui para o painel a poder tirar. */
+export const CAMPOS_PECA = Object.freeze(['id', 'nome', 'nome_en', 'categorias', 'categoria', 'preco', 'unica', 'quantidade',
+  'estado', 'frase', 'frase_en', 'medidas', 'medidas_en', 'peso', 'fotos', 'data', 'slug_en', 'ingles']);
 /* Os que nascem com a peça e nunca mais mudam: o endereço das páginas (id e slug_en) e a data (a
    ordem do site). */
 export const CAMPOS_DE_NASCENCA = Object.freeze(['id', 'data', 'slug_en']);
@@ -73,8 +76,11 @@ export const CAMPOS_DE_NASCENCA = Object.freeze(['id', 'data', 'slug_en']);
 export const CAMPOS_EDITAVEIS = Object.freeze(CAMPOS_PECA.filter((c) => !CAMPOS_DE_NASCENCA.includes(c)));
 
 export const TAMANHOS = Object.freeze({ nome: 80, frase: 600, medidas: 80, fotos: 8, nomeFoto: 100 });
-/* O peso em gramas: de 1 g a 30 kg (os portes da transportadora dela vão até aí). */
-export const LIMITES = Object.freeze({ preco: [0.5, 10000], peso: [1, 30000] });
+/* O peso em gramas: de 1 g a 30 kg (os portes da transportadora dela vão até aí). A quantidade de uma peça
+   que não é única: de 1 a 999 (com nenhuma, a peça está esgotada). */
+export const LIMITES = Object.freeze({ preco: [0.5, 10000], peso: [1, 30000], quantidade: [1, 999] });
+/* Quantas se podem pedir de uma vez numa peça que não diz quantas há (as de antes de 7 dez 2026). */
+export const MAXIMO_SEM_QUANTIDADE = 20;
 /* O painel grava por uma API que lê até 64 KB por ficheiro; uma peça perto disso avisa. */
 export const TECTOS = Object.freeze({ pecaBytes: 64 * 1024, aviso: 0.8 });
 
@@ -183,6 +189,22 @@ export function ordemDoPainel(a, b) { return porData(a, b) || porNome(a, b); }
    ele, o do nome em inglês. */
 export const slugEnDe = (p) => (eObjeto(p) && temTexto(p.slug_en) ? p.slug_en : gerarSlug(eObjeto(p) ? (p.nome_en || p.nome) : ''));
 
+/* AS CATEGORIAS DE UMA PEÇA, pela ordem em que estão, sem repetidas: a lista «categorias» ou, numa peça
+   antiga, a «categoria» em texto. A primeira é a principal (a das migalhas e a do reencaminhamento). */
+export function categoriasDe(p) {
+  if (!eObjeto(p)) return [];
+  const l = Array.isArray(p.categorias) ? p.categorias : temTexto(p.categoria) ? [p.categoria] : [];
+  return [...new Set(l.filter(temTexto))];
+}
+
+/* QUANTAS SE PODEM PEDIR DE UMA VEZ: 1 numa peça única; a quantidade que ela disse; sem quantidade (ou
+   com uma que não vale), as de sempre. */
+export function maximoDe(p) {
+  if (eObjeto(p) && p.unica === true) return 1;
+  const q = eObjeto(p) ? p.quantidade : null;
+  return typeof q === 'number' && Number.isInteger(q) && q >= LIMITES.quantidade[0] ? Math.min(q, LIMITES.quantidade[1]) : MAXIMO_SEM_QUANTIDADE;
+}
+
 const nomeDaPeca = (p, id) => (eObjeto(p) && temTexto(p.nome) ? p.nome.trim() : id);
 const RE_DATA = /^\d{4}-(0[1-9]|1[0-2])-(0[1-9]|[12]\d|3[01])(T([01]\d|2[0-3]):[0-5]\d)?$/;
 
@@ -210,8 +232,10 @@ export function problemasDaPeca(p, ctx = {}) {
   if (!temTexto(p.nome)) esconde('nome', 'nome', 'Falta o nome: a peça fica escondida do site.');
   if (!temTexto(p.nome_en)) esconde('nome_en', 'nome_en', 'Falta o nome em inglês: a peça fica escondida do site.');
   if (temTexto(p.frase) && !temTexto(p.frase_en)) esconde('frase_en', 'frase_en', 'Falta a descrição em inglês: a peça fica escondida do site.');
-  if (!temTexto(p.categoria)) esconde('categoria', 'categoria', 'Escolhe a categoria: sem ela, a peça fica escondida do site.');
-  else if (categorias && !categorias.includes(p.categoria)) esconde('categoria', 'categoria', `A categoria «${p.categoria}» não existe: a peça fica escondida do site. Fala com o Renato.`);
+  const cats = categoriasDe(p);
+  const naoExiste = categorias ? cats.find((c) => !categorias.includes(c)) : undefined;
+  if (!cats.length) esconde('categoria', 'categorias', 'Escolhe pelo menos uma categoria: sem ela, a peça fica escondida do site.');
+  else if (naoExiste !== undefined) esconde('categoria', 'categorias', `A categoria «${naoExiste}» não existe: a peça fica escondida do site. Fala com o Renato.`);
   if (!ESTADOS.includes(p.estado)) esconde('estado', 'estado', 'O estado da peça não é válido: fica escondida do site. Fala com o Renato.');
 
   if (!Array.isArray(p.fotos) || p.fotos.length === 0) esconde('fotos', 'fotos', 'Falta uma fotografia: a peça fica escondida do site.');
@@ -265,6 +289,13 @@ export function problemasDaPeca(p, ctx = {}) {
     if (typeof p.peso !== 'number' || !Number.isInteger(p.peso)) avisa('peso:numero', 'peso', 'O peso tem de ser um número inteiro, em gramas.');
     else if (p.peso < LIMITES.peso[0] || p.peso > LIMITES.peso[1]) avisa('peso:limites', 'peso', 'O peso tem de estar entre 1 g e 30 kg (30 000 g).');
   }
+
+  /* A quantidade: numa peça que não é única, quantas há (quem compra pede até essa quantidade). */
+  if (!vazio(p.quantidade)) {
+    if (typeof p.quantidade !== 'number' || !Number.isInteger(p.quantidade)) avisa('quantidade:numero', 'quantidade', 'A quantidade tem de ser um número inteiro.');
+    else if (p.quantidade < LIMITES.quantidade[0]) avisa('quantidade:limites', 'quantidade', 'Se já não tens nenhuma, marca a peça como esgotada.');
+    else if (p.quantidade > LIMITES.quantidade[1]) avisa('quantidade:limites', 'quantidade', `A quantidade vai até ${LIMITES.quantidade[1]}.`);
+  } else if (p.unica !== true) avisa('quantidade', 'quantidade', 'Diz quantas tens.');
 
   if (!ausente(p.unica) && typeof p.unica !== 'boolean') avisa('unica', 'unica', '«Peça única» tem de ser sim ou não. Fala com o Renato.');
   if (!ausente(p.ingles) && !INGLES.includes(p.ingles)) avisa('ingles', 'ingles', 'O estado do inglês não é válido. Fala com o Renato.');

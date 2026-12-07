@@ -15,6 +15,10 @@
 //     («basta dizer», «change your mind», «undefined», «gerado por IA») vão para o site sem parar a publicação; um
 //     telefone ou uma frase que a lei proíbe escondem só essa peça (as regras) e não chegam a nenhuma página; as
 //     frases proibidas das regras são as do legal-comum; e o testar.mjs continua a apanhá-las nos textos do site;
+//   · várias categorias (7 dez 2026): uma peça em duas aparece nas duas, e a primeira é a da ficha; uma categoria sem
+//     peças no site não aparece (nem página, nem ligações); uma escondida cuja categoria não está no site leva à loja;
+//   · a quantidade (7 dez 2026): o formulário deixa pedir até à quantidade dela, com 1 não há escolha, sem quantidade
+//     vai até 20; o pecas.json leva o «maximo» de cada peça;
 //   · o scripts/testar.mjs passa na cópia.
 import { mkdtempSync, readFileSync, writeFileSync, existsSync, rmSync, readdirSync } from 'node:fs';
 import { execFileSync } from 'node:child_process';
@@ -34,6 +38,9 @@ const mudar = (id, campos) => {
   const p = JSON.parse(readFileSync(ficheiro(id), 'utf8'));
   writeFileSync(ficheiro(id), JSON.stringify({ ...p, ...campos }, null, 2) + '\n');
 };
+// Primeiro, todas as peças à venda, como estavam quando estas provas se escreveram: a Clarisa esconde e mostra peças no
+// painel (a 7 dez escondeu 25), e as provas não podem depender disso. Depois, cada prova muda o que precisa.
+for (const n of readdirSync(join(copia, 'content/pecas')).filter((x) => x.endsWith('.json'))) mudar(n.slice(0, -5), { estado: 'a-venda' });
 mudar('prato-cato', { estado: 'esgotada', medidas: 'Ø 22 cm', medidas_en: 'Ø 22 cm' });
 mudar('prato-limoes', { estado: 'escondida' });
 mudar('prato-mocho', { medidas: '20 × 20 cm' });
@@ -54,6 +61,26 @@ const LIVRE = {
 mudar('chavenas-cafe', LIVRE);
 mudar('queimador-monstrinho', { frase: 'Para encomendas, liga-me: 900 000 000.', frase_en: 'To order, call me: 900 000 000.' });
 mudar('saboneteira-concha', { frase: 'Fotografias meramente ilustrativas: cada peça é única.', frase_en: 'Photos for illustration only: each piece is unique.' });
+
+// Várias categorias e a quantidade (7 dez 2026). Duas categorias novas no catálogo da cópia: «Prendinhas», com uma
+// peça, e «Promoções», sem nenhuma no site.
+const lerPeca = (id) => JSON.parse(readFileSync(ficheiro(id), 'utf8'));
+const trocarCategorias = (id, categorias, campos = {}) => {
+  const p = lerPeca(id);
+  delete p.categoria;
+  writeFileSync(ficheiro(id), JSON.stringify({ ...p, categorias, ...campos }, null, 2) + '\n');
+};
+const fCategorias = join(copia, 'content/categorias.json');
+const catNova = (id, nome, nomeEn, foto) => ({ id, nome, curto: nome, frase: `${nome} feitas à mão.`, foto, nome_en: nomeEn, curto_en: nomeEn, frase_en: `${nomeEn}, handmade.`, slug_en: R.gerarSlug(nomeEn) });
+writeFileSync(fCategorias, JSON.stringify([...JSON.parse(readFileSync(fCategorias, 'utf8')),
+  catNova('prendinhas', 'Prendinhas', 'Little gifts', lerPeca('castical-estrela').fotos[0]),
+  catNova('promocoes', 'Promoções', 'Sale', lerPeca('cavalinho').fotos[0])], null, 2) + '\n');
+trocarCategorias('prato-boa-sorte', ['pratos', 'natal']);
+trocarCategorias('castical-estrela', ['prendinhas']);
+trocarCategorias('peixe-grande-azul', ['promocoes'], { estado: 'escondida' });
+mudar('cavalinho', { unica: false, quantidade: 3 });
+mudar('lagarto', { unica: false, quantidade: 1 });
+mudar('folha-figueira', { unica: false, quantidade: undefined });
 
 const correr = (cmd, args) => execFileSync(cmd, args, { cwd: copia, encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] });
 const saidaDe = (e) => `${String(e.stdout || '')}${String(e.stderr || '')}`;
@@ -190,8 +217,9 @@ if (construiu) {
     certo(pagina('en/pieces/coffee-cups/').includes(LIVRE.frase_en), 'a descrição não está na ficha inglesa');
   });
   prova('um telefone ou uma frase que a lei proíbe escondem só essa peça: o endereço leva à categoria e o texto não chega ao site', () => {
-    certo(ehStubPara(pagina('pecas/queimador-monstrinho/'), '/loja/casa/'), 'a peça com o telefone não ficou escondida');
-    certo(ehStubPara(pagina('pecas/saboneteira-concha/'), '/loja/casa/'), 'a peça com «fotografias meramente ilustrativas» não ficou escondida');
+    const daCategoria = (id) => `/loja/${R.categoriasDe(lerPeca(id))[0]}/`;
+    certo(ehStubPara(pagina('pecas/queimador-monstrinho/'), daCategoria('queimador-monstrinho')), 'a peça com o telefone não ficou escondida');
+    certo(ehStubPara(pagina('pecas/saboneteira-concha/'), daCategoria('saboneteira-concha')), 'a peça com «fotografias meramente ilustrativas» não ficou escondida');
     certo(pagina('en/pieces/little-monster-oil-burner/').includes('content="redirect-stub"'), 'a ficha inglesa da peça com o telefone não é um reencaminhamento');
     const ficheiros = (d) => readdirSync(d, { withFileTypes: true }).flatMap((e) => (e.isDirectory()
       ? (e.name === 'assets' ? [] : ficheiros(join(d, e.name))) : /\.(html|json|xml|txt)$/.test(e.name) ? [join(d, e.name)] : []));
@@ -201,6 +229,35 @@ if (construiu) {
   });
   prova('as frases proibidas das regras (que escondem a peça) são as do legal-comum (que o testar.mjs procura)', () => {
     certo(JSON.stringify(R.FRASES_PROIBIDAS) === JSON.stringify(frasesProibidas), `regras: ${JSON.stringify(R.FRASES_PROIBIDAS)}\nlegal-comum: ${JSON.stringify(frasesProibidas)}`);
+  });
+
+  prova('uma peça em duas categorias aparece nas duas (pt e en), e a ficha leva à primeira', () => {
+    certo(cartoes(pagina('loja/pratos/')).some((c) => c.slug === 'prato-boa-sorte'), 'não está em Pratos');
+    certo(cartoes(pagina('loja/natal/')).some((c) => c.slug === 'prato-boa-sorte'), 'não está em Natal');
+    certo(cartoes(pagina('en/shop/christmas/')).some((c) => c.slug === R.slugEnDe(lerPeca('prato-boa-sorte'))), 'não está em Christmas');
+    certo(/class="ficha__categoria" href="\/loja\/pratos\/"/.test(pagina('pecas/prato-boa-sorte/')), 'a ficha não leva à primeira categoria');
+  });
+  prova('uma categoria sem peças no site não aparece; com uma, aparece', () => {
+    certo(!existsSync(join(copia, '_site/loja/promocoes/index.html')), 'a categoria vazia tem página');
+    certo(!existsSync(join(copia, '_site/en/shop/sale/index.html')), 'a categoria vazia tem página em inglês');
+    for (const c of ['', 'loja/', 'pecas/cavalinho/']) certo(!pagina(c).includes('/loja/promocoes/'), `«/${c}» liga à categoria vazia`);
+    certo(cartoes(pagina('loja/prendinhas/')).some((c) => c.slug === 'castical-estrela'), 'a Prendinhas não tem a peça');
+    certo(pagina('loja/').includes('href="/loja/prendinhas/"'), 'a loja não liga à Prendinhas');
+  });
+  prova('uma escondida cuja categoria não está no site leva à loja', () => certo(ehStubPara(pagina('pecas/peixe-grande-azul/'), '/loja/'), 'não reencaminha para a loja'));
+  prova('a quantidade: pede-se até à quantidade dela; com 1, sem escolha; sem quantidade, até 20', () => {
+    const cav = pagina('pecas/cavalinho/');
+    certo(/name="quantidade"[^>]*max="3"/.test(cav), 'o cavalinho não vai até 3');
+    certo(cav.includes('data-maximo="3"'), 'o formulário do cavalinho não diz o máximo');
+    const lag = pagina('pecas/lagarto/');
+    certo(!lag.includes('name="quantidade"') && lag.includes('data-maximo="1"'), 'o lagarto (há só 1) tem escolha de quantidade');
+    certo(/name="quantidade"[^>]*max="20"/.test(pagina('pecas/folha-figueira/')), 'sem quantidade, não vai até 20');
+    for (const c of ['pecas.json', 'en/pecas.json']) {
+      const l = JSON.parse(pagina(c));
+      const m = (id) => l.find((p) => p.id === id)?.maximo;
+      certo(m('cavalinho') === 3 && m('lagarto') === 1 && m('folha-figueira') === 20, `${c}: os máximos ${m('cavalinho')}, ${m('lagarto')}, ${m('folha-figueira')}`);
+      certo(l.every((p) => Number.isInteger(p.maximo) && p.maximo >= 1), `${c}: há peças sem «maximo»`);
+    }
   });
 
   // Por último, porque mexe no _site da cópia.

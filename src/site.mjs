@@ -5,7 +5,7 @@
 // numa cápsula que flutua; na capa, as fotografias dela a passar por trás, no ecrã todo. Em português e em inglês (o
 // t() e o tx()).
 import {
-  MARCA, ANO, esc, url, urlNaLingua, foto, preco, icone, logotipo, categorias, pecasDe, preferidas, urlCategoria,
+  MARCA, ANO, esc, url, urlNaLingua, foto, preco, icone, logotipo, categorias, categoriaDa, pecasDe, preferidas, urlCategoria,
   urlPeca, peca, altPeca, t, tx, emIngles, HTML_LANG, esgotada,
 } from './util.mjs';
 import {
@@ -251,11 +251,11 @@ const medidas = (p) => {
   return typeof m === 'string' && m.trim() ? `<p class="ficha__medidas"><span>${t('Medidas:')}</span> ${esc(m.trim())}</p>` : '';
 };
 function pecaPg(p) {
-  const c = categorias.find((k) => k.id === p.categoria);
+  const c = categoriaDa(p);
   const n = p.fotos.length;
   const grande = '(min-width: 861px) 52vw, 76vw';
   const pequena = '(min-width: 861px) 27vw, 76vw';
-  const outras = pecasDe(p.categoria).filter((x) => x.id !== p.id);
+  const outras = pecasDe(c.id).filter((x) => x.id !== p.id);
   return `
 <div class="pagina pagina--peca">
   <div class="ficha">

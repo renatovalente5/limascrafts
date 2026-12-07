@@ -76,13 +76,23 @@ export const tx = (o, campo) => {
 
 // ——— catálogo ———
 const cats = R.lerJson(DADOS.categorias).obj;
-export const categorias = Array.isArray(cats) ? cats : [];
+/** Todas as categorias do catálogo (content/categorias.json), mesmo as que não têm peças no site. */
+export const todasAsCategorias = Array.isArray(cats) ? cats : [];
 /** As peças do site (à venda e esgotadas), pela ordem do site: as à venda primeiro, as mais novas primeiro. */
 export const pecas = TODAS.filter(R.noSite).sort(R.ordemDoSite);
 /** Uma peça pelo id, mesmo escondida (o endereço dela reencaminha para a categoria). */
 export const peca = (id) => TODAS.find((p) => p.id === id);
-export const categoria = (id) => categorias.find((c) => c.id === id);
-export const pecasDe = (cat) => pecas.filter((p) => p.categoria === cat);
+export const categoria = (id) => todasAsCategorias.find((c) => c.id === id);
+/** As peças do site numa categoria (desde 7 dez 2026 uma peça pode estar em várias). */
+export const pecasDe = (cat) => pecas.filter((p) => R.categoriasDe(p).includes(cat));
+/** As categorias do site: as do catálogo com pelo menos uma peça no site. Uma sem peças (as «Promoções» quando não há
+ * nenhuma) não tem página nem aparece nas ligações. */
+export const categorias = todasAsCategorias.filter((c) => pecasDe(c.id).length > 0);
+/** A categoria de uma peça (a da ficha, das migalhas, do cartão e do reencaminhamento de uma escondida): a primeira
+ * das dela que está no site; undefined se nenhuma está. */
+export const categoriaDa = (p) => categorias.find((c) => c.id === R.categoriasDe(p).find((id) => categorias.some((k) => k.id === id)));
+/** Quantas se podem pedir de uma peça: 1 numa peça única, a quantidade que ela diz ter, ou 20 sem quantidade. */
+export const maximoDe = R.maximoDe;
 export const escondidas = () => TODAS.filter((p) => R.estadoDe(p) === 'escondida');
 export const { noSite, aVenda } = R;
 export const esgotada = (p) => R.estadoDe(p) === 'esgotada';
@@ -126,7 +136,8 @@ export function reencaminhamentosDasEscondidas(lingua = CFG.lingua) {
     const endereco = traduzCaminho(`/pecas/${p.id}/`, lingua);
     if (vistos.has(endereco)) continue;
     vistos.add(endereco);
-    out.push({ id: p.id, endereco, para: categoria(p.categoria) ? `/loja/${p.categoria}/` : '/loja/' });
+    const c = categoriaDa(p);
+    out.push({ id: p.id, endereco, para: c ? `/loja/${c.id}/` : '/loja/' });
   }
   return out;
 }

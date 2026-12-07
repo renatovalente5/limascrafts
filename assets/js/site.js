@@ -21,6 +21,8 @@
   var T = EN ? {
     pedido: function (n) { return n ? 'Your order, ' + n + (n === 1 ? ' piece' : ' pieces') : 'Your order, empty'; },
     unicaJa: 'This piece is one of a kind and is already in your order.',
+    todasJa: function (m) { return m === 1 ? 'I only have one, and it is already in your order.' : 'The ' + m + ' I have are already in your order.'; },
+    soTenho: function (m) { return 'I only have ' + m + ': your order now has ' + m + '.'; },
     juntei: function (n) { return 'Added ' + n + ' more to your order.'; },
     noPedido: function (nome) { return aspas(nome) + ' is in your order.'; },
     semPreco: 'price to be confirmed',
@@ -63,6 +65,8 @@
   } : {
     pedido: function (n) { return n ? 'O pedido, ' + n + (n === 1 ? ' peça' : ' peças') : 'O pedido, vazio'; },
     unicaJa: 'Esta peça é única e já está no pedido.',
+    todasJa: function (m) { return m === 1 ? 'Só tenho uma e já está no pedido.' : 'As ' + m + ' que tenho já estão no pedido.'; },
+    soTenho: function (m) { return 'Só tenho ' + m + ': ficaram ' + m + ' no pedido.'; },
     juntei: function (n) { return 'Juntei mais ' + n + ' ao pedido.'; },
     noPedido: function (nome) { return aspas(nome) + ' está no pedido.'; },
     semPreco: 'preço a confirmar',
@@ -122,6 +126,10 @@
   // ——— o pedido ———
   function ler() { try { return JSON.parse(localStorage.getItem(CHAVE) || '[]') || []; } catch (e) { return []; } }
   function gravar(l) { try { localStorage.setItem(CHAVE, JSON.stringify(l)); } catch (e) { /* sem armazenamento */ } contar(); }
+  // Quantas se podem pedir de uma peça: o «maximo» do pecas.json (ou o data-maximo da ficha); sem ele, 1 numa peça
+  // única e 20 nas outras, como antes. As opções de uma peça contam juntas.
+  function maximoDe(p) { return typeof p.maximo === 'number' && p.maximo >= 1 ? p.maximo : (p.unica ? 1 : 20); }
+  function noPedido(l, id) { return l.reduce(function (s, i) { return s + (i.id === id ? i.qtd || 1 : 0); }, 0); }
   function contar() {
     var n = ler().reduce(function (s, i) { return s + (i.qtd || 1); }, 0);
     $$('[data-pedido-contador]').forEach(function (c) { c.textContent = n; c.hidden = n < 1; });
@@ -137,6 +145,7 @@
 
   $$('form[data-peca]').forEach(function (f) {
     var unica = f.dataset.unica === '1';
+    var maximo = maximoDe({ maximo: parseInt(f.dataset.maximo, 10), unica: unica });
     var q = $('input[name="quantidade"]', f);
     var legenda = $('[data-opcao-escolhida]', f);
     $$('input[name="opcao"]', f).forEach(function (r) {
@@ -146,19 +155,24 @@
       });
     });
     if (q) {
-      var acerta = function (d) { var v = Math.max(1, Math.min(20, (parseInt(q.value, 10) || 1) + d)); q.value = v; };
+      var acerta = function (d) { var v = Math.max(1, Math.min(maximo, (parseInt(q.value, 10) || 1) + d)); q.value = v; };
       $('[data-menos]', f).addEventListener('click', function () { acerta(-1); });
       $('[data-mais]', f).addEventListener('click', function () { acerta(1); });
     }
     f.addEventListener('submit', function (e) {
       e.preventDefault();
       var op = $('input[name="opcao"]:checked', f);
-      var item = { id: f.dataset.peca, opcao: op ? op.value : null, qtd: unica ? 1 : Math.max(1, parseInt(q && q.value, 10) || 1) };
+      var quer = maximo <= 1 || !q ? 1 : Math.max(1, parseInt(q.value, 10) || 1);
       var l = ler();
+      var cabe = Math.max(0, maximo - noPedido(l, f.dataset.peca));
+      var item = { id: f.dataset.peca, opcao: op ? op.value : null, qtd: Math.min(quer, cabe) };
       var j = l.find(function (i) { return i.id === item.id && i.opcao === item.opcao; });
-      if (j && unica) { avisar(T.unicaJa); }
-      else if (j) { j.qtd = Math.min(20, j.qtd + item.qtd); gravar(l); avisar(T.juntei(item.qtd)); }
-      else { l.push(item); gravar(l); avisar(T.noPedido(f.dataset.nome)); }
+      if (!cabe) { avisar(unica ? T.unicaJa : T.todasJa(maximo)); }
+      else {
+        if (j) j.qtd = (j.qtd || 1) + item.qtd; else l.push(item);
+        gravar(l);
+        avisar(quer > cabe ? T.soTenho(maximo) : j ? T.juntei(item.qtd) : T.noPedido(f.dataset.nome));
+      }
       var ok = $('[data-juntado]', f);
       if (ok) ok.hidden = false;
     });
@@ -216,8 +230,23 @@
     form.addEventListener('change', function (e) {
       if (catalogo && (e.target.name === 'entrega' || e.target.name === 'zona')) desenharTotal();
     });
+    var acertar = function (l) {
+      var usadas = {}, mudou = false;
+      var out = l.filter(function (i) {
+        var p = catalogo[i.id];
+        if (!p || p.esgotada) return true;
+        var resta = maximoDe(p) - (usadas[i.id] || 0);
+        if (resta < 1) { mudou = true; return false; }
+        var q = Math.max(1, Math.min(i.qtd || 1, resta));
+        if (q !== i.qtd) { i.qtd = q; mudou = true; }
+        usadas[i.id] = (usadas[i.id] || 0) + q;
+        return true;
+      });
+      if (mudou) gravar(out);
+      return out;
+    };
     var desenhar = function () {
-      var l = ler().filter(function (i) { return catalogo[i.id]; });
+      var l = acertar(ler()).filter(function (i) { return catalogo[i.id]; });
       var d = disponiveis(l);
       vazio.hidden = l.length > 0;
       form.hidden = d.length < 1;
@@ -241,7 +270,7 @@
           (p.unica ? '<span class="item__opcao">' + T.unica + '</span>' : '') +
           '<span class="item__preco">' + preco + '</span></div>' +
           '<div class="item__acoes">' +
-          (p.unica ? '' : '<div class="quantidade quantidade--pequena"><button type="button" data-k-menos="' + k + '" aria-label="' + T.menos + '">−</button><span aria-live="polite">' + i.qtd + '</span><button type="button" data-k-mais="' + k + '" aria-label="' + T.mais + '">+</button></div>') +
+          (maximoDe(p) <= 1 ? '' : '<div class="quantidade quantidade--pequena"><button type="button" data-k-menos="' + k + '" aria-label="' + T.menos + '">−</button><span aria-live="polite">' + i.qtd + '</span><button type="button" data-k-mais="' + k + '" aria-label="' + T.mais + '"' + (noPedido(l, i.id) >= maximoDe(p) ? ' disabled' : '') + '>+</button></div>') +
           '<button type="button" class="item__tirar" data-k-tirar="' + k + '">' + T.tirar + '</button></div></article>';
       }).join('');
       desenharTotal();
@@ -253,7 +282,7 @@
       var ls = ler().filter(function (i) { return catalogo[i.id]; });
       var k = +(b.dataset.kMais || b.dataset.kMenos || b.dataset.kTirar);
       if (b.dataset.kTirar !== undefined) ls.splice(k, 1);
-      else if (b.dataset.kMais !== undefined) ls[k].qtd = Math.min(20, ls[k].qtd + 1);
+      else if (b.dataset.kMais !== undefined) { if (noPedido(ls, ls[k].id) < maximoDe(catalogo[ls[k].id])) ls[k].qtd += 1; }
       else ls[k].qtd = Math.max(1, ls[k].qtd - 1);
       gravar(ls); desenhar();
     });
