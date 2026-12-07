@@ -5,7 +5,7 @@
   "categoria": "casa",
   "preco": 2.5,
   "unica": true,
-  "estado": "a-venda",
+  "estado": "esgotada",
   "frase": "Peça de prova do painel. Vai ser apagada.",
   "frase_en": "Test piece for the panel. This will be deleted.",
   "fotos": [
