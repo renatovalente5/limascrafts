@@ -5,7 +5,7 @@
   "categoria": "pratos",
   "preco": null,
   "unica": false,
-  "estado": "a-venda",
+  "estado": "escondida",
   "frase": "Vitamina C para a mesa: limões do Algarve pintados à mão num prato de barro branco.",
   "frase_en": "Vitamin C for the table: Algarve lemons painted by hand on a white clay plate.",
   "fotos": [
