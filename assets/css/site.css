@@ -418,7 +418,8 @@ a { text-underline-offset: .18em; text-decoration-thickness: 1.5px; }
 .sobre { display: grid; grid-template-columns: minmax(0, 380px) minmax(0, 600px); justify-content: center; align-items: start; gap: clamp(32px, 6vw, 88px); }
 .sobre__foto img { width: 100%; aspect-ratio: 1; border-radius: 50%; border: 8px solid #fff; object-fit: cover; object-position: 50% 4%; box-shadow: 0 20px 40px -16px rgba(18, 63, 72, .45); transform: rotate(-4deg); }
 .sobre__texto h1 { font-size: clamp(2.3rem, 5vw, 3.5rem); }
-.sobre__entrada { margin-top: 16px; color: var(--suave); font-size: 1.22rem; line-height: 1.5; }
+/* a 1.ª frase como o resto (a 8 dez, maior e mais clara, parecia à Clarisa «letras diferentes do resto») */
+.sobre__entrada { margin-top: 16px; font-size: 1.06rem; }
 .sobre__texto p:not(.sobre__entrada) { margin-top: 14px; font-size: 1.06rem; }
 .sobre__texto .botao { margin-top: 30px; }
 @media (max-width: 860px) {
