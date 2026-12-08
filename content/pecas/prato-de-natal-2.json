@@ -3,6 +3,7 @@
   "nome": "Prato de Natal",
   "nome_en": "Christmas plate",
   "categorias": [
+    "pratos",
     "natal"
   ],
   "preco": 15,
