@@ -10,7 +10,7 @@ import {
   urlPeca, peca, altPeca, t, tx, emIngles, HTML_LANG, esgotada,
 } from './util.mjs';
 import {
-  INICIO, ENCOMENDAR, POR_ENCOMENDA, SOBRE, CONTACTOS, ERRO, LEMA, canalHtml, redesHtml, livro, identificacao, mailEncomendaLoja,
+  INICIO, ENCOMENDAR, POR_ENCOMENDA, SOBRE, CONTACTOS, ERRO, LEMA, canalHtml, redesHtml, livro, identificacao,
 } from './conteudo.mjs';
 import { cartaoPeca, formularioPeca, fichaEsgotada, miolosDoPedido, formularioEncomenda, etiquetaUnica } from './partes.mjs';
 
@@ -231,7 +231,7 @@ ${pastilhasCategorias(null)}
     <span class="convite__foto">${foto('encomenda-coracao', { alt: '', sizes: '96px' })}</span>
     <div class="convite__texto">
       <h2 id="t-conv">${t('Tem uma ideia?')}</h2>
-      <p>${t('Faço presépios com a família, pratos com uma frase e linhas exclusivas')} <a href="${url('/por-encomenda/#lojas')}">${t('para lojas')}</a>.</p>
+      <p>${t('Faço presépios com a família e pratos com uma frase.')}</p>
     </div>
     <a class="botao botao--principal" href="${url('/por-encomenda/')}">${t('Contar a minha ideia')}</a>
   </div>
@@ -327,14 +327,6 @@ const porEncomenda = () => `
   <section class="ideia" aria-labelledby="t-ideia">
     <h2 id="t-ideia">${t('Conte-me a sua ideia')}</h2>
     ${formularioEncomenda()}
-  </section>
-  <section class="lojas" id="lojas" aria-labelledby="t-lojas">
-    <span class="lojas__foto">${foto(POR_ENCOMENDA.lojas.foto, { alt: t('Três casinhas de cerâmica num pau de madeira do mar, feitas para uma loja'), sizes: '(min-width: 761px) 220px, 160px' })}</span>
-    <div class="lojas__texto">
-      <h2 id="t-lojas">${esc(POR_ENCOMENDA.lojas.titulo)}</h2>
-      <p>${esc(POR_ENCOMENDA.lojas.frase)}</p>
-      <a class="botao botao--secundario" href="${esc(mailEncomendaLoja())}">${icone('loja')}<span>${t('Pedir as condições de revenda')}</span></a>
-    </div>
   </section>
 </div>`;
 

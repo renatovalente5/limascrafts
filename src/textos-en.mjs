@@ -55,8 +55,7 @@ export const EN = {
     'I came from Romania, fell in love with clay in 2017 and now work in Paderne with my cats, who are my helpers on duty.',
   'A minha história': 'My story',
   'Tem uma ideia?': 'Have an idea?',
-  'Faço presépios com a família, pratos com uma frase e linhas exclusivas': 'I make nativity scenes of your family, plates with a phrase and exclusive lines',
-  'para lojas': 'for shops',
+  'Faço presépios com a família e pratos com uma frase.': 'I make nativity scenes of your family and plates with a phrase.',
   'Contar a minha ideia': 'Tell me your idea',
 
   // ——— a loja e a ficha ———
@@ -109,8 +108,6 @@ export const EN = {
   'Ex.: Natal, 15 de março': 'E.g. Christmas, 15 March',
   'Enviar a ideia por email': 'Send your idea by email',
   'Se tiver fotografias ou desenhos, junte-os ao email. Respondo com o preço e o prazo.': 'If you have photos or drawings, attach them to the email. I’ll reply with the price and when it can be ready.',
-  'Três casinhas de cerâmica num pau de madeira do mar, feitas para uma loja': 'Three little ceramic houses on a piece of driftwood, made for a shop',
-  'Pedir as condições de revenda': 'Ask for wholesale terms',
 
   // ——— sobre, como encomendar, contactos, erro ———
   'As condições completas, a livre resolução e a garantia estão nos': 'The full conditions, the right of withdrawal and the guarantee are in the',

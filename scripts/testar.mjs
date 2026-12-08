@@ -102,6 +102,10 @@ for (const [e, { f, h }] of paginas) {
   if (!h.includes('name="robots" content="noindex')) falha(f, 'a pré-visualização tem de ser noindex');
   if ((h.match(/<h1[\s>]/g) || []).length !== 1) falha(f, `tem ${(h.match(/<h1[\s>]/g) || []).length} <h1>`);
   if (/undefined|NaN|\[object /.test(semOsTextosDasPecas(h.replace(/<script[\s\S]*?<\/script>/g, '')))) falha(f, 'texto estragado (undefined/NaN/[object])');
+  // a Clarisa deixou de querer vender a lojas (8 dez 2026: «já tenho muitas lojas, não quero mais, queria apostar mais
+  // na venda direta»): nenhuma página fala em revenda (os textos das peças, que são dela, não contam)
+  const revenda = semOsTextosDasPecas(h.replace(/<script[\s\S]*?<\/script>/g, '')).match(/revenda|para lojas|a lojas|#lojas|wholesale|for shops|to shops/i);
+  if (revenda) falha(f, `ainda fala em vender a lojas («${revenda[0]}»)`);
   if (!h.includes(`<html lang="${HTML_LANG[lingua]}"`)) falha(f, `devia ter lang="${HTML_LANG[lingua]}"`);
   if (!h.includes(`data-base="${base}${PREFIXO[lingua]}"`)) falha(f, `data-base devia ser «${base}${PREFIXO[lingua]}» (o pedido lê o pecas.json daí)`);
   for (const [, href] of h.matchAll(/(?:href|src|poster|data-src)="([^"]+)"/g)) {

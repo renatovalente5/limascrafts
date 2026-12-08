@@ -401,17 +401,10 @@ a { text-underline-offset: .18em; text-decoration-thickness: 1.5px; }
 .encomenda__linha { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
 .encomenda .botao { justify-self: start; }
 .encomenda__nota { color: var(--suave); font-size: 14.5px; }
-.lojas { display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: center; gap: clamp(20px, 4vw, 44px); max-width: 860px; margin: clamp(48px, 6vw, 80px) auto 0; padding: 14px clamp(20px, 4vw, 48px) 14px 14px; border: 2px solid var(--turquesa); border-radius: 999px; }
-.lojas__foto { display: block; width: clamp(110px, 12vw, 136px); aspect-ratio: 1; border-radius: 50%; overflow: hidden; }
-.lojas__foto img { width: 100%; height: 100%; object-fit: cover; }
-.lojas h2 { font-size: clamp(1.6rem, 2.8vw, 2.1rem); }
-.lojas p { margin: 6px 0 14px; max-width: 46ch; color: var(--suave); }
 @media (max-width: 760px) {
   .exemplos { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 26px 16px; }
   .encomenda__linha { grid-template-columns: 1fr; }
   .encomenda .botao { justify-self: stretch; }
-  .lojas { grid-template-columns: minmax(0, 1fr); justify-items: center; padding: 24px 20px; border-radius: 32px; text-align: center; }
-  .lojas p { margin-inline: auto; }
 }
 
 /* ——— sobre ——— */

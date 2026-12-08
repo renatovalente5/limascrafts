@@ -100,7 +100,7 @@ export const ENCOMENDAR = EN ? {
 };
 ENCOMENDAR.legal = () => COMO_SE_FAZ_A_ENCOMENDA({ canal: 'email', pagamentos: PAGAMENTOS, urlTermos: url('/termos/'), classe: 'passos-legais' });
 
-// ——— Por encomenda (peças personalizadas) e lojas ———
+// ——— Por encomenda (peças personalizadas). As lojas (a revenda) saíram a 8 dez 2026, a pedido da Clarisa ———
 export const POR_ENCOMENDA = EN ? {
   titulo: 'Custom orders',
   frase: 'Your ideas and my hands: nativity scenes, plates with a message, your family in clay or a soap dish for six soaps.',
@@ -110,12 +110,6 @@ export const POR_ENCOMENDA = EN ? {
     { foto: 'encomenda-familia', t: 'Children and grandchildren, in clay' },
     { foto: 'encomenda-saboneteira', t: 'A giant soap dish' },
   ],
-  lojas: {
-    titulo: 'For shops',
-    frase: tx(MARCA, 'revenda'),
-    foto: 'loja-casinhas',
-    detalhe: 'I’ve made exclusive lines for shops from the Algarve to Buçaco. Tell me what you’re looking for and I’ll send you my wholesale terms.',
-  },
 } : {
   titulo: 'Por encomenda',
   frase: 'As vossas ideias e as minhas mãos: presépios, pratos com mensagens, a família em barro ou uma saboneteira para seis sabonetes.',
@@ -125,16 +119,7 @@ export const POR_ENCOMENDA = EN ? {
     { foto: 'encomenda-familia', t: 'Filhos e netos, em barro' },
     { foto: 'encomenda-saboneteira', t: 'Uma saboneteira gigante' },
   ],
-  lojas: {
-    titulo: 'Para lojas',
-    frase: MARCA.revenda,
-    foto: 'loja-casinhas',
-    detalhe: 'Já fiz linhas exclusivas para lojas do Algarve ao Buçaco. Diga-me o que procura e mando as condições de revenda.',
-  },
 };
-export const mailEncomendaLoja = () => (EN
-  ? mailto('Wholesale: pieces for my shop', 'Hello Clarisa,\n\nI have a shop and would like to know your wholesale terms.\n\nShop:\nTown:\nPieces I’m looking for:\n\nThank you!')
-  : mailto('Revenda: peças para a minha loja', 'Olá Clarisa,\n\nTenho uma loja e gostava de saber as condições de revenda.\n\nLoja:\nLocalidade:\nQue peças procuro:\n\nObrigado/a!'));
 
 // ——— Sobre ———
 export const SOBRE = {

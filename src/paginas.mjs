@@ -59,7 +59,7 @@ export function listaDePaginas(v) {
   });
   L.push({
     id: 'por-encomenda', caminho: '/por-encomenda/', titulo: POR_ENCOMENDA.titulo, corpo: v.porEncomenda(),
-    descricao: `${POR_ENCOMENDA.frase} ${EN ? 'And pieces for shops, in series or exclusive.' : 'E peças para lojas, em série ou exclusivas.'}`,
+    descricao: POR_ENCOMENDA.frase,
   });
   L.push({ id: 'sobre', caminho: '/sobre/', titulo: t('Sobre'), corpo: v.sobre(), descricao: `${SOBRE.titulo} ${HISTORIA[0]}` });
   L.push({

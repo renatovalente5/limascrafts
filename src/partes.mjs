@@ -5,7 +5,7 @@ import {
   MARCA, esc, url, foto, fotoUrl, preco, precoTexto, icone, categoriaDa, maximoDe, pecasDe, urlPeca, altPeca, mailPeca, t, tx,
   esgotada, mailVoltaAFazer, PORTES, emIngles,
 } from './util.mjs';
-import { LINHAS_DA_FICHA, mailEncomendaLoja } from './conteudo.mjs';
+import { LINHAS_DA_FICHA } from './conteudo.mjs';
 
 /** A etiqueta «Peça única» (ou nada). */
 export const etiquetaUnica = (p, classe = 'etiqueta') => (p.unica ? `<span class="${classe}">${t('Peça única')}</span>` : '');
@@ -122,6 +122,5 @@ export function formularioEncomenda({ classe = 'encomenda' } = {}) {
 </form>`;
 }
 
-export const mailLoja = mailEncomendaLoja;
 export const pecasDaCategoria = pecasDe;
 export { MARCA, precoTexto };
