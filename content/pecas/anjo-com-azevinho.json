@@ -3,10 +3,12 @@
   "nome": "Anjo com azevinho",
   "nome_en": "Angel with holly",
   "categorias": [
-    "natal"
+    "natal",
+    "prendinhas"
   ],
   "preco": 7,
   "unica": false,
+  "quantidade": 5,
   "estado": "a-venda",
   "frase": "Um anjinho para a sua árvore de Natal ou para oferecer aos amigos e familiares.  O simbolismo do anjinho é muito forte: proteção, pureza, fé.\n\nMaterial: faiança vidrada a 1000º C. Peça feita e pintada à mão.",
   "frase_en": "A little angel for your Christmas tree or to give to friends and family. The symbolism of the little angel is very strong: protection, purity, faith.\n\nMaterial: glazed earthenware fired at 1000º C. Piece made and painted by hand.",
