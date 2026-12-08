@@ -1,0 +1,24 @@
+{
+  "id": "espanta-espiritos-com-catos",
+  "nome": "Espanta-espíritos com catos",
+  "nome_en": "Cactus wind chime",
+  "categorias": [
+    "parede",
+    "espanta-espiritos",
+    "promocoes"
+  ],
+  "preco": 15,
+  "unica": true,
+  "estado": "a-venda",
+  "frase": "Uma peça que pode decorar tanto a parede, como pode ser pendurada numa varanda. Para os amantes ou colecionadores de catos. \nNão se esqueça que as cordas não aguentam muito tempo as intempéries e o sol forte. Material: faiança vidrada a 1000º C. Peça feita à mão.",
+  "frase_en": "A piece that can decorate a wall or be hung from a balcony. For cactus lovers or collectors.\nDon’t forget that the ropes cannot withstand the weather and strong sun for a long time. Material: glazed earthenware fired at 1000º C. Piece made by hand.",
+  "medidas": "52cm",
+  "medidas_en": "52cm",
+  "peso": 500,
+  "fotos": [
+    "peca-00492e0f"
+  ],
+  "data": "2026-12-08T14:56",
+  "slug_en": "cactus-wind-chime",
+  "ingles": "automatico"
+}
