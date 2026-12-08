@@ -3,6 +3,7 @@
   "nome": "Prato cato",
   "nome_en": "Cactus plate",
   "categorias": [
+    "parede",
     "pratos"
   ],
   "preco": 18,
