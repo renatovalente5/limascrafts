@@ -414,6 +414,17 @@ a { text-underline-offset: .18em; text-decoration-thickness: 1.5px; }
   .sobre { grid-template-columns: minmax(0, 1fr); gap: 26px; }
   .sobre__foto { width: min(240px, 64vw); margin: 0 auto; }
 }
+/* A galeria: cada fotografia inteira (--r = largura ÷ altura, do site.mjs), em filas da mesma altura. Cada uma cresce na
+   proporção dela até encher a fila; o ::after leva o espaço que sobra na última, para não a esticar. */
+.galeria { padding-top: clamp(56px, 7vw, 96px); }
+.galeria__fotos { display: flex; flex-wrap: wrap; gap: 12px; margin: 22px 0 0; padding: 0; list-style: none; }
+.galeria__fotos li { flex: var(--r) 1 calc(var(--r) * 205px); border-radius: 16px; overflow: hidden; background: var(--ceu); }
+.galeria__fotos img { display: block; width: 100%; height: auto; aspect-ratio: var(--r); object-fit: cover; }
+.galeria__fotos::after { content: ''; flex: 999 1 0; }
+@media (max-width: 760px) {
+  .galeria__fotos { gap: 8px; margin-top: 16px; }
+  .galeria__fotos li { flex-basis: calc(var(--r) * 112px); border-radius: 12px; }
+}
 
 /* ——— como encomendar e contactos ——— */
 .passos { display: grid; margin: 0; padding: 0; list-style: none; }

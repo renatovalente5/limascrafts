@@ -5,7 +5,7 @@
 // numa cápsula que flutua; na capa, as fotografias dela a passar por trás, no ecrã todo. Em português e em inglês (o
 // t() e o tx()).
 import {
-  MARCA, ANO, esc, url, urlNaLingua, foto, preco, icone, logotipo, categorias, categoriaDa, pecasDe, preferidas, urlCategoria,
+  MARCA, ANO, esc, url, urlNaLingua, foto, proporcao, preco, icone, logotipo, categorias, categoriaDa, pecasDe, preferidas, urlCategoria,
   urlPeca, peca, altPeca, t, tx, emIngles, HTML_LANG, esgotada,
 } from './util.mjs';
 import {
@@ -44,6 +44,33 @@ const CAPA = [
   { foto: 'campo-4', pos: '50% 55%' },
   { foto: 'campo-5', pos: '50% 55%' },
 ];
+
+/** A galeria do Sobre (o pedido dela a 8 dez 2026: «uma pequena galeria de fotos minhas na página de Sobre»; as
+ *  fotografias são as que mandou nesse dia). Cada uma inteira, em filas da mesma altura. A ordem conta uma história:
+ *  ela, o trabalho, o atelier, os gatos, Paderne. A da criança foi com o sim dela (não se vê a cara, e já está na
+ *  página dela do Facebook). */
+const GALERIA = [
+  { foto: 'galeria-gato-ao-ombro', alt: 'A Clarisa com um gato ao ombro' },
+  { foto: 'galeria-a-trabalhar-o-barro', alt: 'A Clarisa a trabalhar o barro' },
+  { foto: 'galeria-a-pintar-um-prato', alt: 'As mãos da Clarisa a pintar um prato com um esqueleto de peixe' },
+  { foto: 'galeria-atelier', alt: 'O atelier, com espanta-espíritos pendurados e prateleiras de peças' },
+  { foto: 'galeria-banca-na-feira', alt: "A Clarisa na banca da Limas'Crafts, numa feira" },
+  { foto: 'galeria-gato-e-arvores-de-natal', alt: 'Um gato deitado entre árvores de Natal de cerâmica' },
+  { foto: 'galeria-a-pintar-no-atelier', alt: 'A Clarisa a pintar peças no atelier, com uma criança' },
+  { foto: 'galeria-prateleiras', alt: 'Prateleiras do atelier com peças pintadas' },
+  { foto: 'galeria-mascara', alt: 'A Clarisa com uma máscara à frente da cara' },
+  { foto: 'galeria-o-meu-gato', alt: 'Um gato ao lado de uma peça que diz «Eu adoro o meu gato»' },
+  { foto: 'galeria-gatinho-na-caixa', alt: 'Um gatinho atrás de uma caixa de peças por pintar' },
+  { foto: 'galeria-gato-branco', alt: 'A Clarisa com um gato branco' },
+  { foto: 'galeria-casa-lima', alt: 'Letras de cerâmica azuis: «Casa Lima»' },
+  { foto: 'galeria-paderne-ao-por-do-sol', alt: 'Paderne ao pôr do sol' },
+];
+/** As filas da galeria têm à volta de 210 px de altura no computador e de 130 a 185 px no telemóvel (o CSS da .galeria;
+ *  medido a 8 dez): cada fotografia ocupa a proporção dela vezes isso, e o `sizes` diz ao browser a versão que chega. */
+const fotoDaGaleria = ({ foto: nome, alt }) => {
+  const r = proporcao(nome);
+  return `<li style="--r: ${r}">${foto(nome, { alt: t(alt), sizes: `(min-width: 761px) ${Math.round(r * 210)}px, ${Math.min(Math.round(r * 160), 390)}px` })}</li>`;
+};
 
 const contaPecas = (n) => (EN ? `${n} ${n === 1 ? 'piece' : 'pieces'}` : `${n} ${n === 1 ? 'peça' : 'peças'}`);
 
@@ -321,6 +348,12 @@ const sobre = () => `
       <a class="botao botao--principal" href="${url('/loja/')}">${t('Ver as peças')}</a>
     </div>
   </div>
+  <section class="seccao galeria" aria-labelledby="t-galeria">
+    <h2 id="t-galeria" class="seccao__titulo">${t('O meu dia a dia')}</h2>
+    <ul class="galeria__fotos">
+      ${GALERIA.map(fotoDaGaleria).join('\n      ')}
+    </ul>
+  </section>
 </div>`;
 
 // ——— como encomendar ———

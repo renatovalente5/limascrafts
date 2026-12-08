@@ -204,6 +204,8 @@ export const fotoUrl = (nome, w) => {
   return asset(ficheiroImg(nome, m.larguras.find((x) => x >= w) || m.larguras.at(-1)));
 };
 export const srcsetDe = (nome) => versao(nome).larguras.map((w) => `${asset(ficheiroImg(nome, w))} ${w}w`).join(', ');
+/** Largura ÷ altura do original (a galeria do Sobre mostra cada fotografia inteira, na proporção dela). */
+export const proporcao = (nome) => { const m = versao(nome); return Math.round((m.w / m.h) * 1e4) / 1e4; };
 export const jpgDe = (nome) => absolutoAsset(ficheiroImg(nome, versao(nome).larguras.at(-1), 'jpg'));
 export const altPeca = (p, i = 0) => (i === 0 ? tx(p, 'nome') : `${tx(p, 'nome')}, ${t('fotografia')} ${i + 1}`);
 

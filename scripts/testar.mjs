@@ -219,6 +219,29 @@ for (const l of ['pt', 'en']) {
   if (/class="parede"/.test(h)) falha(f, 'a parede de pratos saiu da capa');
 }
 
+// ——— a galeria do Sobre (o pedido da Clarisa a 8 dez 2026): as fotografias dela inteiras, cada uma com a proporção
+// (--r) do original, um texto alternativo na língua da página, e preguiçosas (estão depois do texto) ———
+for (const l of ['pt', 'en']) {
+  const pg = paginas.get(traduzCaminho('/sobre/', l));
+  if (!pg) continue;
+  const { f, h } = pg;
+  const lista = h.match(/<section class="seccao galeria" aria-labelledby="t-galeria">[\s\S]*?<ul class="galeria__fotos">([\s\S]*?)<\/ul>/);
+  if (!lista) { falha(f, 'o Sobre não tem a galeria (section.galeria com ul.galeria__fotos)'); continue; }
+  const itens = [...lista[1].matchAll(/<li style="--r: ([\d.]+)"><img\b([^>]*)><\/li>/g)];
+  const lis = (lista[1].match(/<li\b/g) || []).length;
+  if (itens.length < 6 || itens.length !== lis) falha(f, `a galeria tem ${lis} fotografias, ${itens.length} certas (<li style="--r: …"><img …></li>), e devia ter pelo menos 6`);
+  for (const [, r, a] of itens) {
+    const alt = (a.match(/ alt="([^"]*)"/) || [])[1] || '';
+    const w = Number((a.match(/ width="(\d+)"/) || [])[1]); const hh = Number((a.match(/ height="(\d+)"/) || [])[1]);
+    const src = (a.match(/ src="([^"]+)"/) || [])[1] || '';
+    if (!alt.trim()) falha(f, `uma fotografia da galeria sem texto alternativo (${src})`);
+    else if (l === 'en' && PALAVRAS_PT.test(alt)) falha(f, `um texto alternativo da galeria ficou em português: ${alt}`);
+    if (!w || !hh || Math.abs(Number(r) - w / hh) > 0.001) falha(f, `a proporção da galeria (--r: ${r}) não é a da fotografia (${w}×${hh})`);
+    if (!/ loading="lazy"/.test(a)) falha(f, `a galeria vem depois do texto: loading="lazy" (${src})`);
+    if (!existe(src)) falha(f, `fotografia da galeria em falta: ${src}`);
+  }
+}
+
 // ——— os reencaminhamentos das propostas antigas ———
 for (const [e, { f, h }] of stubs) {
   const refresh = h.match(/<meta http-equiv="refresh" content="0; url=([^"]+)">/);
