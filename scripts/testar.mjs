@@ -127,6 +127,22 @@ for (const c of ['/termos/', '/privacidade/']) {
     .match(/Diz-nos|\bvê o resumo|enviamos|Guardamos|pedir-nos|diga-nos|nós reembolsamos|que nos (envia|deu)|Respondemos|nosso interesse/);
   if (tuNos) falha(c, `ainda trata o cliente por tu ou fala por «nós» («${tuNos[0]}»)`);
 }
+// as categorias da Clarisa (8 dez 2026, 23:07): «Castiçais» e «Incenso e óleos» novas; a Prendinhas passa a «O canto dos
+// encantos» (o id fica «prendinhas»: as peças e o painel guardam-no) e fica só com o que não tem outra categoria
+for (const [l, nomes, fora] of [['pt', ['Castiçais', 'Incenso e óleos', 'O canto dos encantos'], 'Prendinhas'], ['en', ['Candle holders', 'Incense and oils', 'The charm corner'], 'Little gifts']]) {
+  const e = traduzCaminho('/loja/', l);
+  for (const n of nomes) if (!(paginas.get(e)?.h || '').includes(n)) falha(e, `falta a categoria «${n}»`);
+  for (const [e2, { h: h2 }] of paginas) if (e2.startsWith('/en/') === (l === 'en') && h2.includes(`>${fora}<`)) falha(e2, `ainda mostra «${fora}»`);
+}
+for (const [c, dentro, fora] of [
+  ['/loja/casticais/', ['castical-casinha-2', 'castical-pinheiro'], ['queimador-de-oleos-essenciais-monstrinho']],
+  ['/loja/incenso/', ['queimador-de-oleos-essenciais-monstrinho'], ['castical-pinheiro']],
+  ['/loja/prendinhas/', ['arcanjo', 'andorinha-amiga'], ['prato-folha-de-figueira', 'castical-pinheiro', 'queimador-de-oleos-essenciais-monstrinho', 'anjo-com-azevinho']],
+]) {
+  const h = paginas.get(c)?.h || '';
+  for (const id of dentro) if (!h.includes(`/pecas/${id}/`)) falha(c, `falta a peça ${id}`);
+  for (const id of fora) if (h.includes(`/pecas/${id}/`)) falha(c, `não devia ter a peça ${id}`);
+}
 const semOsTextosDasPecas = (s) => TEXTOS_DAS_PECAS.reduce((r, x) => (r.includes(x) ? r.split(x).join(' ') : r), colapsar(s));
 for (const [e, { f, h }] of paginas) {
   const { lingua, caminho } = esperadas.get(e) || { lingua: e.startsWith('/en/') ? 'en' : 'pt', caminho: null };

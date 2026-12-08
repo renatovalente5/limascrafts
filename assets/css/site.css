@@ -194,6 +194,13 @@ a { text-underline-offset: .18em; text-decoration-thickness: 1.5px; }
 .tipo[aria-current] .tipo__foto { border-color: var(--sol); }
 .tipos--loja { margin: 0 calc(-1 * var(--margem)); max-width: none; }
 .tipos--loja .tipos__fila { margin: 0; }
+/* Com o rato não se desliza de lado: as pastilhas que não cabem passam para a linha de baixo (desde 8 dez 2026 são
+   8 categorias, que já não cabem numa linha). No telemóvel e no tablet a fila continua a deslizar com o dedo. */
+@media (hover: hover) and (pointer: fine) {
+  .tipos { overflow-x: visible; }
+  .tipos__fila { flex-wrap: wrap; justify-content: center; width: auto; }
+  .tipos--loja .tipos__fila { justify-content: flex-start; }
+}
 @media (max-width: 760px) {
   .tipos__fila { margin: 0; gap: 8px; }
   .tipo { height: 54px; gap: 9px; padding: 0 16px 0 4px; font-size: 15.5px; }

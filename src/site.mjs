@@ -28,7 +28,6 @@ const FOTO_CATEGORIA = {
   pratos: 'prato-mocho-1',
   parede: 'mascara-asdrubal-1',
   'espanta-espiritos': 'ee-cao-1',
-  prendinhas: 'casinha-laranja',
   natal: 'presepio-medalhao-1',
 };
 

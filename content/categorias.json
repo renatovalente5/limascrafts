@@ -44,14 +44,36 @@
     "slug_en": "christmas"
   },
   {
+    "id": "casticais",
+    "nome": "Castiçais",
+    "curto": "Castiçais",
+    "frase": "Casinhas, pinheiros e potinhos de barro para uma vela acesa.",
+    "foto": "peca-5476c8d3",
+    "nome_en": "Candle holders",
+    "curto_en": "Candle holders",
+    "frase_en": "Little clay houses, pine trees and pots for a lit candle.",
+    "slug_en": "candle-holders"
+  },
+  {
+    "id": "incenso",
+    "nome": "Incenso e óleos",
+    "curto": "Incenso",
+    "frase": "Queimadores de incenso e de óleos essenciais, para perfumar a casa.",
+    "foto": "peca-e339ce0f",
+    "nome_en": "Incense and oils",
+    "curto_en": "Incense",
+    "frase_en": "Incense and essential oil burners, to fill the house with scent.",
+    "slug_en": "incense"
+  },
+  {
     "id": "prendinhas",
-    "nome": "Prendinhas",
-    "curto": "Prendinhas",
-    "frase": "Castiçais, jarras e outras pequenas peças, boas para oferecer.",
-    "foto": "casinha-laranja",
-    "nome_en": "Little gifts",
-    "curto_en": "Little gifts",
-    "frase_en": "Candle holders, vases and other little pieces, lovely to give.",
+    "nome": "O canto dos encantos",
+    "curto": "Canto dos encantos",
+    "frase": "Pequenas peças com encanto, boas para oferecer.",
+    "foto": "peca-7d6b7517",
+    "nome_en": "The charm corner",
+    "curto_en": "Charm corner",
+    "frase_en": "Little pieces full of charm, lovely to give.",
     "slug_en": "little-gifts"
   },
   {
