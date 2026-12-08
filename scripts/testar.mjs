@@ -115,9 +115,11 @@ for (const [c, l, frases] of [
   const texto = html.replace(/<[^>]+>/g, ''); // a lista da capa tem «espanta-espíritos» num <span> que não o deixa partir
   for (const x of frases) if (!html.includes(x) && !texto.includes(x)) falha(e, `falta o texto da Clarisa («${x}»)`);
 }
-for (const l of ['pt', 'en']) { // o presépio que foi para França saiu dos exemplos (ela, 8 dez)
+for (const l of ['pt', 'en']) { // o presépio que foi para França saiu dos exemplos e entraram as fotografias que ela mandou (8 dez)
   const e = traduzCaminho('/por-encomenda/', l);
-  if (/encomenda-presepio|voou para França|flew to France/.test(paginas.get(e)?.h || '')) falha(e, 'ainda mostra o presépio que foi para França');
+  const h = paginas.get(e)?.h || '';
+  if (/encomenda-presepio|voou para França|flew to France/.test(h)) falha(e, 'ainda mostra o presépio que foi para França');
+  for (const f of ['encomenda-cavalinho', 'encomenda-azulejos', 'encomenda-coracoes', 'encomenda-90-anos']) if (!h.includes(f + '-')) falha(e, `falta o exemplo ${f}`);
 }
 // os Termos e a Privacidade tratam o cliente por «você» e ela fala por si (é ela sozinha): sem «tu» nem «nós»
 for (const c of ['/termos/', '/privacidade/']) {

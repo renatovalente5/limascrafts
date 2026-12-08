@@ -120,17 +120,25 @@ export const POR_ENCOMENDA = EN ? {
   descricao: 'Your ideas and my hands: plates with messages, painted hearts, tiles for the front door, a little horse with a baby’s name.',
   exemplos: [
     { foto: 'encomenda-coracao', t: 'A plate with a message' },
+    { foto: 'encomenda-azulejos', t: 'Tiles for the gate' },
+    { foto: 'encomenda-cavalinho', t: 'A little horse with a baby’s name' },
+    { foto: 'encomenda-coracoes', t: 'Hearts with key words' },
     { foto: 'encomenda-familia', t: 'Children and grandchildren, in clay' },
     { foto: 'encomenda-saboneteira', t: 'A giant soap dish' },
+    { foto: 'encomenda-90-anos', t: '90 years of love' },
   ],
 } : {
   titulo: 'Por encomenda',
   frase: 'As vossas ideias e as minhas mãos: pratos com mensagens para os amigos ou com os versos favoritos, corações pintados com palavras-chave da sua vida, azulejos pintados para a porta da casa, um cavalinho com o nome de um bebé, os netos recortados em barro, uma saboneteira gigante, para seis sabonetes… o céu da criatividade é o limite, desde que o processo seja divertido!',
   descricao: 'As vossas ideias e as minhas mãos: pratos com mensagens, corações pintados, azulejos para a porta da casa, um cavalinho com o nome de um bebé.',
-  exemplos: [
+  exemplos: [ // as fotografias novas (azulejos, cavalinho, corações) mandou-as ela a 8 dez; os corações ficam afastados uns dos outros
     { foto: 'encomenda-coracao', t: 'Um prato com uma mensagem' },
+    { foto: 'encomenda-azulejos', t: 'Azulejos para o portão' },
+    { foto: 'encomenda-cavalinho', t: 'Um cavalinho com o nome de um bebé' },
+    { foto: 'encomenda-coracoes', t: 'Corações com palavras-chave' },
     { foto: 'encomenda-familia', t: 'Filhos e netos, em barro' },
     { foto: 'encomenda-saboneteira', t: 'Uma saboneteira gigante' },
+    { foto: 'encomenda-90-anos', t: '90 anos de amor' },
   ],
 };
 

@@ -164,7 +164,7 @@ a { text-underline-offset: .18em; text-decoration-thickness: 1.5px; }
 /* o «cara»: coral, porque o amarelo não se lê no claro */
 .realce { color: var(--coral); white-space: nowrap; }
 .capa__lista { display: block; margin-bottom: 4px; }
-.sem-quebra { white-space: nowrap; } /* «espanta-espíritos» não se parte no hífen */
+.sem-quebra { white-space: nowrap; } /* as palavras com hífen não se partem nele (a capa e as legendas do Por encomenda) */
 .capa__frase { margin-top: 18px; max-width: 46ch; color: var(--tinta); font-size: clamp(1.08rem, 1.5vw, 1.22rem); text-shadow: 0 0 14px rgba(255, 255, 255, .95); }
 .botoes { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 28px; }
 @media (max-width: 900px) {

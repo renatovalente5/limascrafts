@@ -177,6 +177,9 @@ const fila = (lista, sizes, classe = '') => `<div class="faixa${classe ? ' ' + c
     ${lista.map((p) => cartaoPeca(p, { sizes })).join('\n    ')}
   </div>`;
 
+/** As palavras com hífen («espanta-espíritos», «palavras-chave») não se partem no hífen ao mudar de linha. */
+const semPartirNoHifen = (html) => html.replace(/\p{L}+(?:-\p{L}+)+…?/gu, (w) => `<span class="sem-quebra">${w}</span>`);
+
 // ——— início ———
 function inicio() {
   const escolhidas = preferidas(5);
@@ -197,7 +200,7 @@ function inicio() {
   </div>
   <div class="capa__texto">
     <h1 id="t-capa">${titulo}</h1>
-    <p class="capa__frase"><span class="capa__lista">${esc(INICIO.lista).replace(/\p{L}+(?:-\p{L}+)+…?/gu, (w) => `<span class="sem-quebra">${w}</span>`)}</span> ${esc(INICIO.frase)}</p>
+    <p class="capa__frase"><span class="capa__lista">${semPartirNoHifen(esc(INICIO.lista))}</span> ${esc(INICIO.frase)}</p>
     <div class="botoes">
       <a class="botao botao--principal" href="${url('/loja/')}">${t('Ver as peças')}</a>
       <a class="botao botao--secundario" href="${url('/por-encomenda/')}">${t('Por encomenda')}</a>
@@ -322,7 +325,7 @@ const porEncomenda = () => `
 <div class="pagina">
   ${cabeca(esc(POR_ENCOMENDA.titulo), esc(POR_ENCOMENDA.frase))}
   <ul class="exemplos">
-    ${POR_ENCOMENDA.exemplos.map((x) => `<li><figure>${foto(x.foto, { alt: x.t, sizes: '(min-width: 761px) 22vw, 44vw' })}<figcaption>${esc(x.t)}</figcaption></figure></li>`).join('\n    ')}
+    ${POR_ENCOMENDA.exemplos.map((x) => `<li><figure>${foto(x.foto, { alt: x.t, sizes: '(min-width: 761px) 22vw, 44vw' })}<figcaption>${semPartirNoHifen(esc(x.t))}</figcaption></figure></li>`).join('\n    ')}
   </ul>
   <section class="ideia" aria-labelledby="t-ideia">
     <h2 id="t-ideia">${t('Conte-me a sua ideia')}</h2>
