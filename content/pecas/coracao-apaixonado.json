@@ -1,0 +1,28 @@
+{
+  "id": "coracao-apaixonado",
+  "nome": "Coração apaixonado",
+  "nome_en": "Passionate heart",
+  "categorias": [
+    "parede",
+    "natal",
+    "prendinhas"
+  ],
+  "preco": 10,
+  "unica": false,
+  "quantidade": 4,
+  "estado": "a-venda",
+  "frase": "Um coração cuja mensagem diz TUDO. O amor é universal e cura tudo. \nMaterial: faiança vidrada a 1000º C. Peça feita e pintada à mão.",
+  "frase_en": "A heart whose message says IT ALL. Love is universal and heals everything.\nMaterial: glazed earthenware fired at 1000º C. Piece made and painted by hand.",
+  "medidas": "12cm x 12cm",
+  "medidas_en": "12cm x 12cm",
+  "peso": 110,
+  "fotos": [
+    "peca-543de40b",
+    "peca-65761b4d",
+    "peca-f632086e",
+    "ocr-242694a6"
+  ],
+  "data": "2026-12-08T15:58",
+  "slug_en": "passionate-heart",
+  "ingles": "automatico"
+}
