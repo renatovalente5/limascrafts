@@ -1,0 +1,24 @@
+{
+  "id": "prato-gato-2",
+  "nome": "Prato gato",
+  "nome_en": "Cat plate",
+  "categorias": [
+    "parede",
+    "pratos",
+    "prendinhas"
+  ],
+  "preco": 19,
+  "unica": true,
+  "estado": "a-venda",
+  "frase": "Prato em forma de cabeça de gato, pode usá-lo para o que quiser, até para petiscos (pode ser lavado na máquina, mas deve manuseá-lo com cuidado). Adaptando (para isso tem que me avisar), pode ser pendurado na parede. Material: faiança vidrada a 1000º C. Peça feita e pintada à mão.",
+  "frase_en": "A plate shaped like a cat’s head; you can use it for whatever you like, even for treats (it can be washed in the dishwasher, but should be handled with care). If adapted (please let me know for this), it can be hung on the wall. Material: glazed earthenware fired at 1000º C. Piece made and painted by hand.",
+  "medidas": "17cm x 16cm",
+  "medidas_en": "17cm x 16cm",
+  "peso": 300,
+  "fotos": [
+    "peca-4d0f2c27"
+  ],
+  "data": "2026-12-08T15:46",
+  "slug_en": "cat-plate",
+  "ingles": "automatico"
+}
