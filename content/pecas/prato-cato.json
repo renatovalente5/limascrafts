@@ -3,8 +3,8 @@
   "nome": "Prato-cato",
   "nome_en": "Cactus plate",
   "categorias": [
-    "pratos",
-    "prendinhas"
+    "parede",
+    "pratos"
   ],
   "preco": 18,
   "unica": true,
