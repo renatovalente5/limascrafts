@@ -3,13 +3,18 @@
   "nome": "Disco «Merry Christmas»",
   "nome_en": "“Merry Christmas” disc",
   "categorias": [
-    "natal"
+    "natal",
+    "prendinhas"
   ],
   "preco": 5,
   "unica": false,
+  "quantidade": 10,
   "estado": "a-venda",
   "frase": "Disco com rendas e votos de Boas Festas, para a árvore. \n\nMaterial: faiança vidrada a 1000º C. Peça feita e pintada à mão.",
   "frase_en": "A disc with lace and Christmas wishes, for the tree. \n\nMaterial: glazed earthenware at 1000º C. Piece made and painted by hand.",
+  "medidas": "8cm",
+  "medidas_en": "8cm",
+  "peso": 60,
   "fotos": [
     "bola-natal-1"
   ],
