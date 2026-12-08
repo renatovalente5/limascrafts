@@ -3,16 +3,20 @@
   "nome": "Arco-íris azul",
   "nome_en": "Blue rainbow",
   "categorias": [
-    "espanta-espiritos"
+    "parede",
+    "espanta-espiritos",
+    "promocoes"
   ],
-  "categoria": "espanta-espiritos",
-  "preco": 12,
+  "preco": 15,
   "unica": false,
   "estado": "a-venda",
-  "frase": "Um arco-íris azul com conchas penduradas, inspirado no mar. \n\nNão se esqueça que as cordas não aguentam muito tempo as intempéries e o sol forte. Material: faiança vidrada a 1000º C. Peça feita e pintada à mão.",
-  "frase_en": "A blue rainbow with hanging shells, inspired by the sea. \n\nPlease remember that the cords cannot withstand harsh weather and strong sun for long periods. Material: glazed earthenware fired at 1000º C. Piece made and painted by hand.",
+  "frase": "Um arco azul com conchas penduradas, inspirado no mar. Cores fresquinhas, formas simples. \n\nNão se esqueça que as cordas não aguentam muito tempo as intempéries e o sol forte. Material: faiança vidrada a 1000º C. Peça feita e pintada à mão.",
+  "frase_en": "A blue arch with hanging shells, inspired by the sea. Fresh colours, simple shapes. \n\nDon’t forget that the ropes cannot withstand the weather and strong sun for a long time. Material: glazed earthenware fired at 1000º C. Piece made and painted by hand.",
+  "medidas": "58cm",
+  "medidas_en": "58cm",
+  "peso": 550,
   "fotos": [
-    "ee-arco-iris-1"
+    "arco-iris-e-conchas-57aa8ff6"
   ],
   "data": "2025-11-28",
   "slug_en": "rainbow-and-shells",
