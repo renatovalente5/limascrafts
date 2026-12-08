@@ -1,0 +1,27 @@
+{
+  "id": "arcanjo",
+  "nome": "Arcanjo",
+  "nome_en": "Archangel",
+  "categorias": [
+    "natal",
+    "prendinhas"
+  ],
+  "preco": 35,
+  "unica": true,
+  "estado": "a-venda",
+  "frase": "Um arcanjo sensibilizado com os sofrimentos da humanidade.\nUma peça singular, moldada à mão em barro vermelho e pintada com barbotina branca, depois vidrada a 1000ºC.",
+  "frase_en": "An archangel moved by the sufferings of humanity.\nA unique piece, shaped by hand in red clay and painted with white slip, then glazed at 1000ºC.",
+  "medidas": "19cm x 22cm",
+  "medidas_en": "19cm x 22cm",
+  "peso": 460,
+  "fotos": [
+    "peca-7d6b7517",
+    "peca-53661f70",
+    "ar-474fea1b",
+    "arcn-5421c445",
+    "arcanjo-edd143cd"
+  ],
+  "data": "2026-12-08T15:50",
+  "slug_en": "archangel",
+  "ingles": "automatico"
+}
