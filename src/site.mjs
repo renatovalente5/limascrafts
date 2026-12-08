@@ -32,14 +32,17 @@ const FOTO_CATEGORIA = {
 };
 
 /** A capa: as fotografias dela que passam por trás, no ecrã todo (o pedido dela a 6 dez 2026, como no
- *  estudiolazuli.pt). A 8 dez trocou-as pelas 3 das peças que mandou (peixes, corações e andorinhas), esbatidas («Tem
- *  que ser "faded", senão depois chateiam a vista»: o CSS da .capa). Só originais com mais de 1080 px de largura: no
- *  computador a fotografia é o ecrã todo. O `pos` escolhe o que fica à vista (no computador corta-se em cima e em
- *  baixo; no telemóvel, dos lados). A primeira é a que chega logo. */
+ *  estudiolazuli.pt). A 8 dez trocou-as pelas paisagens do campo de Paderne que mandou, esbatidas («Tem que ser
+ *  "faded", senão depois chateiam a vista»: o CSS da .capa); nesse dia passaram umas horas as das peças, mas ela
+ *  preferiu as paisagens. Só originais com mais de 1080 px de largura: no computador a fotografia é o ecrã todo. O
+ *  `pos` escolhe o que fica à vista (no computador corta-se em cima e em baixo; no telemóvel, dos lados). A primeira é
+ *  a que chega logo. */
 const CAPA = [
-  { foto: 'capa-peixes', pos: '50% 50%' },
-  { foto: 'capa-coracoes', pos: '50% 50%' },
-  { foto: 'capa-andorinhas', pos: '50% 50%' },
+  { foto: 'campo-1', pos: '50% 58%' },
+  { foto: 'campo-2', pos: '50% 55%' },
+  { foto: 'campo-3', pos: '50% 55%' },
+  { foto: 'campo-4', pos: '50% 55%' },
+  { foto: 'campo-5', pos: '50% 55%' },
 ];
 
 const contaPecas = (n) => (EN ? `${n} ${n === 1 ? 'piece' : 'pieces'}` : `${n} ${n === 1 ? 'peça' : 'peças'}`);
