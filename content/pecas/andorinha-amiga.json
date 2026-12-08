@@ -1,0 +1,25 @@
+{
+  "id": "andorinha-amiga",
+  "nome": "Andorinha Amiga",
+  "nome_en": "Friendly Swallow",
+  "categorias": [
+    "natal",
+    "prendinhas"
+  ],
+  "preco": 10,
+  "unica": false,
+  "quantidade": 2,
+  "estado": "a-venda",
+  "frase": "Uma andorinha com mensagem, a melhor prenda para a tua amiga. Simbolismo duplamente forte: a andorinha que dá sorte e a amizade, que é sagrada.\n\nMaterial: faiança vidrada a 1000º C. Peça feita e pintada à mão.",
+  "frase_en": "A swallow with a message, the best gift for your friend. Doubly strong symbolism: the swallow that brings luck and friendship, which is sacred.\n\nMaterial: glazed earthenware fired at 1000º C. Piece made and painted by hand.",
+  "medidas": "14cm x 13cm",
+  "medidas_en": "14cm x 13cm",
+  "peso": 70,
+  "fotos": [
+    "peca-46d5d6ff",
+    "peca-815b262a"
+  ],
+  "data": "2026-12-08T15:54",
+  "slug_en": "friendly-swallow",
+  "ingles": "automatico"
+}
