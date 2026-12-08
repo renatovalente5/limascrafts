@@ -1,7 +1,8 @@
 // O site da Limas'Crafts (era a proposta C «Marafada», a que a Clarisa escolheu a 2 dez 2026: «mais fun»): o lado
 // brincalhão dela — as caras «marafadas», as meninas sonhadoras e os gatos ajudantes. Branco, azul-petróleo na letra,
 // turquesa nos botões e pormenores de coral, gengibre e sol. Logótipo: o DELA (o sol com o coração e a espiral, das
-// etiquetas e do carimbo), melhorado. Letras: Shantell Sans (títulos, preços e rótulos) + Signika (texto). Cabeçalho
+// etiquetas e do carimbo), melhorado. Letras: Alegreya (títulos; a 8 dez 2026 a Clarisa trocou a Shantell Sans, «um pouco
+// infantil») + Signika (texto, preços e rótulos). Cabeçalho
 // numa cápsula que flutua; na capa, as fotografias dela a passar por trás, no ecrã todo. Em português e em inglês (o
 // t() e o tx()).
 import {
@@ -179,7 +180,8 @@ const fila = (lista, sizes, classe = '') => `<div class="faixa${classe ? ' ' + c
 // ——— início ———
 function inicio() {
   const escolhidas = preferidas(5);
-  const titulo = EN ? 'Pieces with <span class="realce">personality</span>, made by hand.' : 'Peças com <span class="realce">cara</span>, feitas à mão.';
+  // em duas linhas (o <br>), como na proposta que a Clarisa escolheu a 8 dez 2026
+  const titulo = EN ? 'Pieces with <span class="realce">personality</span>,<br> made by hand.' : 'Peças com <span class="realce">cara</span>,<br> feitas à mão.';
   // a fotografia enche a capa: deitada (computador) leva a largura do ecrã; ao alto (telemóvel), a altura × 4/5
   const fotoCapa = (x, i) => foto(x.foto, {
     alt: '', classe: i ? 'capa__foto' : 'capa__foto is-vista', sizes: '(max-aspect-ratio: 4/5) 80vh, 100vw', grande: true,
@@ -400,7 +402,7 @@ const erro = () => `
 export const variante = {
   nome: 'Limas’Crafts',
   tema: '#ffffff',
-  fontes: ['shantell-sans.woff2', 'signika.woff2'],
+  fontes: ['alegreya.woff2', 'signika.woff2'],
   cabecalho, rodape, inicio, loja, peca: pecaPg, pedido, porEncomenda, sobre, encomendar, contactos, legal, erro,
 };
 export { peca, urlPeca };

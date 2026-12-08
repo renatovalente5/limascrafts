@@ -1,4 +1,5 @@
-/* As letras do site (Google Fonts, licença OFL; alojadas aqui, só o latim): Shantell Sans nos títulos, preços e rótulos,
-   Signika no texto. */
-@font-face { font-family: 'Shantell Sans'; font-style: normal; font-weight: 300 800; font-display: swap; src: url(shantell-sans.woff2) format('woff2'); }
+/* As letras do site (Google Fonts, licença OFL; alojadas aqui, só o latim): Alegreya nos títulos (desde 8 dez 2026, a
+   escolha da Clarisa: a Shantell Sans parecia «um pouco infantil»), Signika no texto, nos preços e nos rótulos.
+   A shantell-sans.woff2 fica na pasta só por causa do painel, que copia as letras do site e ainda a usa nos títulos. */
+@font-face { font-family: 'Alegreya'; font-style: normal; font-weight: 400 900; font-display: swap; src: url(alegreya.woff2) format('woff2'); }
 @font-face { font-family: 'Signika'; font-style: normal; font-weight: 300 700; font-display: swap; src: url(signika.woff2) format('woff2'); }
