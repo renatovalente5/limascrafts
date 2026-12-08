@@ -1,0 +1,23 @@
+{
+  "id": "prato-estrela-do-mar",
+  "nome": "Prato estrela do mar",
+  "nome_en": "Starfish plate",
+  "categorias": [
+    "parede",
+    "pratos"
+  ],
+  "preco": 18,
+  "unica": true,
+  "estado": "a-venda",
+  "frase": "Um prato de inspiração náutica. Pode usá-lo para guardar as jóias à noite, para decorar uma mesa de apoio ou, adaptando, (para isso tem que me avisar), pode pendurá-lo na parede. Não o recomendo para petiscos.\nMaterial: faiança vidrada a 1000ºC.",
+  "frase_en": "A nautically inspired plate. You can use it to store your jewellery at night, to decorate a side table or, with an adaptation (you will have to let me know), you can hang it on the wall. I do not recommend it for snacks.\nMaterial: glazed earthenware fired at 1000ºC.",
+  "medidas": "27cm",
+  "medidas_en": "27cm",
+  "peso": 430,
+  "fotos": [
+    "peca-4c0cd503"
+  ],
+  "data": "2026-12-08T15:25",
+  "slug_en": "starfish-plate",
+  "ingles": "automatico"
+}
