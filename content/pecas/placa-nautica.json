@@ -1,7 +1,7 @@
 {
   "id": "placa-nautica",
   "nome": "Placa náutica",
-  "nome_en": "Nautical plaque",
+  "nome_en": "Nautical sign",
   "categorias": [
     "parede",
     "promocoes"
@@ -9,8 +9,11 @@
   "preco": 12,
   "unica": true,
   "estado": "a-venda",
-  "frase": "Uma placa de madeira com um peixe em cerâmica. \n\nNão se esqueça que as cordas não aguentam muito tempo as intempéries e o sol forte. Material: faiança vidrada a 1000º C. Peça feita e pintada à mão.",
-  "frase_en": "A wooden plaque with a ceramic fish. \n\nDo not forget that the ropes cannot withstand the weather and strong sun for a long time. Material: glazed earthenware fired at 1000º C. Piece made and painted by hand.",
+  "frase": "Uma placa de madeira com um peixe em cerâmica, para os amantes do mar.\n\nNão se esqueça que as cordas não aguentam muito tempo as intempéries e o sol forte. Material: faiança vidrada a 1000º C. Peça feita e pintada à mão.",
+  "frase_en": "A wooden sign with a ceramic fish. \n\nDo not forget that the ropes cannot withstand the weather and strong sun for a long time. Material: glazed earthenware fired at 1000º C. Piece made and painted by hand.",
+  "medidas": "37cm x 16 cm",
+  "medidas_en": "37cm x 16 cm",
+  "peso": 1100,
   "fotos": [
     "peca-6fa62077",
     "peca-d6b47a75"
