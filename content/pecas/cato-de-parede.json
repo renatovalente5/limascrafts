@@ -3,8 +3,7 @@
   "nome": "Cato de parede",
   "nome_en": "Wall cactus",
   "categorias": [
-    "parede",
-    "prendinhas"
+    "parede"
   ],
   "preco": 25,
   "unica": true,
