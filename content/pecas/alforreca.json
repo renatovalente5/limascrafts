@@ -3,19 +3,21 @@
   "nome": "Alforreca",
   "nome_en": "Jellyfish",
   "categorias": [
+    "parede",
     "espanta-espiritos"
   ],
   "preco": 20,
   "unica": true,
   "estado": "escondida",
-  "frase": "Com amor, do oceano: uma alforreca turquesa com tentáculos de fitas.",
-  "frase_en": "With love, from the ocean: a turquoise jellyfish with ribbon tentacles.",
+  "frase": "Com amor, do oceano: uma alforreca turquesa com tentáculos de fitas. Para pendurar no seu sítio favorito.\n\n Material: faiança vidrada a 1000º C. Peça feita e pintada à mão.",
+  "frase_en": "With love, from the ocean: a turquoise jellyfish with ribbon tentacles. To hang in your favourite spot.\n\n Material: glazed earthenware fired at 1000º C. Piece made and painted by hand.",
   "fotos": [
-    "alforreca-1"
+    "alforreca-92882e59"
   ],
   "data": "2026-09-29",
   "slug_en": "jellyfish",
   "fonte": [
     "Dd4AEsvtdpc"
-  ]
+  ],
+  "ingles": "automatico"
 }
