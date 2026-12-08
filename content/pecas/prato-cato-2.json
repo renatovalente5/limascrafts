@@ -1,0 +1,22 @@
+{
+  "id": "prato-cato-2",
+  "nome": "Prato cato",
+  "nome_en": "Cactus plate",
+  "categorias": [
+    "pratos"
+  ],
+  "preco": 18,
+  "unica": true,
+  "estado": "a-venda",
+  "frase": "Um prato original para os amantes de catos. Para petiscos, para colocar os anéis ou, adaptando, para pendurar na parede. \nMaterial: faiança vidrada a 1000º C. Peça feita e pintada à mão.",
+  "frase_en": "An original plate for cactus lovers. For snacks, for holding rings or, adapted, for hanging on the wall.\nMaterial: glazed earthenware fired at 1000º C. Piece made and painted by hand.",
+  "medidas": "25cm x 21cm",
+  "medidas_en": "25cm x 21cm",
+  "peso": 450,
+  "fotos": [
+    "peca-e2d63f18"
+  ],
+  "data": "2026-12-08T14:44",
+  "slug_en": "cactus-plate-2",
+  "ingles": "automatico"
+}
