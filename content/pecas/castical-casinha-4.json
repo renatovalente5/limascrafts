@@ -8,7 +8,8 @@
     "promocoes"
   ],
   "preco": 6,
-  "unica": true,
+  "unica": false,
+  "quantidade": 9,
   "estado": "a-venda",
   "frase": "Um castiçal que cria sombras simpáticas no escuro, claro, só se acender uma velinha. Não é só para o Natal, pois gostamos de casinhas e de velas durante todo o ano. \nMaterial: faiança vidrada a 1000º C. Peça feita e pintada à mão.",
   "frase_en": "A candle holder that creates lovely shadows in the dark, of course, if you light a little candle. It is not just for Christmas, as we love little houses and candles all year round.\nMaterial: glazed earthenware fired at 1000º C. Piece made and painted by hand.",
@@ -17,7 +18,9 @@
   "peso": 120,
   "fotos": [
     "peca-ac1bd231",
-    "peca-4d5e416e"
+    "peca-4d5e416e",
+    "castical-casinha-4-b0e40d71",
+    "castical-casinha-4-78ff4b42"
   ],
   "data": "2026-12-07T23:19",
   "slug_en": "little-house-candle-holder-5",
