@@ -37,11 +37,13 @@ export const HISTORIA = tx(MARCA, 'historia');
 export const ATELIER = tx(MARCA, 'atelier');
 export const ENVIOS = tx(MARCA, 'envios');
 
-// ——— A página inicial ———
+// ——— A página inicial (as frases da Clarisa, 8 dez 2026: a lista numa linha e depois a frase) ———
 export const INICIO = EN ? {
-  frase: 'Plates, fish, masks and wind chimes shaped and painted one by one in my studio in Paderne.',
+  lista: 'Fish, swallows, plates, hearts, wind chimes…',
+  frase: 'Here, in my small, cosy studio in Paderne, a sunny village in the Algarve, every piece is shaped by hand and painted with care and love.',
 } : {
-  frase: 'Pratos, peixes, máscaras e espanta-espíritos moldados e pintados um a um, no meu atelier em Paderne.',
+  lista: 'Peixes, andorinhas, pratos, corações, espanta-espíritos…',
+  frase: 'Aqui, no meu atelier pequeno e acolhedor de Paderne, uma aldeia algarvia soalheira, cada peça é moldada à mão e pintada com cuidado e amor.',
 };
 
 // ——— Como se encomenda (uma frase por coisa, no sítio onde se decide) ———
@@ -98,23 +100,34 @@ export const ENCOMENDAR = EN ? {
     { t: 'No atelier', d: `Também pode levantar a encomenda no atelier, em ${esc(ATELIER)}, combinando antes.` },
   ],
 };
-ENCOMENDAR.legal = () => COMO_SE_FAZ_A_ENCOMENDA({ canal: 'email', pagamentos: PAGAMENTOS, urlTermos: url('/termos/'), classe: 'passos-legais' });
+// A Clarisa trabalha sozinha e o site trata o cliente por «você»; os textos da legal-comum falam por «nós» e têm dois
+// «tu» («Diz-nos», «vê»). Ela reparou na mistura a 8 dez 2026. Troca-se frase a frase e, se a legal-comum mudar uma
+// destas frases, a construção pára aqui em vez de voltar a misturar sem ninguém dar por isso.
+const naVozDela = (texto, trocas) => trocas.reduce((r, [de, para]) => {
+  if (!r.includes(de)) throw new Error(`legal-comum: já não há «${de}» para trocar por «${para}» (ver naVozDela)`);
+  return r.split(de).join(para);
+}, texto);
+ENCOMENDAR.legal = () => naVozDela(COMO_SE_FAZ_A_ENCOMENDA({ canal: 'email', pagamentos: PAGAMENTOS, urlTermos: url('/termos/'), classe: 'passos-legais' }), [
+  ['Diz-nos por email', 'Diga-me por email'], ['vê o resumo', 'veja o resumo'], ['o resumo que lhe enviamos', 'o resumo que lhe envio'],
+  ['Guardamos a encomenda', 'Guardo a encomenda'], ['pode pedir-nos uma cópia', 'pode pedir-me uma cópia'],
+]);
 
-// ——— Por encomenda (peças personalizadas). As lojas (a revenda) saíram a 8 dez 2026, a pedido da Clarisa ———
+// ——— Por encomenda (peças personalizadas). As lojas (a revenda) saíram a 8 dez 2026, a pedido da Clarisa; o texto é
+// dela (nessa noite) e a página leva só a primeira parte para a descrição; o presépio que foi para França saiu dos exemplos ———
 export const POR_ENCOMENDA = EN ? {
   titulo: 'Custom orders',
-  frase: 'Your ideas and my hands: nativity scenes, plates with a message, your family in clay or a soap dish for six soaps.',
+  frase: 'Your ideas and my hands: plates with messages for friends or with favourite verses, hearts painted with the key words of your life, painted tiles for the front door, a little horse with a baby’s name, grandchildren cut out in clay, a giant soap dish for six soaps… the sky’s the limit for creativity, as long as the process is fun!',
+  descricao: 'Your ideas and my hands: plates with messages, painted hearts, tiles for the front door, a little horse with a baby’s name.',
   exemplos: [
-    { foto: 'encomenda-presepio', t: 'A nativity that flew to France' },
     { foto: 'encomenda-coracao', t: 'A plate with a message' },
     { foto: 'encomenda-familia', t: 'Children and grandchildren, in clay' },
     { foto: 'encomenda-saboneteira', t: 'A giant soap dish' },
   ],
 } : {
   titulo: 'Por encomenda',
-  frase: 'As vossas ideias e as minhas mãos: presépios, pratos com mensagens, a família em barro ou uma saboneteira para seis sabonetes.',
+  frase: 'As vossas ideias e as minhas mãos: pratos com mensagens para os amigos ou com os versos favoritos, corações pintados com palavras-chave da sua vida, azulejos pintados para a porta da casa, um cavalinho com o nome de um bebé, os netos recortados em barro, uma saboneteira gigante, para seis sabonetes… o céu da criatividade é o limite, desde que o processo seja divertido!',
+  descricao: 'As vossas ideias e as minhas mãos: pratos com mensagens, corações pintados, azulejos para a porta da casa, um cavalinho com o nome de um bebé.',
   exemplos: [
-    { foto: 'encomenda-presepio', t: 'Um presépio que voou para França' },
     { foto: 'encomenda-coracao', t: 'Um prato com uma mensagem' },
     { foto: 'encomenda-familia', t: 'Filhos e netos, em barro' },
     { foto: 'encomenda-saboneteira', t: 'Uma saboneteira gigante' },
@@ -123,7 +136,7 @@ export const POR_ENCOMENDA = EN ? {
 
 // ——— Sobre ———
 export const SOBRE = {
-  titulo: EN ? 'Hi, I’m Clarisa.' : 'Olá, sou a Clarisa.',
+  titulo: EN ? 'Hi, I’m Clarisa.' : 'Olá, sou Clarisa.', // como ela o escreveu (8 dez 2026)
   frase: LEMA,
   texto: HISTORIA,
 };
@@ -165,7 +178,7 @@ ${ENCOMENDAR.legal()}
 <h2>4. Entregas</h2>
 <p>${esc(MARCA.envios)} Portes: ${portesHtml()}. Prazo: ${prazoHtml()}. Também pode levantar a encomenda no atelier, em Paderne, combinando antes.</p>
 <h2 id="livre-resolucao">5. Direito de livre resolução</h2>
-<p>${esc(LIVRE_RESOLUCAO)}</p>
+<p>${esc(naVozDela(LIVRE_RESOLUCAO, [['diga-nos por email', 'diga-me por email'], ['e nós reembolsamos tudo', 'e eu reembolso tudo']]))}</p>
 <p>${esc(SEM_LIVRE_RESOLUCAO_PERSONALIZADO)}</p>
 <p>Pode dizer-me por email para ${emailHtml} ou usar este formulário:</p>
 <pre>${esc(FORMULARIO_LIVRE_RESOLUCAO)}</pre>
@@ -189,9 +202,9 @@ ${identificacao()}
   <li><strong>Este site</strong> não usa cookies nem estatísticas. O pedido fica guardado só no seu browser (armazenamento local), para não se perder de página para página; não me chega nada até o enviar.</li>
 </ul>
 <h2>A quem os dou</h2>
-${destinatariosHtml({ alojamento: 'github-pages', email: 'google', instagram: true, facebookPage: true }, { formato: 'lista' })}
+${naVozDela(destinatariosHtml({ alojamento: 'github-pages', email: 'google', instagram: true, facebookPage: true }, { formato: 'lista' }), [['os emails que nos envia', 'os emails que me envia']])}
 <h2>Os seus direitos</h2>
-${direitosHtml({ email: MARCA.email })}`,
+${naVozDela(direitosHtml({ email: MARCA.email }), [['Respondemos no prazo', 'Respondo no prazo'], ['os dados que nos deu', 'os dados que me deu'], ['no nosso interesse legítimo', 'no meu interesse legítimo']])}`,
 };
 
 export const TERMOS = EN ? termosEn({ identificacao, emailHtml, pagamentosHtml, portesHtml, prazoHtml, envios: ENVIOS, urlTermos: url('/termos/') }) : TERMOS_PT;

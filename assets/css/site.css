@@ -163,7 +163,9 @@ a { text-underline-offset: .18em; text-decoration-thickness: 1.5px; }
 .capa h1 { max-width: 12.5em; color: var(--tinta); font-size: clamp(2.5rem, 4.3vw, 3.7rem); line-height: 1.06; letter-spacing: -.005em; text-wrap: balance; text-shadow: 0 0 22px rgba(255, 255, 255, .95), 0 0 6px rgba(255, 255, 255, .8); }
 /* o «cara»: coral, porque o amarelo não se lê no claro */
 .realce { color: var(--coral); white-space: nowrap; }
-.capa__frase { margin-top: 18px; max-width: 36ch; color: var(--tinta); font-size: clamp(1.08rem, 1.5vw, 1.22rem); text-shadow: 0 0 14px rgba(255, 255, 255, .95); }
+.capa__lista { display: block; margin-bottom: 4px; }
+.sem-quebra { white-space: nowrap; } /* «espanta-espíritos» não se parte no hífen */
+.capa__frase { margin-top: 18px; max-width: 46ch; color: var(--tinta); font-size: clamp(1.08rem, 1.5vw, 1.22rem); text-shadow: 0 0 14px rgba(255, 255, 255, .95); }
 .botoes { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 28px; }
 @media (max-width: 900px) {
   .capa h1 { font-size: clamp(2.15rem, 9vw, 3.2rem); }
@@ -389,7 +391,9 @@ a { text-underline-offset: .18em; text-decoration-thickness: 1.5px; }
 }
 
 /* ——— por encomenda ——— */
-.exemplos { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: clamp(16px, 2.5vw, 30px); }
+/* em flex para a última fila ficar ao centro, seja qual for o número de exemplos (4 por fila; 2 no telemóvel) */
+.exemplos { --vao: clamp(16px, 2.5vw, 30px); display: flex; flex-wrap: wrap; justify-content: center; gap: var(--vao); }
+.exemplos > li { flex: 0 1 calc((100% - 3 * var(--vao)) / 4); }
 .exemplos figure { display: grid; justify-items: center; gap: 12px; text-align: center; }
 .exemplos img { width: 100%; aspect-ratio: 1; border-radius: 50%; border: 6px solid #fff; object-fit: cover; box-shadow: 0 16px 30px -14px rgba(18, 63, 72, .4); }
 .exemplos li:nth-child(odd) img { transform: rotate(-4deg); }
@@ -402,7 +406,8 @@ a { text-underline-offset: .18em; text-decoration-thickness: 1.5px; }
 .encomenda .botao { justify-self: start; }
 .encomenda__nota { color: var(--suave); font-size: 14.5px; }
 @media (max-width: 760px) {
-  .exemplos { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 26px 16px; }
+  .exemplos { --vao: 16px; row-gap: 26px; }
+  .exemplos > li { flex-basis: calc((100% - var(--vao)) / 2); }
   .encomenda__linha { grid-template-columns: 1fr; }
   .encomenda .botao { justify-self: stretch; }
 }

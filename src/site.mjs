@@ -180,8 +180,8 @@ const fila = (lista, sizes, classe = '') => `<div class="faixa${classe ? ' ' + c
 // ——— início ———
 function inicio() {
   const escolhidas = preferidas(5);
-  // em duas linhas (o <br>), como na proposta que a Clarisa escolheu a 8 dez 2026
-  const titulo = EN ? 'Pieces with <span class="realce">personality</span>,<br> made by hand.' : 'Peças com <span class="realce">cara</span>,<br> feitas à mão.';
+  // em duas linhas (o <br>), como na proposta que a Clarisa escolheu a 8 dez 2026; «alma» é a palavra dela (os textos que reescreveu nessa noite)
+  const titulo = EN ? 'Pieces with <span class="realce">soul</span>,<br> made by hand.' : 'Peças com <span class="realce">alma</span>,<br> feitas à mão.';
   // a fotografia enche a capa: deitada (computador) leva a largura do ecrã; ao alto (telemóvel), a altura × 4/5
   const fotoCapa = (x, i) => foto(x.foto, {
     alt: '', classe: i ? 'capa__foto' : 'capa__foto is-vista', sizes: '(max-aspect-ratio: 4/5) 80vh, 100vw', grande: true,
@@ -197,7 +197,7 @@ function inicio() {
   </div>
   <div class="capa__texto">
     <h1 id="t-capa">${titulo}</h1>
-    <p class="capa__frase">${esc(INICIO.frase)}</p>
+    <p class="capa__frase"><span class="capa__lista">${esc(INICIO.lista).replace(/\p{L}+(?:-\p{L}+)+…?/gu, (w) => `<span class="sem-quebra">${w}</span>`)}</span> ${esc(INICIO.frase)}</p>
     <div class="botoes">
       <a class="botao botao--principal" href="${url('/loja/')}">${t('Ver as peças')}</a>
       <a class="botao botao--secundario" href="${url('/por-encomenda/')}">${t('Por encomenda')}</a>

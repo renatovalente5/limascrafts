@@ -101,6 +101,30 @@ for (const c of ['/termos/', '/como-encomendar/']) {
     if (!(paginas.get(e)?.h || '').includes(frase)) falha(e, `falta o prazo de envio («${frase}»)`);
   }
 }
+// os textos que a Clarisa reescreveu a 8 dez 2026 («1 a página.docx»): a capa, o Por encomenda e o Sobre
+for (const [c, l, frases] of [
+  ['/', 'pt', ['Peças com <span class="realce">alma</span>', 'Peixes, andorinhas, pratos, corações, espanta-espíritos', 'uma aldeia algarvia soalheira, cada peça é moldada à mão e pintada com cuidado e amor']],
+  ['/', 'en', ['Pieces with <span class="realce">soul</span>', 'Fish, swallows, plates, hearts, wind chimes', 'a sunny village in the Algarve, every piece is shaped by hand and painted with care and love']],
+  ['/por-encomenda/', 'pt', ['um cavalinho com o nome de um bebé', 'o céu da criatividade é o limite, desde que o processo seja divertido!']],
+  ['/por-encomenda/', 'en', ['a little horse with a baby’s name', 'the sky’s the limit for creativity, as long as the process is fun!']],
+  ['/sobre/', 'pt', ['Olá, sou Clarisa.', 'dois romances de José Luís Peixoto', 'para aprendermos uns com os outros.']],
+  ['/sobre/', 'en', ['Hi, I’m Clarisa.', 'two novels by José Luís Peixoto', 'to learn from one another.']],
+]) {
+  const e = traduzCaminho(c, l);
+  const html = paginas.get(e)?.h || '';
+  const texto = html.replace(/<[^>]+>/g, ''); // a lista da capa tem «espanta-espíritos» num <span> que não o deixa partir
+  for (const x of frases) if (!html.includes(x) && !texto.includes(x)) falha(e, `falta o texto da Clarisa («${x}»)`);
+}
+for (const l of ['pt', 'en']) { // o presépio que foi para França saiu dos exemplos (ela, 8 dez)
+  const e = traduzCaminho('/por-encomenda/', l);
+  if (/encomenda-presepio|voou para França|flew to France/.test(paginas.get(e)?.h || '')) falha(e, 'ainda mostra o presépio que foi para França');
+}
+// os Termos e a Privacidade tratam o cliente por «você» e ela fala por si (é ela sozinha): sem «tu» nem «nós»
+for (const c of ['/termos/', '/privacidade/']) {
+  const tuNos = (paginas.get(c)?.h || '').replace(/<pre>[\s\S]*?<\/pre>/g, '') // o formulário da lei fica como está
+    .match(/Diz-nos|\bvê o resumo|enviamos|Guardamos|pedir-nos|diga-nos|nós reembolsamos|que nos (envia|deu)|Respondemos|nosso interesse/);
+  if (tuNos) falha(c, `ainda trata o cliente por tu ou fala por «nós» («${tuNos[0]}»)`);
+}
 const semOsTextosDasPecas = (s) => TEXTOS_DAS_PECAS.reduce((r, x) => (r.includes(x) ? r.split(x).join(' ') : r), colapsar(s));
 for (const [e, { f, h }] of paginas) {
   const { lingua, caminho } = esperadas.get(e) || { lingua: e.startsWith('/en/') ? 'en' : 'pt', caminho: null };
