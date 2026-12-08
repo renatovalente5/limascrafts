@@ -1,0 +1,23 @@
+{
+  "id": "andorinha-agradecida",
+  "nome": "Andorinha agradecida",
+  "nome_en": "Grateful swallow",
+  "categorias": [
+    "natal",
+    "prendinhas"
+  ],
+  "preco": 10,
+  "unica": true,
+  "estado": "a-venda",
+  "frase": "Uma andorinha com mensagem de agradecimento. A melhor prenda para o Natal e não só. \nMaterial: faiança vidrada a 1000º C. Peça feita e pintada à mão.",
+  "frase_en": "A swallow with a message of thanks. The best gift for Christmas and beyond.\nMaterial: glazed earthenware fired at 1000º C. Piece made and painted by hand.",
+  "medidas": "14cm x 13 cm",
+  "medidas_en": "14cm x 13 cm",
+  "peso": 70,
+  "fotos": [
+    "peca-4d29edd2"
+  ],
+  "data": "2026-12-08T15:55",
+  "slug_en": "grateful-swallow",
+  "ingles": "automatico"
+}
