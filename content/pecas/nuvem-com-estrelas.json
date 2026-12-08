@@ -3,20 +3,25 @@
   "nome": "Nuvem com estrelas",
   "nome_en": "Cloud with stars",
   "categorias": [
+    "parede",
     "espanta-espiritos"
   ],
-  "preco": 10,
-  "unica": false,
+  "preco": 12,
+  "unica": true,
   "estado": "escondida",
-  "frase": "Uma nuvem branca e azul de onde caem estrelas.",
-  "frase_en": "A white and blue cloud raining stars.",
+  "frase": "Uma nuvem branca e azul de onde caem estrelas. Ideal para um quarto de criança ou uma varanda.\nNão se esqueça que as cordas não aguentam muito tempo as intempéries e o sol forte.\nMaterial: faiança vidrada a 1000º C. Peça feita e pintada à mão.",
+  "frase_en": "A white and blue cloud from which stars fall. Ideal for a child’s bedroom or a balcony.\nDon’t forget that the strings cannot withstand the weather and strong sun for long.\nMaterial: glazed earthenware fired at 1000º C. Piece made and painted by hand.",
+  "medidas": "53cm",
+  "medidas_en": "53cm",
+  "peso": 520,
   "fotos": [
-    "ee-nuvem-1"
+    "nuvem-com-estrelas-6498df2a"
   ],
   "data": "2025-11-28",
   "slug_en": "cloud-with-stars",
   "fonte": [
     "DRmehtwgJZE"
   ],
-  "confirmar": "preço da Black Friday 2025"
+  "confirmar": "preço da Black Friday 2025",
+  "ingles": "automatico"
 }
