@@ -1,0 +1,23 @@
+{
+  "id": "prato-folha-de-figueira-3",
+  "nome": "Prato folha de figueira",
+  "nome_en": "Fig leaf plate",
+  "categorias": [
+    "parede",
+    "pratos"
+  ],
+  "preco": 17,
+  "unica": true,
+  "estado": "a-venda",
+  "frase": "Um prato único e irrepetível, feito a partir duma folha da minha figueira. Pode usá-lo para colocar as bijutarias, à noite, as chaves e afins, ou, adaptando (para isso tem que me avisar), pode ser pendurado na parede. Não o recomendo para petiscos. Material: faiança vidrada a 1000º C. Peça feita e pintada à mão.",
+  "frase_en": "A unique, one-of-a-kind plate made from a leaf of my fig tree. Use it to hold your jewellery at night, your keys and such, or, with a little adaptation (let me know if you want this), it can be hung on the wall. I wouldn’t recommend it for snacks. Material: glazed earthenware fired at 1000º C. Piece made and painted by hand.",
+  "medidas": "23cm x 22cm",
+  "medidas_en": "23cm x 22cm",
+  "peso": 460,
+  "fotos": [
+    "peca-169c237a"
+  ],
+  "data": "2026-12-08T15:31",
+  "slug_en": "fig-leaf-plate-3",
+  "ingles": "automatico"
+}
