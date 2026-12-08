@@ -18,7 +18,7 @@
   ],
   "envios": "Para todo o país e para a Europa, por transportadora ou por CTT.",
   "portes": null,
-  "prazo": null,
+  "prazo": "envio em 1 a 2 dias úteis depois do pagamento; nas encomendas personalizadas, digo o prazo na resposta",
   "pagamentos": [],
   "facebookRecomendacoes": 43,
   "empresa": {
@@ -35,5 +35,6 @@
     "Every piece is shaped and painted by hand, slowly. The plates are all different and carry my fingerprints. I’m inspired by the sea, the swallows, the fig trees and the cats, who are my studio helpers.",
     "I sell to anyone who finds me, and I make custom pieces: your ideas and my hands, together."
   ],
-  "envios_en": "Across Portugal and to Europe, by courier or by post (CTT)."
+  "envios_en": "Across Portugal and to Europe, by courier or by post (CTT).",
+  "prazo_en": "dispatched within 1 to 2 working days of payment; for custom orders, I give you the time in my reply"
 }

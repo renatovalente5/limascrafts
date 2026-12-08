@@ -56,7 +56,7 @@ export const portesHtml = () => {
   return [EN ? 'by the weight of the order' : 'pelo peso da encomenda', ...gratis].join('; ');
 };
 const comMaiuscula = (s) => s.charAt(0).toUpperCase() + s.slice(1);
-export const prazoHtml = () => (MARCA.prazo ? esc(MARCA.prazo) : porConfirmar(EN ? 'delivery time' : 'prazo de envio'));
+export const prazoHtml = () => (MARCA.prazo ? esc(tx(MARCA, 'prazo')) : porConfirmar(EN ? 'delivery time' : 'prazo de envio'));
 
 /** As duas linhas por baixo do botão da ficha de uma peça: o envio e o feito à mão. */
 export const LINHAS_DA_FICHA = EN ? [
@@ -78,7 +78,7 @@ export const ENCOMENDAR = EN ? {
   envios: () => [
     { t: 'Where to', d: esc(ENVIOS) },
     { t: 'Shipping', d: comMaiuscula(portesHtml()) },
-    { t: 'Delivery time', d: prazoHtml() },
+    { t: 'Delivery time', d: comMaiuscula(prazoHtml()) },
     { t: 'Payment', d: pagamentosHtml() },
     { t: 'At the studio', d: `You can also collect your order at the studio in ${esc(ATELIER)}, by arrangement.` },
   ],
@@ -93,7 +93,7 @@ export const ENCOMENDAR = EN ? {
   envios: () => [
     { t: 'Para onde', d: esc(ENVIOS) },
     { t: 'Portes', d: comMaiuscula(portesHtml()) },
-    { t: 'Prazo', d: prazoHtml() },
+    { t: 'Prazo', d: comMaiuscula(prazoHtml()) },
     { t: 'Pagamento', d: pagamentosHtml() },
     { t: 'No atelier', d: `Também pode levantar a encomenda no atelier, em ${esc(ATELIER)}, combinando antes.` },
   ],

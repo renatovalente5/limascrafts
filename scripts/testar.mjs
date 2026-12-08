@@ -94,6 +94,13 @@ const TEXTOS_DAS_PECAS = [...new Set(pecas.flatMap((p) => R.CAMPOS_DE_TEXTO.map(
   .map(colapsar)
   .filter((x) => x.length >= 3))]
   .sort((a, b) => b.length - a.length);
+// o prazo de envio da Clarisa (8 dez 2026: «1 ou 2 dias»; nas encomendas personalizadas diz o prazo na resposta)
+for (const c of ['/termos/', '/como-encomendar/']) {
+  for (const [l, frase] of [['pt', '1 a 2 dias úteis'], ['en', '1 to 2 working days']]) {
+    const e = traduzCaminho(c, l);
+    if (!(paginas.get(e)?.h || '').includes(frase)) falha(e, `falta o prazo de envio («${frase}»)`);
+  }
+}
 const semOsTextosDasPecas = (s) => TEXTOS_DAS_PECAS.reduce((r, x) => (r.includes(x) ? r.split(x).join(' ') : r), colapsar(s));
 for (const [e, { f, h }] of paginas) {
   const { lingua, caminho } = esperadas.get(e) || { lingua: e.startsWith('/en/') ? 'en' : 'pt', caminho: null };
@@ -106,6 +113,7 @@ for (const [e, { f, h }] of paginas) {
   // na venda direta»): nenhuma página fala em revenda (os textos das peças, que são dela, não contam)
   const revenda = semOsTextosDasPecas(h.replace(/<script[\s\S]*?<\/script>/g, '')).match(/revenda|para lojas|a lojas|#lojas|wholesale|for shops|to shops/i);
   if (revenda) falha(f, `ainda fala em vender a lojas («${revenda[0]}»)`);
+  if (/por confirmar: prazo de envio|to be confirmed: delivery time/.test(h)) falha(f, 'o prazo de envio ainda diz «por confirmar»');
   if (!h.includes(`<html lang="${HTML_LANG[lingua]}"`)) falha(f, `devia ter lang="${HTML_LANG[lingua]}"`);
   if (!h.includes(`data-base="${base}${PREFIXO[lingua]}"`)) falha(f, `data-base devia ser «${base}${PREFIXO[lingua]}» (o pedido lê o pecas.json daí)`);
   for (const [, href] of h.matchAll(/(?:href|src|poster|data-src)="([^"]+)"/g)) {
