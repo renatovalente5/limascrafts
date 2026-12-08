@@ -138,19 +138,21 @@ a { text-underline-offset: .18em; text-decoration-thickness: 1.5px; }
 @media (max-width: 760px) { .seccao__titulo { font-size: 1.55rem; } .seccao__cabeca .ver-tudo { font-size: 15.5px; } }
 
 /* ——— a capa: as fotografias dela a passar por trás, no ecrã todo (o pedido dela a 6 dez 2026, como no
-   estudiolazuli.pt). Sobe para debaixo da cápsula; o véu escurece em baixo e à esquerda,
-   onde fica o texto. O site.js troca as fotografias; com «menos movimento», fica a primeira. ——— */
+   estudiolazuli.pt). A 8 dez, esbatidas («Tem que ser "faded", senão depois chateiam a vista»): a um terço por cima
+   do branco, com um véu claro em baixo, onde fica o texto, na cor da tinta. Sobe para debaixo da cápsula. O site.js
+   troca as fotografias; com «menos movimento», fica a primeira. ——— */
 :root { --altura-topo: calc(var(--folga) + var(--capsula)); }
-.capa { position: relative; box-sizing: border-box; display: flex; align-items: flex-end; min-height: 100vh; min-height: 100svh; margin-top: calc(-1 * var(--altura-topo)); padding-top: calc(var(--altura-topo) + 24px); overflow: hidden; background: var(--tinta); color: #fff; }
-.capa__fotos { position: absolute; inset: 0; z-index: 0; }
+.capa { position: relative; box-sizing: border-box; display: flex; align-items: flex-end; min-height: 100vh; min-height: 100svh; margin-top: calc(-1 * var(--altura-topo)); padding-top: calc(var(--altura-topo) + 24px); overflow: hidden; background: #fff; color: var(--tinta); }
+.capa__fotos { position: absolute; inset: 0; z-index: 0; opacity: .36; }
 .capa__foto { position: absolute; inset: 0; z-index: 0; width: 100%; height: 100%; object-fit: cover; object-position: var(--pos, 50% 50%); opacity: 0; transition: opacity 1.6s ease; }
 .capa__foto.is-antes { z-index: 1; opacity: 1; }
 .capa__foto.is-vista { z-index: 2; opacity: 1; }
-.capa__fotos::after { content: ''; position: absolute; inset: 0; z-index: 3; background: linear-gradient(to top, rgba(9, 36, 42, .84) 0%, rgba(9, 36, 42, .5) 34%, rgba(9, 36, 42, 0) 66%), linear-gradient(to right, rgba(9, 36, 42, .5) 0%, rgba(9, 36, 42, 0) 60%); }
+.capa__fotos::after { content: ''; position: absolute; inset: 0; z-index: 3; background: linear-gradient(to top, rgba(255, 255, 255, .8) 0%, rgba(255, 255, 255, .4) 40%, rgba(255, 255, 255, 0) 70%); }
 .capa__texto { position: relative; z-index: 1; width: 100%; max-width: var(--largura); margin: 0 auto; padding: 0 var(--margem) clamp(40px, 9vh, 96px); }
-.capa h1 { max-width: 12.5em; color: #fff; font-size: clamp(2.6rem, 4.9vw, 4.1rem); line-height: 1.04; letter-spacing: -.02em; text-wrap: balance; text-shadow: 0 2px 28px rgba(9, 36, 42, .4); }
-.realce { color: var(--sol); white-space: nowrap; }
-.capa__frase { margin-top: 18px; max-width: 36ch; color: rgba(255, 255, 255, .92); font-size: clamp(1.08rem, 1.5vw, 1.22rem); text-shadow: 0 1px 14px rgba(9, 36, 42, .45); }
+.capa h1 { max-width: 12.5em; color: var(--tinta); font-size: clamp(2.6rem, 4.9vw, 4.1rem); line-height: 1.04; letter-spacing: -.02em; text-wrap: balance; text-shadow: 0 0 22px rgba(255, 255, 255, .95), 0 0 6px rgba(255, 255, 255, .8); }
+/* o «cara»: coral, porque o amarelo não se lê no claro */
+.realce { color: var(--coral); white-space: nowrap; }
+.capa__frase { margin-top: 18px; max-width: 36ch; color: var(--tinta); font-size: clamp(1.08rem, 1.5vw, 1.22rem); text-shadow: 0 0 14px rgba(255, 255, 255, .95); }
 .botoes { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 28px; }
 @media (max-width: 900px) {
   .capa h1 { font-size: clamp(2.3rem, 9.6vw, 3.6rem); }
@@ -159,7 +161,7 @@ a { text-underline-offset: .18em; text-decoration-thickness: 1.5px; }
 }
 /* ao alto (telemóvel) o texto ocupa mais da fotografia: o véu sobe mais */
 @media (max-aspect-ratio: 4/5) {
-  .capa__fotos::after { background: linear-gradient(to top, rgba(9, 36, 42, .88) 0%, rgba(9, 36, 42, .62) 42%, rgba(9, 36, 42, 0) 74%); }
+  .capa__fotos::after { background: linear-gradient(to top, rgba(255, 255, 255, .85) 0%, rgba(255, 255, 255, .5) 45%, rgba(255, 255, 255, 0) 75%); }
 }
 
 /* ——— as categorias em pastilhas redondas (fotografia + nome) ——— */
@@ -215,9 +217,8 @@ a { text-underline-offset: .18em; text-decoration-thickness: 1.5px; }
 
 /* ——— início: a Clarisa e o convite ——— */
 .ola { display: grid; grid-template-columns: 280px minmax(0, 500px); justify-content: center; align-items: center; gap: clamp(32px, 6vw, 84px); }
-.ola__foto { position: relative; }
-.ola__foto img { width: 100%; aspect-ratio: 4 / 5; object-fit: cover; border-radius: var(--raio); transform: rotate(-2.5deg); }
-.ola__foto figcaption { position: absolute; left: -14px; bottom: 20px; padding: 7px 14px; border-radius: 999px; background: #fff; color: var(--tinta); font: 700 15px/1.2 var(--titulo); border: 2px solid var(--turquesa); transform: rotate(-5deg); }
+/* a fotografia dela (8 dez 2026, «esta será a minha foto de apresentação»): ao alto, a cara fica em cima */
+.ola__foto img { width: 100%; aspect-ratio: 4 / 5; object-fit: cover; object-position: 50% 0%; border-radius: var(--raio); transform: rotate(-2.5deg); }
 .ola__texto h2 { font-size: clamp(1.9rem, 3.4vw, 2.6rem); }
 .ola__texto p { margin: 14px 0 10px; max-width: 42ch; color: var(--suave); font-size: 1.1rem; }
 .convite__dentro { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: 22px; padding: 12px 14px 12px 12px; border: 2px solid var(--turquesa); border-radius: 999px; }
@@ -404,7 +405,7 @@ a { text-underline-offset: .18em; text-decoration-thickness: 1.5px; }
 
 /* ——— sobre ——— */
 .sobre { display: grid; grid-template-columns: minmax(0, 380px) minmax(0, 600px); justify-content: center; align-items: start; gap: clamp(32px, 6vw, 88px); }
-.sobre__foto img { width: 100%; aspect-ratio: 1; border-radius: 50%; border: 8px solid #fff; object-fit: cover; object-position: 40% 50%; box-shadow: 0 20px 40px -16px rgba(18, 63, 72, .45); transform: rotate(-4deg); }
+.sobre__foto img { width: 100%; aspect-ratio: 1; border-radius: 50%; border: 8px solid #fff; object-fit: cover; object-position: 50% 4%; box-shadow: 0 20px 40px -16px rgba(18, 63, 72, .45); transform: rotate(-4deg); }
 .sobre__texto h1 { font-size: clamp(2.3rem, 5vw, 3.5rem); }
 .sobre__entrada { margin-top: 16px; color: var(--suave); font-size: 1.22rem; line-height: 1.5; }
 .sobre__texto p:not(.sobre__entrada) { margin-top: 14px; font-size: 1.06rem; }

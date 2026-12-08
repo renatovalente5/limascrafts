@@ -206,7 +206,8 @@ for (const l of ['pt', 'en']) {
   else if (!/class="capa__foto is-vista"/.test(primeiras[0]) || !/fetchpriority="high"/.test(primeiras[0]) || /loading="lazy"/.test(primeiras[0])) {
     falha(f, 'a 1.ª fotografia da capa tem de vir à vista (is-vista), com fetchpriority="high" e sem loading="lazy"');
   }
-  if (outras.length < 3) falha(f, `a capa devia ter pelo menos 3 fotografias a passar no <template data-capa-mais> (tem ${outras.length})`);
+  // pelo menos 3 ao todo: a 8 dez ela escolheu as 3 fotografias das peças (a 1.ª e 2 a passar)
+  if (outras.length < 2) falha(f, `a capa devia ter pelo menos 2 fotografias a passar no <template data-capa-mais> (tem ${outras.length})`);
   for (const i of outras) if (!/class="capa__foto"/.test(i) || /loading="lazy"/.test(i)) falha(f, 'as fotografias que passam na capa: class="capa__foto" e sem loading="lazy"');
   for (const i of [...primeiras, ...outras]) if (!/ alt=""/.test(i)) falha(f, 'as fotografias da capa são fundo: alt=""');
   // no computador a fotografia é o ecrã todo: além das larguras de sempre (até 1080 px), a capa leva a maior que o

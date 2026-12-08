@@ -32,16 +32,14 @@ const FOTO_CATEGORIA = {
 };
 
 /** A capa: as fotografias dela que passam por trás, no ecrã todo (o pedido dela a 6 dez 2026, como no
- *  estudiolazuli.pt). Só originais com mais de 1080 px de largura: no computador a fotografia é o ecrã todo. O `pos`
- *  escolhe o que fica à vista (no computador corta-se em cima e em baixo; no telemóvel, dos lados). A primeira é a que
- *  chega logo. */
+ *  estudiolazuli.pt). A 8 dez trocou-as pelas 3 das peças que mandou (peixes, corações e andorinhas), esbatidas («Tem
+ *  que ser "faded", senão depois chateiam a vista»: o CSS da .capa). Só originais com mais de 1080 px de largura: no
+ *  computador a fotografia é o ecrã todo. O `pos` escolhe o que fica à vista (no computador corta-se em cima e em
+ *  baixo; no telemóvel, dos lados). A primeira é a que chega logo. */
 const CAPA = [
-  { foto: 'meninas-grupo', pos: '50% 45%' },
-  { foto: 'lagarto-2', pos: '50% 50%' },
-  { foto: 'pintar-caras', pos: '50% 55%' },
-  { foto: 'prato-limoes-1', pos: '50% 55%' },
-  { foto: 'coracao-pomba-1', pos: '50% 45%' },
-  { foto: 'prato-boa-sorte-2', pos: '50% 45%' },
+  { foto: 'capa-peixes', pos: '50% 50%' },
+  { foto: 'capa-coracoes', pos: '50% 50%' },
+  { foto: 'capa-andorinhas', pos: '50% 50%' },
 ];
 
 const contaPecas = (n) => (EN ? `${n} ${n === 1 ? 'piece' : 'pieces'}` : `${n} ${n === 1 ? 'peça' : 'peças'}`);
@@ -187,8 +185,7 @@ ${pastilhasCategorias(null)}
 
 <section class="seccao ola" aria-labelledby="t-ola">
   <figure class="ola__foto">
-    ${foto('atelier-gato', { alt: t('Um gatinho laranja a espreitar por cima de uma caixa de peças por vidrar'), sizes: '(min-width: 761px) 280px, 220px' })}
-    <figcaption>${t('O ajudante de serviço')}</figcaption>
+    ${foto('clarisa', { alt: t('A Clarisa a sorrir, no campo'), sizes: '(min-width: 761px) 280px, 220px' })}
   </figure>
   <div class="ola__texto">
     <h2 id="t-ola">${esc(SOBRE.titulo)}</h2>
@@ -313,7 +310,7 @@ const porEncomenda = () => `
 const sobre = () => `
 <div class="pagina">
   <div class="sobre">
-    <figure class="sobre__foto">${foto('pintar-caras', { alt: t('Um prato com uma cara, a ser pintado em cima de jornais'), sizes: '(min-width: 861px) 380px, 240px', prioridade: true })}</figure>
+    <figure class="sobre__foto">${foto('clarisa', { alt: t('A Clarisa a sorrir, no campo'), sizes: '(min-width: 861px) 380px, 240px', prioridade: true })}</figure>
     <div class="sobre__texto">
       <h1>${esc(SOBRE.titulo)}</h1>
       <p class="sobre__entrada">${esc(SOBRE.texto[0])}</p>

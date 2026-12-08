@@ -34,8 +34,7 @@ export const EN = {
   Categorias: 'Categories',
   'As preferidas': 'Favourites',
   'Ver a loja toda': 'See the whole shop',
-  'Um gatinho laranja a espreitar por cima de uma caixa de peças por vidrar': 'A little ginger cat peeking over a box of unglazed pieces',
-  'O ajudante de serviço': 'The helper on duty',
+  'A Clarisa a sorrir, no campo': 'Clarisa smiling in the countryside',
   'Vim da Roménia, apaixonei-me pelo barro em 2017 e hoje trabalho em Paderne com os meus gatos, que são os ajudantes de serviço.':
     'I came from Romania, fell in love with clay in 2017 and now work in Paderne with my cats, who are my helpers on duty.',
   'A minha história': 'My story',
@@ -98,7 +97,6 @@ export const EN = {
   'Pedir as condições de revenda': 'Ask for wholesale terms',
 
   // ——— sobre, como encomendar, contactos, erro ———
-  'Um prato com uma cara, a ser pintado em cima de jornais': 'A plate with a face being painted, on top of newspapers',
   'As condições completas, a livre resolução e a garantia estão nos': 'The full conditions, the right of withdrawal and the guarantee are in the',
   'termos e condições': 'terms and conditions',
   'Quem vende': 'Who is selling',
