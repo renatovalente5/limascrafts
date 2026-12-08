@@ -1,5 +1,5 @@
 {
-  "_nota": "Os portes por peso, combinados com a Clarisa a 4 dez 2026: Portugal e outro país da União Europeia (o Reino Unido não). Os escalões e os preços vêm da tabela da transportadora dela; enquanto um preço for null, o pedido diz que os portes se confirmam na resposta. 5 dez 2026: portes grátis a partir de 60 € para Portugal continental («gratis_a_partir»), por isso Portugal continental e Açores e Madeira são zonas diferentes. «embalagem»: os gramas que se somam a cada encomenda (por decidir; 0 = não conta). As regras e a conta: src/lib/portes.mjs.",
+  "_nota": "Os portes por peso, combinados com a Clarisa a 4 dez 2026: Portugal e outro país da União Europeia (o Reino Unido não). 5 dez 2026: portes grátis a partir de 60 € para Portugal continental («gratis_a_partir»), por isso Portugal continental e Açores e Madeira são zonas diferentes. 8 dez 2026: os escalões e os preços são os da tabela dela (o Portes.docx: envio registado, por CTT ou transportadora; na UE só até 2 kg); acima do último escalão, ou com um preço null, o pedido diz que os portes se confirmam na resposta. «embalagem»: os gramas que se somam a cada encomenda (perguntado a ela a 8 dez; 0 = não conta). As regras e a conta: src/lib/portes.mjs.",
   "embalagem": 0,
   "zonas": [
     {
@@ -10,12 +10,10 @@
       "para_en": "to mainland Portugal",
       "gratis_a_partir": 60,
       "escaloes": [
-        { "ate": 1000, "preco": null },
-        { "ate": 2000, "preco": null },
-        { "ate": 5000, "preco": null },
-        { "ate": 10000, "preco": null },
-        { "ate": 20000, "preco": null },
-        { "ate": 30000, "preco": null }
+        { "ate": 500, "preco": 5 },
+        { "ate": 2000, "preco": 7 },
+        { "ate": 5000, "preco": 9 },
+        { "ate": 10000, "preco": 13 }
       ]
     },
     {
@@ -25,12 +23,10 @@
       "para": "para os Açores e a Madeira",
       "para_en": "to the Azores and Madeira",
       "escaloes": [
-        { "ate": 1000, "preco": null },
-        { "ate": 2000, "preco": null },
-        { "ate": 5000, "preco": null },
-        { "ate": 10000, "preco": null },
-        { "ate": 20000, "preco": null },
-        { "ate": 30000, "preco": null }
+        { "ate": 500, "preco": 5 },
+        { "ate": 2000, "preco": 7 },
+        { "ate": 5000, "preco": 12 },
+        { "ate": 10000, "preco": 17 }
       ]
     },
     {
@@ -40,12 +36,11 @@
       "para": "para a União Europeia",
       "para_en": "to the European Union",
       "escaloes": [
-        { "ate": 1000, "preco": null },
-        { "ate": 2000, "preco": null },
-        { "ate": 5000, "preco": null },
-        { "ate": 10000, "preco": null },
-        { "ate": 20000, "preco": null },
-        { "ate": 30000, "preco": null }
+        { "ate": 100, "preco": 7 },
+        { "ate": 250, "preco": 8 },
+        { "ate": 500, "preco": 11 },
+        { "ate": 1000, "preco": 15 },
+        { "ate": 2000, "preco": 23 }
       ]
     }
   ]

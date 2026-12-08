@@ -39,6 +39,22 @@ prova('content/portes.json: Portugal continental, Açores e Madeira, e outro pa�
 prova('content/portes.json: portes grátis a partir de 60 €, só para Portugal continental (a Clarisa, 5 dez 2026)', () => {
   assert.deepEqual(verdadeira().zonas.map((z) => [z.id, z.gratis_a_partir ?? null]), [['pt', 60], ['ilhas', null], ['ue', null]]);
 });
+prova('content/portes.json: a tabela da Clarisa (o Portes.docx dela, 8 dez 2026), [até gramas, euros]', () => {
+  const de = (id) => verdadeira().zonas.find((z) => z.id === id).escaloes.map((x) => [x.ate, x.preco]);
+  assert.deepEqual(de('pt'), [[500, 5], [2000, 7], [5000, 9], [10000, 13]]);
+  assert.deepEqual(de('ilhas'), [[500, 5], [2000, 7], [5000, 12], [10000, 17]]);
+  assert.deepEqual(de('ue'), [[100, 7], [250, 8], [500, 11], [1000, 15], [2000, 23]]);
+});
+prova('a tabela da Clarisa: o limite conta, acima do último escalão confirma-se na resposta, grátis só no continente', () => {
+  const t = { ...verdadeira(), embalagem: 0 }; // a embalagem prova-se à parte: aqui contam os escalões
+  assert.deepEqual(P.calcularPortes(t, [{ peso: 500, qtd: 1, preco: 20 }], 'pt'), { estado: 'ok', preco: 5, peso: 500, ate: 500 });
+  assert.deepEqual(P.calcularPortes(t, [{ peso: 501, qtd: 1, preco: 20 }], 'ilhas'), { estado: 'ok', preco: 7, peso: 501, ate: 2000 });
+  assert.deepEqual(P.calcularPortes(t, [{ peso: 600, qtd: 2, preco: 20 }], 'ue'), { estado: 'ok', preco: 23, peso: 1200, ate: 2000 });
+  assert.deepEqual(P.calcularPortes(t, [{ peso: 2100, qtd: 1, preco: 20 }], 'ue'), { estado: 'acima', peso: 2100, maximo: 2000 });
+  assert.deepEqual(P.calcularPortes(t, [{ peso: 10500, qtd: 1, preco: 20 }], 'ilhas'), { estado: 'acima', peso: 10500, maximo: 10000 });
+  assert.equal(P.calcularPortes(t, [{ peso: 3000, qtd: 1, preco: 60 }], 'pt').estado, 'gratis');
+  assert.deepEqual(P.calcularPortes(t, [{ peso: 3000, qtd: 1, preco: 60 }], 'ilhas'), { estado: 'ok', preco: 12, peso: 3000, ate: 5000 });
+});
 
 // ——— a forma ———
 prova('uma tabela certa (texto ou objeto) não tem problemas', () => {
