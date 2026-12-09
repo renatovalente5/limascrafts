@@ -1,0 +1,132 @@
+# O WORKER DAS ENCOMENDAS DA LIMAS'CRAFTS.
+#
+# Corre-se SEMPRE com --config apontado a este ficheiro: sem ele, o wrangler pode apanhar a configuração de outro
+# projeto numa pasta acima. Só se publica com o «sim» expresso da dona do projeto (README.md).
+name = "limascrafts-encomendas"
+main = "index.js"
+compatibility_date = "2026-09-01"
+# Só o domínio próprio: nem workers.dev nem endereços de pré-visualização.
+workers_dev = false
+preview_urls = false
+
+[[routes]]
+pattern = "encomendas.limascrafts.pt"
+custom_domain = true
+
+[observability]
+enabled = true
+
+# As encomendas. O id verdadeiro vem quando o KV for criado (as Tarefas 17 e 18 do plano).
+[[kv_namespaces]]
+binding = "ORDERS"
+id = "POR-CRIAR"
+
+# Os objetos duráveis (SQLite, o tipo do plano gratuito):
+#   ENCOMENDA  um por encomenda: a verdade dela;
+#   STOCK      o livro das reservas das peças (cada peça é única).
+[[durable_objects.bindings]]
+name = "ENCOMENDA"
+class_name = "Encomenda"
+
+[[durable_objects.bindings]]
+name = "STOCK"
+class_name = "LivroDasReservas"
+
+[[migrations]]
+tag = "v1"
+new_sqlite_classes = ["Encomenda", "LivroDasReservas"]
+
+# O travão do /checkout: 5 pedidos por minuto por IP. O namespace_id é único na conta (1107 aqui, 1108 no ensaio).
+[[ratelimits]]
+name = "TRAVAO_CHECKOUT"
+namespace_id = "1107"
+simple = { limit = 5, period = 60 }
+
+# O stock e as vendas vivem no painel: o Worker fala com ele pela entrada Stock (sem passar pela internet).
+[[services]]
+binding = "PAINEL"
+service = "limascrafts-painel"
+entrypoint = "Stock"
+
+# Os emails pela Cloudflare (Email Sending): só este remetente.
+[[send_email]]
+name = "EMAIL"
+allowed_sender_addresses = ["encomendas@limascrafts.pt"]
+
+[vars]
+SITE_URL = "https://limascrafts.pt"
+# O loja.json vem de SITE_URL/loja.json (CATALOGO_URL só se vier de outro sítio).
+CATALOGO_URL = ""
+# As origens que podem chamar o Worker.
+ALLOWED_ORIGINS = "https://limascrafts.pt"
+# A caixa da loja: recebe «Encomenda paga» e os avisos raros.
+STORE_EMAIL = "limascrafts@gmail.com"
+# O remetente (o binding EMAIL só deixa este endereço).
+FROM_EMAIL = "encomendas@limascrafts.pt"
+# O logótipo no topo dos emails: um PNG (o Outlook não mostra WebP nem SVG).
+LOGO_URL = "https://limascrafts.pt/assets/marca/logo-email.png"
+# A versão da API da Stripe, fixada. Não subir sem ler o changelog.
+STRIPE_API_VERSION = "2026-07-29.dahlia"
+# O ramo do repositório do painel onde está o stock que o Worker lê e atualiza.
+STOCK_RAMO = "main"
+ENSAIO = ""
+
+# ---------------------------------------------------------------------------------------------------------------------
+# SEGREDOS: nunca aqui (o repositório é público). Põem-se com `wrangler secret put`, nas tarefas de publicação:
+#   STRIPE_SECRET_KEY      a chave restrita da conta da loja
+#   STRIPE_WEBHOOK_SECRET  o whsec_… do endpoint do webhook
+# ---------------------------------------------------------------------------------------------------------------------
+
+# ---------------------------------------------------------------------------------------------------------------------
+# O ENSAIO: o mesmo Worker noutro nome, com outro KV e as chaves de TESTE da Stripe, para provar o pagamento de ponta a
+# ponta com o site a correr no Mac (127.0.0.1:8957), sem rotas (só workers.dev). Usa outro ramo do stock (ensaio-loja),
+# nunca o das peças verdadeiras. Publica-se com `--env ensaio`. As ligações não passam de cima para os ambientes:
+# repetem-se todas aqui.
+# ---------------------------------------------------------------------------------------------------------------------
+[env.ensaio]
+name = "limascrafts-encomendas-ensaio"
+workers_dev = true
+# Sem rotas: o ensaio herdaria o domínio de produção e tirava-o ao Worker verdadeiro.
+routes = []
+
+[[env.ensaio.kv_namespaces]]
+binding = "ORDERS"
+id = "POR-CRIAR"
+
+[[env.ensaio.durable_objects.bindings]]
+name = "ENCOMENDA"
+class_name = "Encomenda"
+
+[[env.ensaio.durable_objects.bindings]]
+name = "STOCK"
+class_name = "LivroDasReservas"
+
+[[env.ensaio.migrations]]
+tag = "v1"
+new_sqlite_classes = ["Encomenda", "LivroDasReservas"]
+
+[[env.ensaio.ratelimits]]
+name = "TRAVAO_CHECKOUT"
+namespace_id = "1108"
+simple = { limit = 5, period = 60 }
+
+[[env.ensaio.services]]
+binding = "PAINEL"
+service = "limascrafts-painel"
+entrypoint = "Stock"
+
+[[env.ensaio.send_email]]
+name = "EMAIL"
+allowed_sender_addresses = ["encomendas@limascrafts.pt"]
+
+[env.ensaio.vars]
+SITE_URL = "http://127.0.0.1:8957"
+ALLOWED_ORIGINS = "http://127.0.0.1:8957"
+CATALOGO_URL = "https://limascrafts.pt/loja.json"
+LOGO_URL = "https://limascrafts.pt/assets/marca/logo-email.png"
+FROM_EMAIL = "encomendas@limascrafts.pt"
+STRIPE_API_VERSION = "2026-07-29.dahlia"
+STOCK_RAMO = "ensaio-loja"
+# O ensaio NUNCA escreve à loja verdadeira. O STORE_EMAIL do ensaio é um SEGREDO (a caixa de testes do dono do projeto,
+# posta com `wrangler secret put STORE_EMAIL --env ensaio`): não fica aqui. Sem ele, o ensaio não manda email à loja.
+ENSAIO = "1"
