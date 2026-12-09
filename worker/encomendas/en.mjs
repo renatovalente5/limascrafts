@@ -1,4 +1,30 @@
 // Inglês (British English): «português» → tradução. O português é a chave; sem tradução (ou vazia) sai o português.
 // Os {marcadores} ficam como estão. Cada t('…') dos módulos tem aqui a sua entrada (test/lingua.test.mjs confere).
 export default {
+  // validar.js
+  'O cesto está vazio.': 'Your basket is empty.',
+  'O cesto tem peças a mais: divida a encomenda em duas.': 'Your basket has too many items: please split the order in two.',
+  'Esta linha do cesto não está certa.': 'This basket line is not right.',
+  'Esta peça não está certa.': 'This item is not right.',
+  'Esta peça está repetida no cesto.': 'This item appears twice in your basket.',
+  'Indique uma quantidade de 1 a 999.': 'Enter a quantity from 1 to 999.',
+  'A opção não está certa.': 'The option is not right.',
+  'A opção tem texto a mais.': 'The option is too long.',
+  'Escolha como quer receber a encomenda.': 'Choose how you would like to receive your order.',
+  'Escolha para onde enviamos.': 'Choose where we should ship to.',
+  'Indique o seu nome.': 'Enter your name.',
+  'Indique um email válido.': 'Enter a valid email address.',
+  'Indique um telefone com 9 a 15 algarismos.': 'Enter a phone number with 9 to 15 digits.',
+  'Indique a morada.': 'Enter your address.',
+  'Indique a localidade.': 'Enter your town or city.',
+  'Escolha um país da União Europeia.': 'Choose a country in the European Union.',
+  'Indique um código postal válido.': 'Enter a valid postcode.',
+  'Indique um código postal do continente, como 2735-000.': 'Enter a mainland postcode, like 2735-000.',
+  'Indique um código postal das ilhas, como 9500-100.': 'Enter an island postcode, like 9500-100.',
+  'O NIF não está certo. Confirme-o ou deixe-o em branco.': 'The tax number is not right. Check it or leave it blank.',
+  'Escolha como quer pagar.': 'Choose how you would like to pay.',
+  'O MB WAY precisa de um telemóvel português.': 'MB WAY needs a Portuguese mobile number.',
+  'As notas têm texto a mais.': 'The notes are too long.',
+  'Aceite os termos para continuar.': 'Please accept the terms to continue.',
+  'O total não está certo.': 'The total is not right.',
 };
