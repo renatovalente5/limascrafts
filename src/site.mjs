@@ -23,14 +23,6 @@ const MENU = [
 ];
 const atual = (pg, id) => (pg.id === id || (id === 'loja' && pg.id === 'peca') ? ' aria-current="page"' : '');
 
-/** A fotografia redonda de cada categoria (nas pastilhas do início e da loja). */
-const FOTO_CATEGORIA = {
-  pratos: 'prato-mocho-1',
-  parede: 'mascara-asdrubal-1',
-  'espanta-espiritos': 'ee-cao-1',
-  natal: 'presepio-medalhao-1',
-};
-
 /** A capa: as fotografias dela que passam por trás, no ecrã todo (o pedido dela a 6 dez 2026, como no
  *  estudiolazuli.pt). A 8 dez trocou-as pelas paisagens do campo de Paderne que mandou, esbatidas («Tem que ser
  *  "faded", senão depois chateiam a vista»: o CSS da .capa); nesse dia passaram umas horas as das peças, mas ela
@@ -161,7 +153,8 @@ const cabeca = (titulo, frase = '') => `<header class="cabeca">
 /** As pastilhas redondas das categorias (fotografia + nome). Na loja levam data-separadores e o «Tudo». */
 function pastilhasCategorias(atualCat, { loja = false } = {}) {
   const item = (href, nome, fotoHtml, ativo) => `<li><a class="tipo" href="${href}"${ativo ? ' aria-current="page"' : ''}><span class="tipo__foto">${fotoHtml}</span><span class="tipo__nome">${esc(nome)}</span></a></li>`;
-  const fotoCat = (c) => foto(FOTO_CATEGORIA[c.id] || c.foto, { alt: '', sizes: '56px', atributos: 'loading="eager"' });
+  /* A fotografia redonda de cada categoria é a «foto» do content/categorias.json: a mesma que o painel mostra. */
+  const fotoCat = (c) => foto(c.foto, { alt: '', sizes: '56px', atributos: 'loading="eager"' });
   const tudo = loja ? item(url('/loja/'), t('Tudo'), logotipo('simbolo', { classe: 'tipo__simbolo', alt: '' }), !atualCat) : '';
   return `<nav class="tipos${loja ? ' tipos--loja' : ''}" aria-label="${loja ? t('Categorias da loja') : t('Categorias')}"${loja ? ' data-separadores' : ''}>
   <ul class="tipos__fila">

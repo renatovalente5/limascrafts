@@ -399,6 +399,19 @@ for (const pasta of ['assets/css', 'assets/fontes']) {
     }
   }
 }
+// a fotografia redonda de cada categoria (as pastilhas do início e da loja) é a «foto» do content/categorias.json: a
+// mesma que o painel mostra (as que a Clarisa escolheu a 9 dez 2026)
+for (const c of categorias) if (!c.foto || !IMAGENS[c.foto]) falha('content/categorias.json', `a categoria «${c.id}» não tem uma fotografia que exista (${c.foto || 'nenhuma'})`);
+let pastilhas = 0;
+for (const [, { f, h }] of paginas) {
+  for (const [, href, src] of h.matchAll(/<a class="tipo" href="([^"]+)"[^>]*><span class="tipo__foto"><img\b[^>]*?\ssrc="([^"]+)"/g)) {
+    const c = categorias.find((x) => ['pt', 'en'].some((l) => semBase(href) === traduzCaminho(`/loja/${x.id}/`, l)));
+    if (!c) continue;
+    pastilhas++;
+    if (!src.includes(`/assets/img/${c.foto}-`)) falha(f, `a pastilha «${c.id}» mostra ${src} (devia ser a ${c.foto} do content/categorias.json)`);
+  }
+}
+if (!pastilhas) falha('/', 'nenhuma pastilha de categoria com fotografia');
 // as fotografias das peças do site existem todas
 for (const p of pecas) for (const f of [...p.fotos, ...(p.opcoes?.valores || []).map((o) => o.foto)]) if (f && !IMAGENS[f]) falha(`content/pecas/${p.id}.json`, `fotografia desconhecida ${f}`);
 
