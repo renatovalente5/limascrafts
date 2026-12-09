@@ -366,3 +366,31 @@ export const eventoReembolso = (encomenda, { pi = 'pi_1', devolvido, total, id, 
   created: agora(),
   data: { object: { id: `ch_${pi}`, object: 'charge', payment_intent: pi, amount: total, amount_refunded: devolvido, metadata } },
 });
+
+/* ---------------------------------------------------------------- o texto dos emails */
+
+/* A frase que o Renato não quer em lado nenhum, montada por pedaços para nem este ficheiro a ter; procura-se sem
+   acentos nem maiúsculas. */
+export const semAcentos = (s) => String(s).normalize('NFD').replace(/\p{M}/gu, '').toLowerCase();
+export const FRASE_PROIBIDA = new RegExp(['obrigacao', 'de', 'pagar'].join('\\s+'));
+/* A desistência nunca se empurra: nada de «sem dar justificação», «basta dizer-nos»… (PT, sem acentos) nem «without
+   giving any reason», «just tell us»… (EN). Montadas por pedaços, como a de cima. */
+export const DESISTENCIA_EMPURRADA = new RegExp([
+  ['sem', 'dar', 'justificacao'], ['sem', 'indicar', 'o', 'motivo'], ['basta', 'dizer-nos'], ['sem', 'complicacoes'],
+  ['without', 'giving', 'any', 'reason'], ['just', 'tell', 'us'], ['pode', 'devolver'], ['devolucao', 'gratuita'], ['no', 'questions', 'asked'],
+].map((partes) => partes.join('\\s+')).join('|'), 'i');
+/* A primeira pessoa do plural: a loja é uma só pessoa («recebi», «combino»), nunca «nós» nem «we». Palavras inteiras
+   (o «\b» do JavaScript não conhece letras acentuadas). O «nos» de «nos Termos» (em + os) não conta. */
+export const PLURAL = /(?<!\p{L})(nós|nossa|nossas|nosso|nossos|connosco|recebemos|enviámos|enviamos|mandamos|mandámos|devolvemos|combinamos|vamos|temos|estamos|somos|podemos|fazemos|agradecemos|we|our|ours|us|we'll|we're)(?!\p{L})/iu;
+/* O texto de um HTML de email, para comparar os factos com os do texto: sem etiquetas e sem as entidades. */
+export function textoDoHtml(html) {
+  return String(html)
+    .replace(/<!--[\s\S]*?-->/g, ' ')
+    .replace(/<(style|title)[^>]*>[\s\S]*?<\/\1>/gi, ' ')
+    .replace(/<br\s*\/?>/gi, '\n')
+    .replace(/<\/?(a|strong|span|b|em|i)\b[^>]*>/gi, '')
+    .replace(/<[^>]+>/g, ' ')
+    .replace(/&nbsp;/g, ' ')
+    .replace(/&amp;/g, '&').replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&quot;/g, '"').replace(/&#39;/g, "'")
+    .replace(/[ \t]+/g, ' ');
+}
