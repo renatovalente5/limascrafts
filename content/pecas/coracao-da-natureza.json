@@ -1,0 +1,22 @@
+{
+  "id": "coracao-da-natureza",
+  "nome": "Coração da Natureza",
+  "nome_en": "Heart of Nature",
+  "categorias": [
+    "prendinhas"
+  ],
+  "preco": 10,
+  "unica": true,
+  "estado": "a-venda",
+  "frase": "Um coração com uma folha impressa. A folha original já secou e morreu, mas a impressão dela vai ficar para sempre. Material: faiança vidrada a 1000º C. Peça feita e pintada à mão.",
+  "frase_en": "A heart with a leaf pressed into it. The original leaf has already dried and died, but its impression will last forever. Material: glazed earthenware fired at 1000º C. Piece made and painted by hand.",
+  "medidas": "14cm x 11,50cm",
+  "medidas_en": "14cm x 11.50cm",
+  "peso": 170,
+  "fotos": [
+    "peca-2bde21cf"
+  ],
+  "data": "2026-12-09T17:30",
+  "slug_en": "heart-of-nature",
+  "ingles": "automatico"
+}
