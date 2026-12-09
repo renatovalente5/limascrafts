@@ -1,0 +1,22 @@
+{
+  "id": "coracao-amor-azul",
+  "nome": "Coração Amor azul",
+  "nome_en": "Blue Love Heart",
+  "categorias": [
+    "prendinhas"
+  ],
+  "preco": 10,
+  "unica": true,
+  "estado": "a-venda",
+  "frase": "Um coração cuja mensagem diz TUDO. O amor é universal e cura tudo. Material: faiança vidrada a 1000º C. Peça feita e pintada à mão.",
+  "frase_en": "A heart whose message says IT ALL. Love is universal and heals everything. Material: glazed earthenware fired at 1000º C. Piece made and painted by hand.",
+  "medidas": "13cm x 12,50cm",
+  "medidas_en": "13cm x 12.50cm",
+  "peso": 170,
+  "fotos": [
+    "peca-b86db858"
+  ],
+  "data": "2026-12-09T17:25",
+  "slug_en": "blue-love-heart",
+  "ingles": "automatico"
+}
