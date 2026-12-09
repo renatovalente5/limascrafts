@@ -183,6 +183,47 @@ prova('tabelaCompleta', () => {
   assert.ok(P.tabelaCompleta(t));
   assert.ok(!P.tabelaCompleta(null));
 });
+// ——— a conta do pedido, em cêntimos ———
+/* A tabela de exemplo da conta: a forma do content/portes.json, congelada aqui. */
+const T = {
+  embalagem: 0,
+  zonas: [
+    { id: 'pt', nome: 'Portugal continental', nome_en: 'Mainland Portugal', para: 'para Portugal continental', para_en: 'to mainland Portugal', gratis_a_partir: 60,
+      escaloes: [{ ate: 500, preco: 5 }, { ate: 2000, preco: 7 }, { ate: 5000, preco: 9 }, { ate: 10000, preco: 13 }] },
+    { id: 'ilhas', nome: 'Açores e Madeira', nome_en: 'Azores and Madeira', para: 'para os Açores e a Madeira', para_en: 'to the Azores and Madeira', gratis_a_partir: null,
+      escaloes: [{ ate: 500, preco: 5 }, { ate: 2000, preco: 7 }, { ate: 5000, preco: 12 }, { ate: 10000, preco: 17 }] },
+    { id: 'ue', nome: 'Outro país da União Europeia', nome_en: 'Another EU country', para: 'para a União Europeia', para_en: 'to the European Union', gratis_a_partir: null,
+      escaloes: [{ ate: 100, preco: 7 }, { ate: 250, preco: 8 }, { ate: 500, preco: 11 }, { ate: 1000, preco: 15 }, { ate: 2000, preco: 23 }] },
+  ],
+};
+const c = (itens, entrega, zona) => P.contasDoPedido(T, itens, entrega, zona);
+const pick = (r) => ({ pagavel: r.pagavel, subtotal: r.subtotal, portes: r.portes, total: r.total });
+prova('contasDoPedido: peças e portes, em cêntimos', () => {
+  assert.deepEqual(pick(c([{ preco: 12.9, peso: 400, qtd: 2 }], 'envio', 'pt')), { pagavel: true, subtotal: 2580, portes: 700, total: 3280 });
+});
+prova('contasDoPedido: os portes grátis valem sem peso', () => {
+  assert.equal(c([{ preco: 61, peso: null, qtd: 1 }], 'envio', 'pt').total, 6100);
+});
+prova('contasDoPedido: ilhas e UE', () => {
+  assert.equal(c([{ preco: 10, peso: 1500, qtd: 1 }], 'envio', 'ilhas').portes, 700);
+  assert.equal(c([{ preco: 8, peso: 90, qtd: 1 }], 'envio', 'ue').total, 1500);
+});
+prova('contasDoPedido: no atelier não há portes nem conta de portes', () => {
+  assert.deepEqual(pick(c([{ preco: 8, peso: null, qtd: 1 }], 'atelier', null)), { pagavel: true, subtotal: 800, portes: 0, total: 800 });
+  assert.equal(c([{ preco: 8, peso: null, qtd: 1 }], 'atelier', null).portesInfo, null);
+});
+prova('contasDoPedido: o que não se consegue pagar diz porquê', () => {
+  assert.equal(c([{ preco: 8, peso: null, qtd: 1 }], 'envio', 'pt').motivo, 'sem-peso');
+  assert.equal(c([{ preco: 10, peso: 2500, qtd: 1 }], 'envio', 'ue').motivo, 'acima');
+  assert.equal(c([{ preco: null, peso: 100, qtd: 1 }], 'envio', 'pt').motivo, 'peca-sem-preco');
+  assert.equal(c([], 'envio', 'pt').motivo, 'vazio');
+  assert.equal(c([{ preco: 8, peso: 100, qtd: 1 }], 'envio', 'xx').motivo, 'sem-zona');
+  assert.equal(c([{ preco: 8, peso: 100, qtd: 1 }], 'envio', 'pt').pagavel, true);
+  assert.equal(P.contasDoPedido(tabela(), [{ preco: 8, peso: 3000, qtd: 1 }], 'envio', 'pt').motivo, 'sem-preco');
+});
+prova('contasDoPedido: sem 30.000000000000004', () => {
+  assert.equal(c([{ preco: 0.1, peso: 10, qtd: 3 }], 'atelier', null).subtotal, 30);
+});
 prova('portes.mjs é um módulo puro (corre no browser e num Worker)', () => {
   const codigo = readFileSync(join(raiz, 'src', 'lib', 'portes.mjs'), 'utf8').replace(/\/\*[\s\S]*?\*\//g, '').replace(/\/\/.*$/gm, '');
   assert.ok(!/^\s*import\b/m.test(codigo), 'tem um import');

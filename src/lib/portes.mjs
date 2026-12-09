@@ -139,3 +139,21 @@ export function tabelaCompleta(tabela) {
     return eObjeto(z) && Array.isArray(z.escaloes) && z.escaloes.length > 0 && z.escaloes.every(function (e) { return eObjeto(e) && typeof e.preco === 'number'; });
   });
 }
+
+/** A conta de um pedido, em cêntimos: as peças, os portes e o total. É a mesma no browser (que a mostra) e no Worker
+ * (que cobra), por isso o servidor nunca se fia no total que o browser lhe diz.
+ * itens = [{ preco (euros), peso (gramas), qtd }]; entrega = 'envio' | 'atelier'; zona = o id da zona dos portes
+ * (ignorada no atelier, onde não há portes).
+ * → { pagavel: true, subtotal, portes, total, portesInfo } (portesInfo = o que o calcularPortes devolve, ou null no atelier)
+ *   | { pagavel: false, motivo, subtotal }, com motivo = 'vazio' | 'peca-sem-preco' | 'sem-zona' | 'sem-peso' | 'acima' | 'sem-preco' */
+export function contasDoPedido(tabela, itens, entrega, zona) {
+  if (!Array.isArray(itens) || itens.length === 0) return { pagavel: false, motivo: 'vazio', subtotal: 0 };
+  const subtotal = centimosDoPedido(itens);
+  const semPreco = itens.some(function (i) { return !eObjeto(i) || typeof i.preco !== 'number' || !Number.isFinite(i.preco) || i.preco < 0; });
+  if (semPreco) return { pagavel: false, motivo: 'peca-sem-preco', subtotal: subtotal };
+  if (entrega === 'atelier') return { pagavel: true, subtotal: subtotal, portes: 0, total: subtotal, portesInfo: null };
+  const info = calcularPortes(tabela, itens, zona);
+  if (info.estado !== 'ok' && info.estado !== 'gratis') return { pagavel: false, motivo: info.estado, subtotal: subtotal };
+  const portes = info.estado === 'gratis' ? 0 : Math.round(info.preco * 100);
+  return { pagavel: true, subtotal: subtotal, portes: portes, total: subtotal + portes, portesInfo: info };
+}
