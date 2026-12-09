@@ -1,0 +1,22 @@
+{
+  "id": "pinheirinho-branco-de-natal",
+  "nome": "Pinheirinho branco de Natal",
+  "nome_en": "White Christmas pine tree",
+  "categorias": [
+    "natal"
+  ],
+  "preco": 7,
+  "unica": true,
+  "estado": "a-venda",
+  "frase": "Um pinheirinho que está coberto de neve de cima abaixo. \nMaterial: faiança vidrada a 1000ºC. Feito completamente à mão.",
+  "frase_en": "A little pine tree that is covered in snow from top to bottom.\nMaterial: glazed earthenware fired at 1000ºC. Completely made by hand.",
+  "medidas": "11.50cm altura",
+  "medidas_en": "11.50cm height",
+  "peso": 120,
+  "fotos": [
+    "peca-1c35ac22"
+  ],
+  "data": "2026-12-09T20:29",
+  "slug_en": "white-christmas-pine-tree",
+  "ingles": "automatico"
+}
