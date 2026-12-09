@@ -3,9 +3,10 @@
   "nome": "Suporte amarelo para incenso",
   "nome_en": "Yellow incense holder",
   "categorias": [
-    "incenso"
+    "incenso",
+    "promocoes"
   ],
-  "preco": 12,
+  "preco": 10,
   "unica": true,
   "estado": "a-venda",
   "frase": "Um pratinho amarelo para queimar pauzinhos de incenso. \n\nMaterial: faiança vidrada a 1000º C. Peça feita completamente à mão.",
