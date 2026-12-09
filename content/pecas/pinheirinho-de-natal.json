@@ -1,11 +1,11 @@
 {
   "id": "pinheirinho-de-natal",
-  "nome": "Pinheirinho de Natal",
-  "nome_en": "Christmas little pine tree",
+  "nome": "Pinheirinho vermelho de Natal",
+  "nome_en": "Red Christmas pine tree",
   "categorias": [
     "natal"
   ],
-  "preco": 6,
+  "preco": 7,
   "unica": true,
   "estado": "a-venda",
   "frase": "Um pinheirinho com ar natalício, tosco e feliz. \nMaterial: faiança vidrada a 1000ºC. Feito completamente à mão.",
