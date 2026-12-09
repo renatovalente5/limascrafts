@@ -72,14 +72,13 @@ const parametros = (rede) => rede.stripe.pedidos.find((p) => p.caminho === '/che
 test('a sessão: um só meio, a língua, 30 minutos, o número da encomenda e o email', async () => {
   rede = redeFalsa();
   const env = envFalso();
-  const antes = Math.floor(Date.now() / 1000);
+  const criada = Math.floor(Date.parse(EM) / 1000);
   const r = await criarSessao(env, encomenda());
-  const depois = Math.floor(Date.now() / 1000);
   assert.match(r.id, /^cs_test_/);
   assert.ok(r.url.startsWith('https://checkout.stripe.com/'));
   assert.equal(DURACAO_SESSAO_SEGUNDOS, 1800);
   assert.equal(MARGEM_SESSAO_SEGUNDOS, 60);
-  assert.ok(r.expires_at >= antes + 1800 && r.expires_at <= depois + 1800 + 60, 'a Stripe recusa menos de 30 minutos pelo relógio dela');
+  assert.ok(r.expires_at >= criada + 1800 && r.expires_at <= criada + 1800 + 60, 'a Stripe recusa menos de 30 minutos pelo relógio dela');
   const p = parametros(rede);
   assert.equal(Number(p.get('expires_at')), r.expires_at);
   assert.equal(p.get('mode'), 'payment');
@@ -98,6 +97,23 @@ test('a sessão: um só meio, a língua, 30 minutos, o número da encomenda e o 
   const cab = rede.chamadas[0].init.headers;
   assert.equal(cab['Stripe-Version'], env.STRIPE_API_VERSION);
   assert.equal(cab.Authorization, 'Bearer sk_test_x');
+});
+
+test('repetir o criarSessao da mesma encomenda manda o mesmo pedido: a mesma chave e o mesmo expires_at', async () => {
+  rede = redeFalsa();
+  const env = envFalso();
+  const enc = encomenda();
+  const relogio = Date.now;
+  try {
+    await criarSessao(env, enc);
+    const t0 = relogio();
+    Date.now = () => t0 + 7000;
+    await criarSessao(env, enc);
+  } finally { Date.now = relogio; }
+  const [a, b] = rede.stripe.pedidos;
+  assert.equal(a.idem, `chk_${ID}`);
+  assert.equal(b.idem, a.idem);
+  assert.equal(b.params.toString(), a.params.toString(), 'a Stripe recusa a mesma chave com outro corpo');
 });
 
 test('o meio de pagamento segue a encomenda: cartão, MB WAY e Multibanco', async () => {

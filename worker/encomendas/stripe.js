@@ -108,7 +108,11 @@ export async function criarSessao(env, enc) {
   const metodo = METODO_STRIPE[enc.pagamento];
   if (!metodo) throw new Error(`meio de pagamento desconhecido: ${enc.pagamento}`);
   const pagina = `${env.SITE_URL}${PAGINA_DA_ENCOMENDA[enc.lingua]}`;
-  const expiraEm = Math.floor(Date.now() / 1000) + DURACAO_SESSAO_SEGUNDOS + MARGEM_SESSAO_SEGUNDOS;
+  // O prazo conta da hora da ENCOMENDA, não da deste pedido: repetir o criarSessao (um timeout, um 5xx) manda a mesma
+  // chave com o mesmo corpo, e a Stripe devolve a sessão original em vez de recusar por parâmetros diferentes. A
+  // encomenda nasce milissegundos antes, por isso a margem de 60 s continua a cobrir o relógio da Stripe.
+  const criada = Date.parse(enc.criada);
+  const expiraEm = (Number.isFinite(criada) ? Math.floor(criada / 1000) : Math.floor(Date.now() / 1000)) + DURACAO_SESSAO_SEGUNDOS + MARGEM_SESSAO_SEGUNDOS;
   const params = {
     ui_mode: 'hosted_page',
     mode: 'payment',
