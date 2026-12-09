@@ -3,9 +3,10 @@
   "nome": "Coração da Natureza",
   "nome_en": "Heart of Nature",
   "categorias": [
-    "prendinhas"
+    "prendinhas",
+    "promocoes"
   ],
-  "preco": 10,
+  "preco": 9,
   "unica": true,
   "estado": "a-venda",
   "frase": "Um coração com uma folha impressa. A folha original já secou e morreu, mas a impressão dela vai ficar para sempre. Material: faiança vidrada a 1000º C. Peça feita e pintada à mão.",
