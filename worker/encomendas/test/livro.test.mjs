@@ -59,15 +59,80 @@ test('uma reserva fora de prazo continua a bloquear até alguém a libertar', as
   assert.equal((await livro.reservar(r(B, [{ peca: 'prato', qtd: 1 }], { prato: 1 }))).ok, true);
 });
 
-test('uma vendida por gravar bloqueia como uma reserva, e sai com gravada()', async () => {
+test('uma vendida por gravar bloqueia como uma reserva', async () => {
   const livro = livroDeEnsaio();
   const linhas = [{ peca: 'prato', qtd: 1 }];
   await livro.reservar(r(A, linhas, { prato: 1 }));
   await livro.vender(A, linhas);
   assert.deepEqual(await livro.reservar(r(B, linhas, { prato: 1 })), { ok: false, motivo: 'vendida', peca: 'prato' });
+});
+
+test('uma venda gravada ainda bloqueia quem leu o main antes de ela entrar (lidoEm), e deixa de bloquear 60 s depois', async (t) => {
+  t.mock.timers.enable({ apis: ['Date'], now: 1000000 });
+  const livro = livroDeEnsaio();
+  const linhas = [{ peca: 'prato', qtd: 1 }];
+  await livro.reservar(r(A, linhas, { prato: 1 }));
+  await livro.vender(A, linhas);
+  t.mock.timers.tick(5000);
+  const em = Date.now();
   await livro.gravada(A);
-  /* o painel já a tem como vendida: o noMain deixa de a contar */
-  assert.equal((await livro.reservar(r(B, linhas, { prato: 1 }))).ok, true);
+  /* leu o main (ainda sem a venda) antes de a gravada entrar: a peça já foi vendida */
+  assert.deepEqual(await livro.reservar(r(B, linhas, { prato: 1 }, { lidoEm: em - 1000 })), { ok: false, motivo: 'vendida', peca: 'prato' });
+  assert.equal((await livro.reservar(r(B, linhas, { prato: 1 }))).motivo, 'vendida', 'sem lidoEm vale 0');
+  assert.equal((await livro.reservar(r(B, linhas, { prato: 1 }, { lidoEm: em + 59999 }))).motivo, 'vendida');
+  /* leu o main bem depois: o noMain já a conta */
+  assert.equal((await livro.reservar(r(B, linhas, { prato: 1 }, { lidoEm: em + 61000 }))).ok, true);
+});
+
+test('vender ou reservar de uma encomenda já gravada não faz nada', async () => {
+  const env = envFalso();
+  const livro = livroDeEnsaio(env);
+  const linhas = [{ peca: 'prato', qtd: 1 }];
+  const dados = () => JSON.stringify(env.STOCK.instancias.get('loja').ctx.dados.get('livro'));
+  await livro.vender(A, linhas);
+  await livro.gravada(A);
+  const antes = dados();
+  assert.deepEqual(await livro.vender(A, linhas), { ok: true });
+  assert.deepEqual(await livro.reservar(r(A, linhas, { prato: 1 })), { ok: true });
+  assert.equal(dados(), antes);
+  assert.deepEqual(await livro.gravada(A), { ok: true });
+  assert.equal(dados(), antes);
+});
+
+test('as gravadas com mais de 24 h saem na escrita seguinte', async (t) => {
+  t.mock.timers.enable({ apis: ['Date'], now: 1000000 });
+  const env = envFalso();
+  const livro = livroDeEnsaio(env);
+  const linhas = [{ peca: 'prato', qtd: 1 }];
+  const gravadas = () => Object.keys(env.STOCK.instancias.get('loja').ctx.dados.get('livro').gravadas);
+  await livro.vender(A, linhas);
+  await livro.gravada(A);
+  t.mock.timers.tick(23 * 3600e3);
+  await livro.vender(B, linhas);
+  assert.deepEqual(gravadas(), [A], 'com 23 h ainda fica');
+  t.mock.timers.tick(2 * 3600e3);
+  await livro.gravada(B);
+  assert.deepEqual(gravadas(), [B], 'a A, com 25 h, saiu');
+});
+
+test('linhas inválidas atiram antes de mexer no livro', async () => {
+  const env = envFalso();
+  const livro = livroDeEnsaio(env);
+  const dados = () => JSON.stringify(env.STOCK.instancias.get('loja').ctx.dados.get('livro') ?? null);
+  await livro.reservar(r(A, [{ peca: 'prato', qtd: 1 }], { prato: 1 }));
+  const antes = dados();
+  const ma = [undefined, null, [], 'prato', [{ peca: 'prato', qtd: 0 }], [{ peca: 'prato', qtd: 1.5 }], [{ peca: '', qtd: 1 }], [{ qtd: 1 }], [{ peca: 'prato', qtd: '1' }], [null]];
+  for (const linhas of ma) {
+    await assert.rejects(livro.reservar(r(B, linhas, { prato: 5 })), { message: 'linhas' }, JSON.stringify(linhas));
+    await assert.rejects(livro.vender(C, linhas), { message: 'linhas' }, JSON.stringify(linhas));
+  }
+  assert.equal(dados(), antes);
+  /* e o livro continua a funcionar */
+  assert.equal((await livro.estado(['prato'])).prato.reservadas, 1);
+  assert.equal((await livro.reservar(r(B, [{ peca: 'taca', qtd: 1 }], { taca: 1 }))).ok, true);
+  /* com reserva, o vender não precisa das linhas */
+  assert.deepEqual(await livro.vender(A), { ok: true });
+  assert.equal((await livro.estado(['prato'])).prato.vendidas, 1);
 });
 
 test('noMain 0 (ou a peça em falta): esgotada, mesmo sem reservas', async () => {
@@ -151,8 +216,21 @@ test('libertar, gravada e vender podem repetir-se sem efeito', async () => {
   assert.equal(dados(), depois);
   const vendida = JSON.parse(depois).vendidas[B];
   assert.deepEqual([vendida.linhas, vendida.tentativas, vendida.avisada], [linhas, 0, false]);
+  /* o alarme da Tarefa 10 mexe em tentativas e avisada: um vender repetido não as pode repor, nem mudar o desde */
+  for (const [enc, vindaDeReserva] of [[B, false], [C, true]]) {
+    if (vindaDeReserva) {
+      await livro.reservar(r(C, linhas, { prato: 5 }));
+      await livro.vender(C);
+    }
+    const guardada = env.STOCK.instancias.get('loja').ctx.dados.get('livro').vendidas[enc];
+    Object.assign(guardada, { tentativas: 2, avisada: true, desde: 12345 });
+    await livro.vender(enc, [{ peca: 'prato', qtd: 3 }]);
+    await livro.vender(enc);
+    assert.deepEqual(env.STOCK.instancias.get('loja').ctx.dados.get('livro').vendidas[enc], { linhas, tentativas: 2, avisada: true, desde: 12345 }, vindaDeReserva ? 'de uma reserva' : 'sem reserva');
+  }
   assert.deepEqual(await livro.gravada(B), { ok: true });
   assert.deepEqual(await livro.gravada(B), { ok: true });
+  await livro.gravada(C);
   assert.deepEqual(await livro.estado(['prato']), {});
 });
 
@@ -189,4 +267,30 @@ test('pendentesDe: as mais recentes primeiro, sem as vendidas', async (t) => {
     { encomenda: A, qtd: 1, ate: 111, criada: 1000 },
   ]);
   assert.deepEqual(await livro.pendentesDe('prato'), []);
+});
+
+test('reservada: o ate é o mais tardio «para mostrar» entre as reservas da peça', async () => {
+  const livro = livroDeEnsaio();
+  const tacas = [{ peca: 'tacas', qtd: 1 }];
+  const noMain = { tacas: 2 };
+  const ateCartao = Date.now() + 35 * 60e3;
+  await livro.reservar(r(A, tacas, noMain, { ate: ateCartao }));
+  await livro.reservar(r(B, tacas, noMain, { metodo: 'multibanco', email: 'e2', ate: ateCartao - 1000 }));
+  const validade = ateCartao + 5 * 86400e3;
+  await livro.estender(B, validade);
+  const recusa = await livro.reservar(r(C, tacas, noMain));
+  assert.deepEqual(recusa, { ok: false, motivo: 'reservada', peca: 'tacas', ate: validade });
+  assert.equal((await livro.estado(['tacas'])).tacas.ate, validade, 'o mesmo que o estado() dá');
+});
+
+test('estado().multibanco só é true quando TODAS as reservas da peça são referências Multibanco', async () => {
+  const livro = livroDeEnsaio();
+  const tacas = [{ peca: 'tacas', qtd: 1 }];
+  const noMain = { tacas: 3 };
+  await livro.reservar(r(A, tacas, noMain, { metodo: 'multibanco' }));
+  assert.equal((await livro.estado(['tacas'])).tacas.multibanco, false, 'Multibanco ainda sem referência');
+  await livro.estender(A, Date.now() + 86400e3);
+  assert.equal((await livro.estado(['tacas'])).tacas.multibanco, true);
+  await livro.reservar(r(B, tacas, noMain, { email: 'e2' }));
+  assert.equal((await livro.estado(['tacas'])).tacas.multibanco, false, 'uma reserva de cartão desfaz-o');
 });

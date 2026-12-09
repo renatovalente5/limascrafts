@@ -2,12 +2,21 @@
    inteira; cada método que muda alguma coisa lê, confere e grava dentro de um blockConcurrencyWhile, sem mais nenhum
    I/O lá dentro. Os tempos vão em ms. Tudo numa chave, 'livro':
    { reservas: { [encomenda]: { linhas, ate, validade, metodo, email, referencia, criada } },
-     vendidas: { [encomenda]: { linhas, desde, tentativas, avisada } } }
+     vendidas: { [encomenda]: { linhas, desde, tentativas, avisada } },
+     gravadas: { [encomenda]: { linhas, em } } }
+   As gravadas são vendas que o painel já tem: ficam 24 h só para travar quem leu o main antes de elas entrarem.
    Uma reserva só sai por libertar() (ou vender()); o `ate` nunca a liberta sozinho. */
 import { DurableObject } from 'cloudflare:workers';
 
 const CHAVE = 'livro';
 const FOLGA_DA_REFERENCIA = 3600000; // 1 h depois da validade da referência Multibanco
+const GUARDA_DAS_GRAVADAS = 24 * 3600000; // quanto tempo uma venda gravada fica no livro
+const MARGEM_DA_LEITURA = 60000; // a replicação do GitHub e os relógios não são exatos
+const LINHAS_INVALIDAS = Symbol('linhas');
+
+/* Uma lista de linhas que o livro aceita: não vazia, cada uma { peca: texto não vazio, qtd: inteiro >= 1 }. */
+const linhasValidas = (linhas) => Array.isArray(linhas) && linhas.length > 0
+  && linhas.every((l) => l && typeof l.peca === 'string' && l.peca !== '' && Number.isInteger(l.qtd) && l.qtd >= 1);
 
 /* A hora «para mostrar» de uma reserva: a validade, se já tem referência Multibanco; senão o seu `ate`. */
 const paraMostrar = (r) => (r.referencia ? r.validade : r.ate);
@@ -19,17 +28,21 @@ function porPeca(linhas) {
   return m;
 }
 
-/* Quanto há de cada peça num conjunto de encomendas (reservas ou vendidas). */
+/* Quanto há de cada peça num conjunto de encomendas (reservas, vendidas ou gravadas). */
 function somar(conjunto, peca) {
   let n = 0;
   for (const { linhas } of Object.values(conjunto)) for (const l of linhas) if (l.peca === peca) n += l.qtd;
   return n;
 }
 
+/* As gravadas que ainda contam para quem leu o main em `lidoEm`: as que entraram depois (com margem) de ele o ler. */
+const gravadasQueContam = (gravadas, lidoEm) =>
+  Object.fromEntries(Object.entries(gravadas).filter(([, g]) => lidoEm < g.em + MARGEM_DA_LEITURA));
+
 export class LivroDasReservas extends DurableObject {
   async #ler() {
     const l = (await this.ctx.storage.get(CHAVE)) || {};
-    return { reservas: l.reservas || {}, vendidas: l.vendidas || {} };
+    return { reservas: l.reservas || {}, vendidas: l.vendidas || {}, gravadas: l.gravadas || {} };
   }
 
   /* Lê, deixa `corpo` decidir e grava (se ele devolver `gravar`), tudo dentro do mesmo bloco. */
@@ -37,16 +50,23 @@ export class LivroDasReservas extends DurableObject {
     return this.ctx.blockConcurrencyWhile(async () => {
       const livro = await this.#ler();
       const { resposta, gravar } = corpo(livro);
-      if (gravar) await this.ctx.storage.put(CHAVE, livro);
+      if (gravar) {
+        for (const [enc, g] of Object.entries(livro.gravadas)) if (g.em < Date.now() - GUARDA_DAS_GRAVADAS) delete livro.gravadas[enc];
+        await this.ctx.storage.put(CHAVE, livro);
+      }
       return resposta;
     });
   }
 
-  reservar({ encomenda, linhas, noMain, ate, metodo, email }) {
+  /* `lidoEm`: a hora (ms) a que quem pede começou a ler o main; sem ela, 0. */
+  async reservar({ encomenda, linhas, noMain, ate, metodo, email, lidoEm = 0 }) {
+    /* As linhas conferem-se antes do bloco: um erro lá dentro reinicia o objeto. */
+    if (!linhasValidas(linhas)) throw new Error('linhas');
     return this.#mudar((livro) => {
-      const { reservas, vendidas } = livro;
+      const { reservas, vendidas, gravadas } = livro;
       /* Uma repetição do mesmo pedido (RPC repetido) não conta duas vezes nem choca consigo própria. */
-      if (reservas[encomenda] || vendidas[encomenda]) return { resposta: { ok: true } };
+      if (reservas[encomenda] || vendidas[encomenda] || gravadas[encomenda]) return { resposta: { ok: true } };
+      const aindaContam = gravadasQueContam(gravadas, lidoEm);
 
       if (metodo === 'multibanco') {
         const aberta = Object.entries(reservas).find(([, r]) => r.metodo === 'multibanco' && r.email === email);
@@ -56,7 +76,7 @@ export class LivroDasReservas extends DurableObject {
       for (const [peca, qtd] of porPeca(linhas)) {
         const main = noMain[peca] || 0;
         const reservadas = somar(reservas, peca);
-        const vendidasPorGravar = somar(vendidas, peca);
+        const vendidasPorGravar = somar(vendidas, peca) + somar(aindaContam, peca);
         if (main - reservadas - vendidasPorGravar >= qtd) continue;
         if (main < qtd) return { resposta: { ok: false, motivo: 'esgotada', peca } };
         if (main - vendidasPorGravar < qtd) return { resposta: { ok: false, motivo: 'vendida', peca } };
@@ -100,25 +120,29 @@ export class LivroDasReservas extends DurableObject {
   }
 
   /* A reserva (ou, se já não existir, as `linhas`) passa a vendida por gravar no painel. */
-  vender(encomenda, linhas) {
-    return this.#mudar(({ reservas, vendidas }) => {
-      if (vendidas[encomenda]) {
-        const havia = !!reservas[encomenda];
-        delete reservas[encomenda];
-        return { resposta: { ok: true }, gravar: havia };
-      }
+  async vender(encomenda, linhas) {
+    const resposta = await this.#mudar(({ reservas, vendidas, gravadas }) => {
+      if (vendidas[encomenda] || gravadas[encomenda]) return { resposta: { ok: true } };
       const reserva = reservas[encomenda];
-      vendidas[encomenda] = { linhas: reserva ? reserva.linhas : linhas, desde: Date.now(), tentativas: 0, avisada: false };
+      const dela = reserva ? reserva.linhas : linhas;
+      if (!linhasValidas(dela)) return { resposta: LINHAS_INVALIDAS };
+      vendidas[encomenda] = { linhas: dela, desde: Date.now(), tentativas: 0, avisada: false };
       delete reservas[encomenda];
       return { resposta: { ok: true }, gravar: true };
     });
+    /* O erro atira-se depois do bloco, com o livro intacto. */
+    if (resposta === LINHAS_INVALIDAS) throw new Error('linhas');
+    return resposta;
   }
 
-  /* O painel já tem a venda gravada: sai das vendidas por gravar. */
+  /* O painel já tem a venda gravada: passa das vendidas por gravar às gravadas, que ainda travam (24 h) quem leu o main
+     antes dela. */
   gravada(encomenda) {
-    return this.#mudar(({ vendidas }) => {
-      if (!vendidas[encomenda]) return { resposta: { ok: true } };
+    return this.#mudar(({ vendidas, gravadas }) => {
+      const venda = vendidas[encomenda];
+      if (!venda) return { resposta: { ok: true } };
       delete vendidas[encomenda];
+      gravadas[encomenda] = { linhas: venda.linhas, em: Date.now() };
       return { resposta: { ok: true }, gravar: true };
     });
   }
