@@ -426,6 +426,9 @@ a { text-underline-offset: .18em; text-decoration-thickness: 1.5px; }
 /* a 1.ª frase como o resto (a 8 dez, maior e mais clara, parecia à Clarisa «letras diferentes do resto») */
 .sobre__entrada { margin-top: 16px; font-size: 1.06rem; }
 .sobre__texto p:not(.sobre__entrada) { margin-top: 14px; font-size: 1.06rem; }
+/* justificado, a pedido da Clarisa (9 dez 2026: «alinhar o texto do lado direito, para ficar direitinho»); a divisão
+   silábica evita os buracos entre as palavras na coluna estreita do telemóvel */
+.sobre__texto p { text-align: justify; -webkit-hyphens: auto; hyphens: auto; }
 .sobre__texto .botao { margin-top: 30px; }
 @media (max-width: 860px) {
   .sobre { grid-template-columns: minmax(0, 1fr); gap: 26px; }

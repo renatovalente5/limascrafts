@@ -51,11 +51,11 @@ export const EN = {
   'A Clarisa com um gato branco': 'Clarisa with a white cat',
   'Letras de cerâmica azuis: «Casa Lima»': 'Blue ceramic letters: “Casa Lima”',
   'Paderne ao pôr do sol': 'Paderne at sunset',
-  'Vim da Roménia, apaixonei-me pelo barro em 2017 e hoje trabalho em Paderne com os meus gatos, que são os ajudantes de serviço.':
-    'I came from Romania, fell in love with clay in 2017 and now work in Paderne with my cats, who are my helpers on duty.',
+  'Sou uma cidadã do mundo apaixonada pelo barro, pelas cores e pelos gatos, que são os meus ajudantes de serviço aqui, no meu atelier de Paderne.':
+    'I’m a citizen of the world, in love with clay, colours and cats, who are my helpers on duty here, in my studio in Paderne.',
   'A minha história': 'My story',
   'Tem uma ideia?': 'Have an idea?',
-  'Faço presépios com a família e pratos com uma frase.': 'I make nativity scenes of your family and plates with a phrase.',
+  'Posso personalizar artigos ao seu gosto. Vamos criar juntos algo inesquecível!': 'I can personalise pieces to your taste. Let’s create something unforgettable together!',
   'Contar a minha ideia': 'Tell me your idea',
 
   // ——— a loja e a ficha ———

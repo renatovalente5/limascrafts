@@ -223,7 +223,7 @@ ${pastilhasCategorias(null)}
   </figure>
   <div class="ola__texto">
     <h2 id="t-ola">${esc(SOBRE.titulo)}</h2>
-    <p>${t('Vim da Roménia, apaixonei-me pelo barro em 2017 e hoje trabalho em Paderne com os meus gatos, que são os ajudantes de serviço.')}</p>
+    <p>${t('Sou uma cidadã do mundo apaixonada pelo barro, pelas cores e pelos gatos, que são os meus ajudantes de serviço aqui, no meu atelier de Paderne.')}</p>
     <a class="ver-tudo" href="${url('/sobre/')}">${t('A minha história')} ${icone('seta')}</a>
   </div>
 </section>
@@ -233,7 +233,7 @@ ${pastilhasCategorias(null)}
     <span class="convite__foto">${foto('encomenda-coracao', { alt: '', sizes: '96px' })}</span>
     <div class="convite__texto">
       <h2 id="t-conv">${t('Tem uma ideia?')}</h2>
-      <p>${t('Faço presépios com a família e pratos com uma frase.')}</p>
+      <p>${t('Posso personalizar artigos ao seu gosto. Vamos criar juntos algo inesquecível!')}</p>
     </div>
     <a class="botao botao--principal" href="${url('/por-encomenda/')}">${t('Contar a minha ideia')}</a>
   </div>
