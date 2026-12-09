@@ -16,7 +16,7 @@ const LINHAS_INVALIDAS = Symbol('linhas');
 
 /* Uma lista de linhas que o livro aceita: não vazia, cada uma { peca: texto não vazio, qtd: inteiro >= 1 }. */
 const linhasValidas = (linhas) => Array.isArray(linhas) && linhas.length > 0
-  && linhas.every((l) => l && typeof l.peca === 'string' && l.peca !== '' && Number.isInteger(l.qtd) && l.qtd >= 1);
+  && Array.from(linhas).every((l) => l && typeof l.peca === 'string' && l.peca !== '' && Number.isInteger(l.qtd) && l.qtd >= 1);
 
 /* A hora «para mostrar» de uma reserva: a validade, se já tem referência Multibanco; senão o seu `ate`. */
 const paraMostrar = (r) => (r.referencia ? r.validade : r.ate);
@@ -58,10 +58,12 @@ export class LivroDasReservas extends DurableObject {
     });
   }
 
-  /* `lidoEm`: a hora (ms) a que quem pede começou a ler o main; sem ela, 0. */
-  async reservar({ encomenda, linhas, noMain, ate, metodo, email, lidoEm = 0 }) {
-    /* As linhas conferem-se antes do bloco: um erro lá dentro reinicia o objeto. */
+  /* `lidoEm`: a hora (ms) a que quem pede começou a ler o main; sem ela (ou se não for um número), 0. */
+  async reservar({ encomenda, linhas, noMain, ate, metodo, email, lidoEm }) {
+    /* Tudo se confere antes do bloco: um erro lá dentro reinicia o objeto. */
     if (!linhasValidas(linhas)) throw new Error('linhas');
+    if (!noMain || typeof noMain !== 'object' || Array.isArray(noMain)) throw new Error('noMain');
+    if (!Number.isFinite(lidoEm)) lidoEm = 0;
     return this.#mudar((livro) => {
       const { reservas, vendidas, gravadas } = livro;
       /* Uma repetição do mesmo pedido (RPC repetido) não conta duas vezes nem choca consigo própria. */
