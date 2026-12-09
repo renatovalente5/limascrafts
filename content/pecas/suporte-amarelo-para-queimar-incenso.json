@@ -1,0 +1,24 @@
+{
+  "id": "suporte-amarelo-para-queimar-incenso",
+  "nome": "Suporte amarelo para queimar incenso",
+  "nome_en": "Yellow incense holder",
+  "categorias": [
+    "incenso",
+    "promocoes"
+  ],
+  "preco": 10,
+  "unica": true,
+  "estado": "a-venda",
+  "frase": "Um pratinho amarelo para queimar pauzinhos de incenso. \n\nMaterial: faiança vidrada a 1000º C. Peça feita completamente à mão.",
+  "frase_en": "A little yellow dish for burning incense sticks.\n\nMaterial: glazed earthenware fired at 1000º C. Piece made completely by hand.",
+  "medidas": "12cm",
+  "medidas_en": "12cm",
+  "peso": 130,
+  "fotos": [
+    "peca-dc22dde2",
+    "peca-0c08bca1"
+  ],
+  "data": "2026-12-09T16:23",
+  "slug_en": "yellow-incense-holder-3",
+  "ingles": "automatico"
+}
