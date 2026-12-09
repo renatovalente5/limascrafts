@@ -1,0 +1,22 @@
+{
+  "id": "pinheirinho-de-natal",
+  "nome": "Pinheirinho de Natal",
+  "nome_en": "Christmas little pine tree",
+  "categorias": [
+    "natal"
+  ],
+  "preco": 6,
+  "unica": true,
+  "estado": "a-venda",
+  "frase": "Um pinheirinho com ar natalício, tosco e feliz. \nMaterial: faiança vidrada a 1000ºC. Feito completamente à mão.",
+  "frase_en": "A little pine tree with a festive, rustic and happy feel. \nMaterial: glazed earthenware fired at 1000ºC. Completely made by hand.",
+  "medidas": "11.50cm altura",
+  "medidas_en": "11.50cm height",
+  "peso": 120,
+  "fotos": [
+    "peca-3ec73af4"
+  ],
+  "data": "2026-12-09T20:23",
+  "slug_en": "christmas-little-pine-tree",
+  "ingles": "automatico"
+}
