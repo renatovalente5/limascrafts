@@ -65,4 +65,20 @@ export default {
   'Vendido por {nome}.': 'Sold by {nome}.',
   'Qualquer dúvida, responda a este email.': 'If you have any questions, just reply to this email.',
   'Recebeu este email porque fez uma encomenda em {dominio}. É sobre a sua encomenda, não é publicidade.': 'You are receiving this email because you placed an order at {dominio}. It is about your order, not advertising.',
+
+  // index.js (as rotas públicas)
+  'O pagamento no site ainda não está ligado.': 'Payment on the site is not switched on yet.',
+  'Não consegui confirmar os preços agora. Tente daqui a um minuto.': 'I could not confirm the prices just now. Please try again in a minute.',
+  'Não consegui confirmar as peças. Tente daqui a pouco.': 'I could not confirm the items. Please try again shortly.',
+  '{nome} já não está à venda.': '{nome} is no longer for sale.',
+  'Esta peça já não está à venda.': 'This item is no longer for sale.',
+  'A quantidade pedida de {nome} já não está disponível.': 'The quantity requested of {nome} is no longer available.',
+  'A opção escolhida para {nome} não existe.': 'The option chosen for {nome} does not exist.',
+  'Não consegui calcular os portes desta encomenda. Confirme a entrega e a morada.': 'I could not work out the shipping for this order. Please check the delivery choice and address.',
+  'Os preços mudaram entretanto. Confirme o total e carregue outra vez em «Encomendar e pagar».': 'Prices have changed in the meantime. Please check the total and press “Place order and pay” again.',
+  '{nome} está reservada por outra pessoa neste momento.': '{nome} is reserved by someone else at the moment.',
+  '{nome} acabou de ser vendida.': '{nome} has just been sold.',
+  'Já tem uma referência Multibanco por pagar. Pague essa primeiro, ou escolha outro meio.': 'You already have a Multibanco reference waiting to be paid. Pay that one first, or choose another payment method.',
+  'Não consegui abrir o pagamento. Tente outra vez daqui a pouco.': 'I could not open the payment page. Please try again shortly.',
+  'Não consegui registar a encomenda agora. Tente daqui a pouco.': 'I could not record the order just now. Please try again shortly.',
 };
