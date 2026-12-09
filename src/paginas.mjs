@@ -1,6 +1,6 @@
 // A lista das páginas, na língua da construção. O pg.caminho é sempre o português ('/loja/pratos/'): o url() e o
 // absoluto() traduzem-no ('/en/shop/plates/'). A 404 só se faz em português (o GitHub Pages só tem uma).
-import { MARCA, pecas, categorias, categoriaDa, maximoDe, jpgDe, IMAGENS, absoluto, url, fotoUrl, t, tx, emIngles, esgotada } from './util.mjs';
+import { MARCA, pecas, categorias, categoriaDa, maximoDe, jpgDe, aVenda, IMAGENS, absoluto, url, fotoUrl, t, tx, emIngles, esgotada } from './util.mjs';
 import { TERMOS, PRIVACIDADE, ENCOMENDAR, SOBRE, CONTACTOS, POR_ENCOMENDA, HISTORIA } from './conteudo.mjs';
 import { ldInicio } from './layout.mjs';
 
@@ -78,6 +78,17 @@ export function listaDePaginas(v) {
   L.push({ id: 'privacidade', caminho: '/privacidade/', titulo: PRIVACIDADE.titulo, corpo: v.legal(PRIVACIDADE), indexar: false, classe: 'pg-legal' });
   if (!EN) L.push({ id: 'erro', caminho: '/404.html', titulo: 'Página não encontrada', corpo: v.erro(), indexar: false });
   return L;
+}
+
+/** O /loja.json, que o Worker das encomendas lê: os dados da empresa para os emails e as faturas, o prazo, e uma
+ * fotografia (endereço absoluto) por peça à venda. Não leva a morada. */
+export function lojaJson() {
+  return {
+    versao: 1,
+    empresa: { nome: MARCA.empresa.nome, nif: MARCA.empresa.nif, email: MARCA.email },
+    prazo: { pt: MARCA.prazo, en: MARCA.prazo_en },
+    fotos: Object.fromEntries(pecas.filter(aVenda).map((p) => [p.id, jpgDe(p.fotos[0])])),
+  };
 }
 
 /** As peças para a página do pedido, nesta língua (o site.js lê-as de /pecas.json ou de /en/pecas.json): as do site,

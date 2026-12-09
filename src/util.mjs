@@ -47,8 +47,9 @@ export const TODAS = Object.entries(NEUTRO.pecas).map(([id, p]) => ({ ...p, id }
 export const EFEITOS = NEUTRO.efeitos;
 export const ANO = 2026;
 
-// A configuração da construção (src/build.mjs preenche-a a partir da linha de comandos).
-export const CFG = { lingua: 'pt', base: '', site: 'http://127.0.0.1:8981', previa: true, versao: '1' };
+// A configuração da construção (src/build.mjs preenche-a a partir da linha de comandos). `api` é o endereço do Worker das
+// encomendas (vazio = as encomendas continuam a ser pedidos por email).
+export const CFG = { lingua: 'pt', base: '', site: 'http://127.0.0.1:8981', previa: true, versao: '1', api: '' };
 
 export const LINGUAS = ['pt', 'en'];
 export const PREFIXO = { pt: '', en: '/en' };

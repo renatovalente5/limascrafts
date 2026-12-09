@@ -8,7 +8,7 @@ import { mkdirSync, writeFileSync, cpSync, rmSync, existsSync, copyFileSync, rea
 import { join, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import {
-  CFG, LINGUAS, PREFIXO, FALTA, PROBLEMAS, IMAGENS, HTML_LANG, traduzCaminho, absoluto, urlNaLingua, esc, reencaminhamentosDasEscondidas,
+  CFG, MARCA, LINGUAS, PREFIXO, FALTA, PROBLEMAS, IMAGENS, HTML_LANG, traduzCaminho, absoluto, urlNaLingua, esc, reencaminhamentosDasEscondidas,
 } from './util.mjs';
 
 const raiz = join(dirname(fileURLToPath(import.meta.url)), '..');
@@ -20,6 +20,8 @@ CFG.lingua = args.lingua || 'pt';
 if (!LINGUAS.includes(CFG.lingua)) throw new Error(`Língua desconhecida: ${CFG.lingua}`);
 CFG.base = (args.base || '').replace(/\/$/, '');
 CFG.site = (args.site || CFG.site).replace(/\/$/, '');
+// o Worker das encomendas: o --api=, senão o do content/marca.json (que só ganha o campo quando o Worker entra no ar)
+CFG.api = String(args.api || MARCA.encomendas || '').replace(/\/$/, '');
 CFG.previa = args.final !== 'sim';
 CFG.versao = args.versao || String(Date.now()).slice(-6);
 const saida = join(raiz, args.saida || '_site');
@@ -43,7 +45,7 @@ if (bloqueia.length) {
 
 const { variante } = await import('./site.mjs');
 const { documento } = await import('./layout.mjs');
-const { listaDePaginas, pecasJson } = await import('./paginas.mjs');
+const { listaDePaginas, pecasJson, lojaJson } = await import('./paginas.mjs');
 
 if (limpar) {
   if (existsSync(saida)) rmSync(saida, { recursive: true, force: true });
@@ -77,6 +79,8 @@ function escrever(caminho, html) {
 const paginas = listaDePaginas(variante);
 for (const pg of paginas) escrever(traduzCaminho(pg.caminho), documento(variante, pg));
 escrever(`${PREFIXO[CFG.lingua]}/pecas.json`, JSON.stringify(pecasJson()));
+// os dados da empresa e uma fotografia por peça, para o Worker das encomendas: um só, na raiz (a passagem portuguesa)
+if (CFG.lingua === 'pt') escrever('/loja.json', JSON.stringify(lojaJson()));
 
 /** Um reencaminhamento (noindex): `endereco` → a página `para` (o caminho português), na língua `lingua`. */
 let stubs = 0;

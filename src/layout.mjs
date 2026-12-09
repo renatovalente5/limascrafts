@@ -24,7 +24,7 @@ export function documento(v, pg) {
   const q = `?v=${CFG.versao}`;
   const ic = (f) => asset(`/assets/marca/${f}`);
   return `<!doctype html>
-<html lang="${HTML_LANG[lingua]}" data-base="${esc(CFG.base + PREFIXO[lingua])}" data-email="${esc(MARCA.email)}" data-ig="${esc(MARCA.instagram)}">
+<html lang="${HTML_LANG[lingua]}" data-base="${esc(CFG.base + PREFIXO[lingua])}" data-email="${esc(MARCA.email)}" data-ig="${esc(MARCA.instagram)}"${CFG.api ? ` data-api="${esc(CFG.api)}"` : ''}>
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">

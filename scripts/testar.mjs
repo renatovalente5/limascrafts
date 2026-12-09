@@ -14,7 +14,7 @@ import { fileURLToPath } from 'node:url';
 import vm from 'node:vm';
 import { procurarFrasesProibidas } from '../legal-comum/index.mjs';
 import {
-  traduzCaminho, HTML_LANG, PREFIXO, pecas, pecasDe, categorias, IMAGENS, esgotada, reencaminhamentosDasEscondidas, PORTES, esc,
+  traduzCaminho, HTML_LANG, PREFIXO, MARCA, pecas, pecasDe, aVenda, categorias, IMAGENS, esgotada, reencaminhamentosDasEscondidas, PORTES, esc,
 } from '../src/util.mjs';
 import * as Portes from '../src/lib/portes.mjs';
 import * as R from '../src/lib/regras.mjs';
@@ -22,6 +22,9 @@ import { PREFIXOS_ANTIGOS, CAMINHOS_ANTIGOS } from '../src/reencaminhar.mjs';
 
 const raiz = join(dirname(fileURLToPath(import.meta.url)), '..');
 const args = process.argv.slice(2).filter((a) => !a.startsWith('--'));
+// --api=<url>: o endereço do Worker das encomendas com que o site foi construído (sem ele, o do content/marca.json, se houver)
+const apiArg = process.argv.find((a) => a.startsWith('--api='));
+const apiEsperada = (apiArg ? apiArg.slice('--api='.length) : MARCA.encomendas || '').replace(/\/$/, '');
 const final = process.argv.includes('--final');
 const site = join(raiz, args[0] || '_site');
 const base = (args[1] || '').replace(/\/$/, '');
@@ -414,6 +417,41 @@ for (const [, { f, h }] of paginas) {
 if (!pastilhas) falha('/', 'nenhuma pastilha de categoria com fotografia');
 // as fotografias das peças do site existem todas
 for (const p of pecas) for (const f of [...p.fotos, ...(p.opcoes?.valores || []).map((o) => o.foto)]) if (f && !IMAGENS[f]) falha(`content/pecas/${p.id}.json`, `fotografia desconhecida ${f}`);
+
+// ——— o /loja.json (para o Worker das encomendas), o data-api e o logótipo dos emails ———
+{
+  const fLoja = join(site, 'loja.json');
+  if (!existsSync(fLoja)) falha('/loja.json', 'falta o loja.json');
+  else {
+    const loja = JSON.parse(readFileSync(fLoja, 'utf8'));
+    if (loja.versao !== 1) falha('/loja.json', `a versão devia ser 1 e é ${loja.versao}`);
+    if (!/^\d{9}$/.test(String(loja.empresa?.nif ?? ''))) falha('/loja.json', 'o NIF da empresa devia ter 9 algarismos');
+    if (loja.empresa?.email !== 'limascrafts@gmail.com') falha('/loja.json', 'o email da empresa devia ser limascrafts@gmail.com');
+    if (!loja.empresa?.nome) falha('/loja.json', 'falta o nome da empresa');
+    for (const l of ['pt', 'en']) if (!String(loja.prazo?.[l] ?? '').trim()) falha('/loja.json', `falta o prazo em ${l}`);
+    if (Object.keys(loja).sort().join() !== 'empresa,fotos,prazo,versao') falha('/loja.json', `as chaves de topo são ${Object.keys(loja).join(', ')}`);
+    const morada = String(MARCA.empresa?.morada ?? '').trim();
+    const valores = (v) => (v && typeof v === 'object' ? Object.values(v).flatMap(valores) : [String(v)]);
+    if (morada && valores(loja).some((v) => v.includes(morada))) falha('/loja.json', 'o loja.json tem a morada');
+    const ids = pecas.filter(aVenda).map((p) => p.id).sort().join();
+    if (Object.keys(loja.fotos || {}).sort().join() !== ids) falha('/loja.json', 'as fotos não são uma por peça à venda');
+    for (const [id, u] of Object.entries(loja.fotos || {})) if (!/^https?:\/\/.+\.jpg$/.test(u)) falha('/loja.json', `a foto de ${id} não é um endereço absoluto de uma imagem`);
+  }
+  if (existsSync(join(site, 'en', 'loja.json'))) falha('/en/loja.json', 'o loja.json só se escreve na passagem portuguesa');
+  for (const [, { f, h }] of paginas) {
+    const m = h.match(/<html\b[^>]*?\sdata-api="([^"]*)"/);
+    if (!apiEsperada) { if (m) falha(f, 'tem data-api e não devia (sem Worker)'); continue; }
+    if (!m) falha(f, 'falta o data-api'); else if (m[1] !== apiEsperada) falha(f, `o data-api é ${m[1]} e devia ser ${apiEsperada}`);
+  }
+  if (apiEsperada && !/^(https:\/\/|http:\/\/127\.0\.0\.1:)/.test(apiEsperada)) falha('data-api', 'o endereço do Worker devia começar por https:// ou http://127.0.0.1:');
+  const fLogo = join(site, 'assets', 'marca', 'logo-email.png');
+  if (!existsSync(fLogo)) falha('/assets/marca/logo-email.png', 'falta o logótipo dos emails');
+  else {
+    const png = readFileSync(fLogo);
+    if (png.length < 24 || png.subarray(0, 8).toString('hex') !== '89504e470d0a1a0a') falha('/assets/marca/logo-email.png', 'não é um PNG');
+    else if (png.readUInt32BE(16) > 600) falha('/assets/marca/logo-email.png', `tem ${png.readUInt32BE(16)} px de largura (no máximo 600)`);
+  }
+}
 
 if (erros.length) { console.error(`${erros.length} problema(s):\n` + erros.slice(0, 80).join('\n')); process.exit(1); }
 const nPt = [...paginas.keys()].filter((e) => !e.startsWith('/en/')).length;
