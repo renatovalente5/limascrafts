@@ -221,6 +221,23 @@ prova('contasDoPedido: o que não se consegue pagar diz porquê', () => {
   assert.equal(c([{ preco: 8, peso: 100, qtd: 1 }], 'envio', 'pt').pagavel, true);
   assert.equal(P.contasDoPedido(tabela(), [{ preco: 8, peso: 3000, qtd: 1 }], 'envio', 'pt').motivo, 'sem-preco');
 });
+prova('contasDoPedido: linhas sem quantidade válida são ignoradas', () => {
+  const r0 = c([{ preco: 8, peso: 100, qtd: 0 }], 'atelier', null);
+  assert.equal(r0.pagavel, false);
+  assert.equal(r0.motivo, 'vazio');
+  assert.deepEqual(pick(c([{ preco: 8, peso: 100, qtd: 1 }, { preco: 5, peso: 100, qtd: 0 }], 'atelier', null)),
+    { pagavel: true, subtotal: 800, portes: 0, total: 800 });
+  for (const qtd of [-1, 1.5, NaN, '2', undefined]) {
+    assert.deepEqual(pick(c([{ preco: 8, peso: 100, qtd: 1 }, { preco: 5, peso: 100, qtd }], 'atelier', null)),
+      { pagavel: true, subtotal: 800, portes: 0, total: 800 }, 'qtd ' + String(qtd));
+    assert.equal(c([{ preco: 5, peso: 100, qtd }], 'envio', 'pt').motivo, 'vazio');
+  }
+});
+prova('contasDoPedido: uma linha de quantidade inválida e sem preço não dá peca-sem-preco', () => {
+  const r = c([{ preco: 8, peso: 100, qtd: 1 }, { preco: null, peso: 100, qtd: 0 }], 'atelier', null);
+  assert.equal(r.pagavel, true);
+  assert.equal(r.subtotal, 800);
+});
 prova('contasDoPedido: sem 30.000000000000004', () => {
   assert.equal(c([{ preco: 0.1, peso: 10, qtd: 3 }], 'atelier', null).subtotal, 30);
 });

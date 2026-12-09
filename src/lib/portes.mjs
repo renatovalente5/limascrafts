@@ -147,7 +147,9 @@ export function tabelaCompleta(tabela) {
  * → { pagavel: true, subtotal, portes, total, portesInfo } (portesInfo = o que o calcularPortes devolve, ou null no atelier)
  *   | { pagavel: false, motivo, subtotal }, com motivo = 'vazio' | 'peca-sem-preco' | 'sem-zona' | 'sem-peso' | 'acima' | 'sem-preco' */
 export function contasDoPedido(tabela, itens, entrega, zona) {
-  if (!Array.isArray(itens) || itens.length === 0) return { pagavel: false, motivo: 'vazio', subtotal: 0 };
+  // Só contam as linhas com uma quantidade inteira de 1 para cima; as outras ignoram-se, e sem nenhuma o pedido é vazio.
+  itens = Array.isArray(itens) ? itens.filter(function (i) { return eObjeto(i) && inteiroPositivo(i.qtd); }) : [];
+  if (itens.length === 0) return { pagavel: false, motivo: 'vazio', subtotal: 0 };
   const subtotal = centimosDoPedido(itens);
   const semPreco = itens.some(function (i) { return !eObjeto(i) || typeof i.preco !== 'number' || !Number.isFinite(i.preco) || i.preco < 0; });
   if (semPreco) return { pagavel: false, motivo: 'peca-sem-preco', subtotal: subtotal };
