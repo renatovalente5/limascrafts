@@ -112,3 +112,12 @@ test('os KV: id de 32 caracteres hexadecimais, ou POR-CRIAR', () => {
   const [a, b] = [T.kv_namespaces[0].id, ENSAIO.kv_namespaces[0].id];
   assert.ok(a === 'POR-CRIAR' || a !== b, 'o ensaio não escreve no KV a sério');
 });
+
+test('o index.js exporta as duas classes dos objetos duráveis, e a do livro tem os métodos RPC', async () => {
+  const m = await import('../index.js');
+  assert.equal(typeof m.Encomenda, 'function');
+  assert.equal(typeof m.LivroDasReservas, 'function');
+  for (const nome of ['reservar', 'estender', 'libertar', 'vender', 'gravada', 'estado', 'pendentesDe']) {
+    assert.equal(typeof m.LivroDasReservas.prototype[nome], 'function', nome);
+  }
+});

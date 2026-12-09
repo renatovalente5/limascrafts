@@ -140,6 +140,12 @@ export function objectosFalsos(Classe, env) {
   return ns;
 }
 
+/* O livro das reservas de faz-de-conta (o único da loja), pelos objetos de faz-de-conta do env. */
+export function livroDeEnsaio(env = envFalso()) {
+  const eu = env.STOCK.jurisdiction('eu');
+  return eu.get(eu.idFromName('loja'));
+}
+
 /* ---------------------------------------------------------------- o email (o binding EMAIL da Cloudflare) */
 
 export function emailFalso() {
