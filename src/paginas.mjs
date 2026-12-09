@@ -25,8 +25,8 @@ export function listaDePaginas(v) {
   L.push({
     id: 'loja', caminho: '/loja/', titulo: loja, corpo: v.loja(null),
     descricao: EN
-      ? 'Plates, fish, masks, wind chimes, vases and nativity scenes in ceramics, handmade in Paderne. Orders by email or Instagram.'
-      : 'Pratos, peixes, máscaras, espanta-espíritos, jarras e presépios em cerâmica, feitos à mão em Paderne. Pedidos por email ou Instagram.',
+      ? 'Fish, swallows, plates, wind chimes and personalised pieces in ceramics, handmade in Paderne. Orders by email or Instagram.'
+      : 'Peixes, andorinhas, pratos, espanta-espíritos e artigos personalizados em cerâmica, feitos à mão em Paderne. Pedidos por email ou Instagram.',
     ld: [migalhas([[INICIO, '/'], [loja, '/loja/']])],
   });
   for (const c of categorias) {
