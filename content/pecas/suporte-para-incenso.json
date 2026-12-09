@@ -1,0 +1,23 @@
+{
+  "id": "suporte-para-incenso",
+  "nome": "Suporte para incenso",
+  "nome_en": "Incense holder",
+  "categorias": [
+    "incenso"
+  ],
+  "preco": 12,
+  "unica": true,
+  "estado": "a-venda",
+  "frase": "Um pratinho para queimar pauzinhos de incenso. \n\nMaterial: faiança vidrada a 1000º C. Peça feita completamente à mão.",
+  "frase_en": "A little dish for burning incense sticks. \n\nMaterial: glazed earthenware fired at 1000º C. Piece made completely by hand.",
+  "medidas": "12cm",
+  "medidas_en": "12cm",
+  "peso": 220,
+  "fotos": [
+    "peca-20a91f92",
+    "peca-a2fa27f5"
+  ],
+  "data": "2026-12-09T16:07",
+  "slug_en": "incense-holder",
+  "ingles": "automatico"
+}
