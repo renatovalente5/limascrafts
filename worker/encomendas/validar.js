@@ -106,8 +106,6 @@ function validarLinhas(brutas, t) {
     const recusa = (msg) => new ErroDoPedido(msg, { campo: 'linhas', linha });
     if (!eObjeto(l)) throw recusa(t('Esta linha do cesto não está certa.'));
     if (typeof l.id !== 'string' || !RE_ID.test(l.id)) throw recusa(t('Esta peça não está certa.'));
-    if (vistos.has(l.id)) throw recusa(t('Esta peça está repetida no cesto.'));
-    vistos.add(l.id);
     if (!Number.isInteger(l.qtd) || l.qtd < 1 || l.qtd > MAX_QTD) throw recusa(t('Indique uma quantidade de 1 a 999.'));
     let opcao = null;
     if (l.opcao !== null && l.opcao !== undefined) {
@@ -115,6 +113,10 @@ function validarLinhas(brutas, t) {
       opcao = l.opcao.trim() || null;
       if (opcao && opcao.length > MAX_OPCAO) throw recusa(t('A opção tem texto a mais.'));
     }
+    // a mesma peça pode vir em duas linhas com opções diferentes; só o mesmo par (peça, opção) se repete
+    const par = JSON.stringify([l.id, opcao]);
+    if (vistos.has(par)) throw recusa(t('Esta peça está repetida no cesto.'));
+    vistos.add(par);
     return { id: l.id, qtd: l.qtd, opcao };
   });
 }

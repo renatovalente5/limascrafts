@@ -107,6 +107,32 @@ test('uma quantidade acima do máximo: 409 quantidade; uma opção que a peça n
   assert.deepEqual(await livroDeEnsaio(env).estado(['prato']).then((e) => e.prato.reservadas), 1);
 });
 
+const OPCOES = { rotulo: 'Forma', valores: [{ id: 'sol' }, { id: 'lua' }] };
+
+test('opção: a peça com opções exige uma delas; a peça sem opções exige opcao null (400 linhas)', async () => {
+  const env = cenario({ prato: peca({ opcoes: OPCOES }), copo: peca({ nome: 'Copo' }) });
+  const sem = await enviar(env, { linhas: [{ id: 'prato', qtd: 1, opcao: null }] });
+  assert.deepEqual([sem.status, sem.json.campo, sem.json.linha], [400, 'linhas', 0]);
+  const dela = await enviar(env, { linhas: [{ id: 'copo', qtd: 1, opcao: null }, { id: 'prato', qtd: 1, opcao: 'sol' }], total_cents: 3100 });
+  assert.equal(dela.status, 200, dela.texto);
+  const env2 = cenario({ copo: peca({ nome: 'Copo' }) });
+  const a = await enviar(env2, { linhas: [{ id: 'copo', qtd: 1, opcao: 'sol' }] });
+  assert.deepEqual([a.status, a.json.campo, a.json.linha], [400, 'linhas', 0]);
+  assert.deepEqual(await livroDeEnsaio(env2).estado(['copo']), {});
+});
+
+test('a mesma peça em duas linhas (opções diferentes): o total da peça conta contra o máximo', async () => {
+  const duas = (a, b) => [{ id: 'prato', qtd: a, opcao: 'sol' }, { id: 'prato', qtd: b, opcao: 'lua' }];
+  const env = cenario({ prato: peca({ maximo: 2, opcoes: OPCOES }) });
+  const demais = await enviar(env, { linhas: duas(2, 1) });
+  assert.equal(demais.status, 409);
+  assert.equal(demais.json.motivo, 'quantidade');
+  assert.deepEqual(await livroDeEnsaio(env).estado(['prato']), {});
+  const cabe = await enviar(env, { linhas: duas(1, 1), total_cents: 3100 });
+  assert.equal(cabe.status, 200, cabe.texto);
+  assert.equal((await livroDeEnsaio(env).estado(['prato'])).prato.reservadas, 2);
+});
+
 test('não dá para pagar (sem peso, e o envio não se calcula): 409 portes', async () => {
   const env = cenario({ prato: peca({ peso: null }) });
   const r = await enviar(env);

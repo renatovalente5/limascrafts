@@ -218,7 +218,9 @@ function recusaDasLinhas(pedido, pecas, t, lingua, cors) {
       return json({ erro: p ? t('{nome} já não está à venda.', { nome: nomeDe(p) }) : t('Esta peça já não está à venda.'), motivo: 'fora-de-venda', linha }, 409, cors);
     }
     if (total.get(l.id) > p.maximo) return json({ erro: t('A quantidade pedida de {nome} já não está disponível.', { nome: nomeDe(p) }), motivo: 'quantidade', linha }, 409, cors);
-    if (l.opcao !== null && !idsDasOpcoes(p.opcoes).includes(l.opcao)) {
+    // a peça com opções exige uma delas; a peça sem opções exige opcao null
+    const opcoes = idsDasOpcoes(p.opcoes);
+    if (opcoes.length ? !opcoes.includes(l.opcao) : l.opcao !== null) {
       return json({ erro: t('A opção escolhida para {nome} não existe.', { nome: nomeDe(p) }), campo: 'linhas', linha }, 400, cors);
     }
   }

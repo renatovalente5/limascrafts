@@ -136,6 +136,14 @@ test('o total é um inteiro de 1 ou mais', () => {
   assert.equal(validarPedido(pedidoValido({ total_cents: 1 })).totalCents, 1);
 });
 
+test('a mesma peça com opções diferentes passa; o mesmo par (peça, opção) repete-se e recusa-se', () => {
+  const l = (id, opcao) => ({ id, qtd: 1, opcao });
+  assert.equal(validarPedido(pedidoValido({ linhas: [l('a', 'sol'), l('a', 'lua')] })).linhas.length, 2);
+  const r = recusa(pedidoValido({ linhas: [l('a', 'sol'), l('b', null), l('a', ' sol ')] }));
+  assert.deepEqual([r.campo, r.linha], ['linhas', 2]);
+  assert.equal(recusa(pedidoValido({ linhas: [l('a', null), l('a', '  ')] })).linha, 1);
+});
+
 test('linhas: nem vazias, nem repetidas, nem mais de 30; quantidades de 1 a 999', () => {
   const l = (id, extra = {}) => ({ id, qtd: 1, opcao: null, ...extra });
   assert.equal(recusa(pedidoValido({ linhas: [] })).campo, 'linhas');
