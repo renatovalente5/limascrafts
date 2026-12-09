@@ -1,0 +1,22 @@
+{
+  "id": "coracao-com-vitamina-c",
+  "nome": "Coração com vitamina C",
+  "nome_en": "Heart with vitamin C",
+  "categorias": [
+    "prendinhas"
+  ],
+  "preco": 10,
+  "unica": true,
+  "estado": "a-venda",
+  "frase": "Um coração que faz muito bem à saúde, inspirado nos citrinos algarvios. Material: faiança vidrada a 1000º C. Peça feita e pintada à mão.",
+  "frase_en": "A heart that is very good for your health, inspired by Algarve citrus fruits. Material: glazed earthenware fired at 1000º C. Piece made and painted by hand.",
+  "medidas": "12cm x 12cm",
+  "medidas_en": "12cm x 12cm",
+  "peso": 150,
+  "fotos": [
+    "peca-dd282224"
+  ],
+  "data": "2026-12-09T17:28",
+  "slug_en": "heart-with-vitamin-c",
+  "ingles": "automatico"
+}
