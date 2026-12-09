@@ -37,21 +37,33 @@ export const PORTES = Object.freeze({
 /* Uma peça do stock do painel. */
 export const peca = (sobre = {}) => ({ estado: 'a-venda', maximo: 1, preco: 12, peso: 300, nome: 'Prato', nome_en: 'Plate', opcoes: null, ...sobre });
 
-/* O binding PAINEL (a entrada Stock) de faz-de-conta: lerStock() → { pecas, portes }; marcarVendidas(ids) regista.
+/* Os commits de faz-de-conta do painel (40 hexadecimais). */
+export const HEAD_FALSO = 'a'.repeat(40);
+export const COMMIT_FALSO = 'b'.repeat(40);
+
+/* O binding PAINEL (a entrada Stock do painel) de faz-de-conta, com o contrato verdadeiro:
+   lerStock(ids, { ramo }) → { head, pecas: { [id]: peca | null }, portes } (só os ids pedidos; null se não existe);
+   marcarVendidas(encomenda, linhas, { ramo }) → { ok: true, commit, saltadas } e, à segunda vez para a mesma encomenda,
+   { ok: true, commit, saltadas: [], repetida: true }. `saltadas` é o que a 1.ª chamada devolve (por omissão, nada).
    `chamadas` guarda cada chamada ({ metodo, args }); com `falhas.lerStock` ou `falhas.marcarVendidas` a chamada atira. */
-export function painelFalso({ pecas = {}, portes = PORTES } = {}) {
+export function painelFalso({ pecas = {}, portes = PORTES, saltadas = [] } = {}) {
+  const registadas = new Set();
   const p = {
     chamadas: [],
     falhas: {},
-    async lerStock(...args) {
-      p.chamadas.push({ metodo: 'lerStock', args });
+    async lerStock(ids = [], opcoes = {}) {
+      p.chamadas.push({ metodo: 'lerStock', args: [ids, opcoes] });
       if (p.falhas.lerStock) throw new Error('o painel não respondeu (lerStock)');
-      return { pecas: clone(pecas), portes: clone(portes) };
+      const dasPecas = {};
+      for (const id of ids) dasPecas[id] = Object.hasOwn(pecas, id) ? clone(pecas[id]) : null;
+      return { head: HEAD_FALSO, pecas: dasPecas, portes: clone(portes) };
     },
-    async marcarVendidas(...args) {
-      p.chamadas.push({ metodo: 'marcarVendidas', args });
+    async marcarVendidas(encomenda, linhas, opcoes = {}) {
+      p.chamadas.push({ metodo: 'marcarVendidas', args: [encomenda, linhas, opcoes] });
       if (p.falhas.marcarVendidas) throw new Error('o painel não respondeu (marcarVendidas)');
-      return { ok: true };
+      if (registadas.has(encomenda)) return { ok: true, commit: COMMIT_FALSO, saltadas: [], repetida: true };
+      registadas.add(encomenda);
+      return { ok: true, commit: COMMIT_FALSO, saltadas: clone(saltadas) };
     },
   };
   return p;
