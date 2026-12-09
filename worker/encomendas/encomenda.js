@@ -223,7 +223,8 @@ export async function idLivre(env, hoje) {
 /* ---------------------------------------------------------------- vista pública */
 
 /* O que a página da encomenda lê (só com o número e a chave): sem nome, email, telefone, morada, NIF, notas nem a
-   chave. A referência Multibanco só aparece enquanto a encomenda está pendente. */
+   chave. A referência Multibanco (a forma do multibancoDe: valor em cêntimos, validade em segundos) só aparece
+   enquanto a encomenda está pendente. */
 export function vistaPublica(enc) {
   const mb = enc.estado === 'pendente' && enc.stripe && enc.stripe.multibanco ? enc.stripe.multibanco : null;
   return {
@@ -235,6 +236,6 @@ export function vistaPublica(enc) {
     subtotal: enc.subtotal,
     portes: enc.portes,
     total: enc.total,
-    ...(mb ? { multibanco: { entidade: mb.entidade, referencia: mb.referencia, validade: mb.validade ?? null } } : {}),
+    ...(mb ? { multibanco: { entidade: mb.entidade, referencia: mb.referencia, valor: mb.valor, validade: mb.validade, url: mb.url ?? null } } : {}),
   };
 }

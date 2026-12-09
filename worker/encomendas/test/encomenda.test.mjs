@@ -83,18 +83,24 @@ test('um pagamento atrasado nunca rebaixa um estado', () => {
 
 test('a vista pública não leva nome, email, telefone, morada nem notas', () => {
   const enc = nova();
-  enc.stripe = { multibanco: { entidade: '12345', referencia: '123 456 789', validade: 1800600000 } };
+  enc.stripe = { multibanco: { entidade: '12345', referencia: '123 456 789', valor: 3000, validade: 1800600000, url: 'https://payments.stripe.com/multibanco/voucher/x' } };
   const v = vistaPublica(enc);
   assert.deepEqual(v, {
     id: enc.id, estado: 'pendente', lingua: 'pt', entrega: 'envio',
     linhas: [{ nome: 'Prato', qtd: 2, preco: 1250 }], subtotal: 2500, portes: 500, total: 3000,
-    multibanco: { entidade: '12345', referencia: '123 456 789', validade: 1800600000 },
+    multibanco: { entidade: '12345', referencia: '123 456 789', valor: 3000, validade: 1800600000, url: 'https://payments.stripe.com/multibanco/voucher/x' },
   });
   const texto = JSON.stringify(v);
   for (const segredo of ['Ana', 'ana.sousa', '912', 'Rua das Flores', '2735', 'Agualva', 'Deixar à porta', '123456789', enc.chave]) {
     assert.ok(!texto.includes(segredo), segredo);
   }
+  // sem o url, vai null; só com o bloco, e só enquanto pendente
+  enc.stripe.multibanco.url = null;
+  assert.equal(vistaPublica(enc).multibanco.url, null);
+  assert.equal('multibanco' in vistaPublica(nova()), false);
   mudarEstado(enc, 'paga', { por: 'stripe', em: EM });
+  assert.equal('multibanco' in vistaPublica(enc), false);
+  mudarEstado(enc, 'expirou', { por: 'stripe', em: EM });
   assert.equal('multibanco' in vistaPublica(enc), false);
 });
 
