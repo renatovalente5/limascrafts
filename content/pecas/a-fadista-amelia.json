@@ -1,0 +1,23 @@
+{
+  "id": "a-fadista-amelia",
+  "nome": "A Fadista \"Amélia\"",
+  "nome_en": "The Fadista “Amélia”",
+  "categorias": [
+    "prendinhas"
+  ],
+  "preco": 35,
+  "unica": true,
+  "estado": "a-venda",
+  "frase": "A fadista Amélia canta com paixão a alma portuguesa. Ela transpira fado por todos os poros.\nPeça feita à mão com barro vermelho e vidrada a 1000ºC.",
+  "frase_en": "The fadista Amélia sings the Portuguese soul with passion. She exudes fado through every pore.\nPiece made by hand with red clay and glazed at 1000ºC.",
+  "fotos": [
+    "peca-2f71c79d",
+    "peca-cdc83499",
+    "fadista-50ba6ada",
+    "a-fadista-975da575",
+    "a-fadista-amelia-0f6b6477"
+  ],
+  "data": "2026-12-09T14:52",
+  "slug_en": "the-fadista-amelia",
+  "ingles": "automatico"
+}
