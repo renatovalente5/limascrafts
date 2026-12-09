@@ -2,7 +2,10 @@
   "id": "esqueleto-de-peixe",
   "nome": "Esqueleto de peixe",
   "nome_en": "Fish skeleton",
-  "categoria": "parede",
+  "categorias": [
+    "parede",
+    "nauticas"
+  ],
   "preco": 39,
   "unica": true,
   "estado": "a-venda",

@@ -3,7 +3,8 @@
   "nome": "Prato com peixinho",
   "nome_en": "Plate with a little fish",
   "categorias": [
-    "pratos"
+    "pratos",
+    "nauticas"
   ],
   "preco": 19,
   "unica": true,

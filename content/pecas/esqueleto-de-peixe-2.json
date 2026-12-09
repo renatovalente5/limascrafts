@@ -3,7 +3,8 @@
   "nome": "Esqueleto de peixe",
   "nome_en": "Fish skeleton",
   "categorias": [
-    "parede"
+    "parede",
+    "nauticas"
   ],
   "preco": 39,
   "unica": true,

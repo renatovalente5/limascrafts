@@ -1,5 +1,16 @@
 [
   {
+    "id": "nauticas",
+    "nome": "Náuticas",
+    "curto": "Náuticas",
+    "frase": "Peixes, estrelas-do-mar e outras peças que trazem o mar para casa.",
+    "foto": "nauticas-peixe-azul",
+    "nome_en": "Nautical",
+    "curto_en": "Nautical",
+    "frase_en": "Fish, starfish and other pieces that bring the sea home.",
+    "slug_en": "nautical"
+  },
+  {
     "id": "parede",
     "nome": "Decorações de parede",
     "curto": "Parede",
