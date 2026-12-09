@@ -76,16 +76,23 @@ test('o nome, o email e o telefone', () => {
   assert.equal(recusa(pedidoValido({ cliente: clienteValido({ email: `${'a'.repeat(110)}@exemplo.pt` }) })).campo, 'email');
   assert.equal(validarPedido(pedidoValido({ cliente: clienteValido({ email: '  Ana.Sousa@Exemplo.PT ' }) })).cliente.email, 'ana.sousa@exemplo.pt');
   assert.equal(recusa(pedidoValido({ pagamento: 'cartao', cliente: clienteValido({ telefone: '91234567' }) })).campo, 'telefone');
-  assert.equal(recusa(pedidoValido({ pagamento: 'cartao', cliente: clienteValido({ telefone: '(91) 2345678' }) })).campo, 'telefone');
+  for (const telefone of ['912-345-678', '(+351) 912.345.678', '+49 (0)30 1234567', '(91) 2345678']) {
+    assert.equal(validarPedido(pedidoValido({ pagamento: 'cartao', cliente: clienteValido({ telefone }) })).cliente.telefone, telefone, telefone);
+  }
+  for (const telefone of ['912 345 67a', '912/345678', '912#345678', '91+2345678', '++351912345678', '+']) {
+    assert.equal(recusa(pedidoValido({ pagamento: 'cartao', cliente: clienteValido({ telefone }) })).campo, 'telefone', telefone);
+  }
   assert.equal(recusa(pedidoValido({ pagamento: 'cartao', cliente: clienteValido({ telefone: '1234567890123456' }) })).campo, 'telefone');
 });
 
 test('o MB WAY só com telefone português', () => {
   assert.equal(validarPedido(pedidoValido({ cliente: clienteValido({ telefone: '+351 912 345 678' }) })).pagamento, 'mbway');
   assert.equal(recusa(pedidoValido({ cliente: clienteValido({ telefone: '+34 612 345 678' }) })).campo, 'telefone');
+  assert.equal(validarPedido(pedidoValido({ cliente: clienteValido({ telefone: '912-345-678' }) })).pagamento, 'mbway');
+  assert.equal(recusa(pedidoValido({ cliente: clienteValido({ telefone: '+34 612-345-678' }) })).campo, 'telefone');
   assert.equal(recusa(pedidoValido({ cliente: clienteValido({ telefone: '922 345 6789' }) })).campo, 'telefone');
   assert.equal(validarPedido(pedidoValido({ pagamento: 'cartao', cliente: clienteValido({ telefone: '+34 612 345 678' }) })).pagamento, 'cartao');
-  for (const t of ['912345678', '00351 936 000 000', '+351962222222', '923456789']) assert.ok(telefonePortugues(t), t);
+  for (const t of ['912345678', '00351 936 000 000', '+351962222222', '923456789', '912-345-678', '+351 (912) 345 678', '(+351) 912.345.678']) assert.ok(telefonePortugues(t), t);
   for (const t of ['812345678', '+34 612 345 678', '91234567', '9123456789', '']) assert.ok(!telefonePortugues(t), t);
 });
 

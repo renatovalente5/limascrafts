@@ -63,13 +63,15 @@ function nifPortuguesValido(s) {
   return (resto < 2 ? 0 : 11 - resto) === Number(s[8]);
 }
 
-/* De 9 a 15 algarismos, e só algarismos, «+» e espaços. */
-const telefoneValido = (t) => /^[+\d ]+$/.test(t) && t.replace(/\D/g, '').length >= 9 && t.replace(/\D/g, '').length <= 15;
+/* Sem os separadores (espaços, «-», «.», «(» e «)»), o que sobra é um «+» opcional e algarismos. */
+const semSeparadores = (t) => String(t ?? '').replace(/[\s\-().]/g, '');
 
-/* Um telemóvel português: tirados os espaços e o +351 ou 00351, são 9 algarismos de 91, 92, 93 ou 96. */
+/* De 9 a 15 algarismos, com os separadores do costume e um «+» à frente; qualquer outro carácter recusa-se. */
+const telefoneValido = (t) => /^\+?\d{9,15}$/.test(semSeparadores(t));
+
+/* Um telemóvel português: tirados os separadores e o +351 ou 00351, são 9 algarismos de 91, 92, 93 ou 96. */
 export function telefonePortugues(t) {
-  const s = String(t ?? '').replace(/\s/g, '').replace(/^(\+351|00351)/, '');
-  return /^9[1236]\d{7}$/.test(s);
+  return /^9[1236]\d{7}$/.test(semSeparadores(t).replace(/^(\+351|00351)/, ''));
 }
 
 /* O email como se compara: em minúsculas, sem a etiqueta depois do «+» e, no Gmail, sem pontos (o Gmail ignora-os:
