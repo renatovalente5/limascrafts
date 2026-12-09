@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import {
-  RE_ID, ESTADOS, novoId, novaChave, iguais, idLivre, criarEncomenda, mudarEstado, foiPaga, razaoParaNao,
+  RE_ID, ESTADOS, novoId, novaChave, iguais, idLivre, criarEncomenda, mudarEstado, anotarHistorico, foiPaga, razaoParaNao,
   lerEncomenda, gravarEncomenda, alterarEncomenda, Conflito, vistaPublica, chaveKV, metadadosDe,
 } from '../encomenda.js';
 import { envFalso, clienteValido, peca, PORTES, HEAD_FALSO } from './ajuda.mjs';
@@ -145,4 +145,13 @@ test('os metadados do KV cabem em 1 024 bytes, mesmo com muitas linhas', () => {
   assert.ok(new TextEncoder().encode(JSON.stringify(m)).length <= 1024);
   assert.ok(m.mais > 0);
   assert.equal(m.linhas.length + m.mais, 40);
+});
+
+test('anotarHistorico: uma linha com o estado de agora, sem o mudar', () => {
+  const enc = nova();
+  const antes = enc.estado;
+  anotarHistorico(enc, { por: 'stripe', nota: 'Reembolso parcial: 5,00 €', em: EM });
+  assert.equal(enc.estado, antes);
+  assert.deepEqual(enc.historico.at(-1), { em: EM, estado: antes, por: 'stripe', nota: 'Reembolso parcial: 5,00 €' });
+  assert.equal(enc.historico.length, 2);
 });

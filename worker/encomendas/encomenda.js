@@ -91,6 +91,13 @@ export function mudarEstado(enc, estado, { por, nota = '', em = agoraISO() } = {
   return enc;
 }
 
+/* Uma linha no histórico sem mudar o estado (um reembolso parcial, um pagamento que chega a uma encomenda já
+   anulada): é informação, não um estado. */
+export function anotarHistorico(enc, { por, nota, em = agoraISO() }) {
+  enc.historico = [...(enc.historico || []), { em, estado: enc.estado, por, nota }];
+  return enc;
+}
+
 /* Foi paga alguma vez (passou por «paga»)? Um pagamento atrasado que chega a uma encomenda já anulada não a põe paga,
    e o dinheiro volta. */
 export const foiPaga = (enc) => Boolean(enc) && (Array.isArray(enc.historico) ? enc.historico : []).some((h) => h && h.estado === 'paga');
