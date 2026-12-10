@@ -4,7 +4,7 @@
 // Privacidade. O Livro de Reclamações só no rodapé, discreto.
 // Este módulo lê a língua da construção (CFG.lingua) quando é carregado: o build.mjs corre uma vez por língua.
 import {
-  COMO_SE_FAZ_A_ENCOMENDA, BOTAO_ENCOMENDA, LIVRE_RESOLUCAO, SEM_LIVRE_RESOLUCAO_PERSONALIZADO, FORMULARIO_LIVRE_RESOLUCAO, textoGarantia,
+  COMO_SE_FAZ_A_ENCOMENDA, BOTAO_ENCOMENDA, LIVRE_RESOLUCAO, SEM_LIVRE_RESOLUCAO_PERSONALIZADO, FORMULARIO_LIVRE_RESOLUCAO, formularioLivreResolucao, textoGarantia,
   ralHtml, destinatariosHtml, direitosHtml, LIVRO_URL, livroReclamacoes,
 } from '../legal-comum/index.mjs';
 import { MARCA, CFG, PORTES, esc, euros, url, porConfirmar, mailto, instagramUrl, instagramDm, facebookUrl, icone, emIngles, tx } from './util.mjs';
@@ -234,7 +234,7 @@ ${PAGA
 <p>${esc(SEM_LIVRE_RESOLUCAO_PERSONALIZADO)}</p>
 ${PAGA ? `<p>As peças da loja não são personalizadas, por isso tem os 14 dias. A exclusão aplica-se às peças feitas segundo as suas ideias, na página <a href="${url('/por-encomenda/')}">Por encomenda</a>.</p>
 ` : ''}<p>Pode dizer-me por email para ${emailHtml} ou usar este formulário:</p>
-<pre>${esc(FORMULARIO_LIVRE_RESOLUCAO)}</pre>
+<pre>${esc(e.nome && e.morada ? formularioLivreResolucao({ nome: e.nome, morada: e.morada, email: MARCA.email }) : FORMULARIO_LIVRE_RESOLUCAO)}</pre>
 <h2>6. Garantia</h2>
 ${paragrafos(textoGarantia({ feitoAMao: true }))}
 <h2>7. Litígios e reclamações</h2>
