@@ -253,6 +253,7 @@
   var P = $('[data-pedido]');
   if (P) {
     var lista = $('[data-pedido-lista]', P), vazio = $('[data-pedido-vazio]', P), form = $('[data-pedido-form]', P), total = $('[data-pedido-total]', P);
+    var dados = $('[data-pedido-dados]', P), fecho = $('[data-pedido-fecho]', P);
     var catalogo = null;
     var PAGAR = Boolean(API) && form.hasAttribute('data-pagamento');   // o pedido paga-se no site (a conta decide, a cada mudança)
     // O que impede de pagar uma peça agora (peça → frase): o /disponivel ao abrir (`disp`, por peça) e o que o /checkout
@@ -382,8 +383,11 @@
     var desenhar = function () {
       var l = acertar(ler()).filter(function (i) { return catalogo[i.id]; });
       var d = disponiveis(l), fora = foraDe(l);
+      // as peças estão dentro do formulário: ele só se esconde com o pedido vazio; sem nenhuma peça que se possa pagar,
+      // ficam as peças (com o «Tirar») e saem os dados e o fecho
       vazio.hidden = l.length > 0;
-      form.hidden = d.length < 1;
+      form.hidden = l.length < 1;
+      dados.hidden = fecho.hidden = d.length < 1;
       lista.innerHTML = l.map(function (i, k) {
         var p = catalogo[i.id];
         var o = p.opcoes && i.opcao ? p.opcoes.valores.find(function (v) { return v.id === i.opcao; }) : null;

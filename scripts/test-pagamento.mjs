@@ -217,6 +217,74 @@ await prova('as notas seguem no /checkout', async ({ page, ctx }) => {
   assert.equal(pedidosDe('POST /checkout')[0].corpo.notas, 'Para oferecer no Natal.\nSe puder, com um laço.');
 });
 
+await prova('no computador, os dados à esquerda e o resumo à direita (peças, pagamento, total e botão), fixo ao descer', async ({ page, ctx }) => {
+  await semear(ctx, CESTO);
+  await abrir(page);
+  const caixa = (sel) => page.locator(sel).first().boundingBox();
+  const dados = await caixa('[data-pedido-dados]'), resumo = await caixa('[data-pedido-resumo]');
+  assert.ok(dados && resumo, 'há os dados e o resumo');
+  assert.ok(dados.x + dados.width <= resumo.x, 'o resumo fica à direita dos dados');
+  assert.ok(Math.abs(dados.y - resumo.y) < 2, 'lado a lado, a começar à mesma altura');
+  for (const sel of ['[data-pedido-lista]', `${FORM} input[name=pagamento]`, `${FORM} [name=termos]`, '[data-pedido-total]', BOTAO]) {
+    const b = await caixa(sel);
+    assert.ok(b.x >= resumo.x - 1 && b.x + b.width <= resumo.x + resumo.width + 1, `${sel} devia estar no resumo`);
+  }
+  for (const n of ['nome', 'email', 'telefone', 'nif', 'morada', 'cp', 'localidade', 'notas']) {
+    const b = await caixa(`${FORM} [name="${n}"]`);
+    assert.ok(b.x + b.width <= dados.x + dados.width + 1, `o campo ${n} devia estar nos dados`);
+  }
+  // os campos dois a dois: o email ao lado do nome, o NIF ao lado do telefone
+  const [nome, email, tel, nif] = await Promise.all(['nome', 'email', 'telefone', 'nif'].map((n) => caixa(`${FORM} [name="${n}"]`)));
+  assert.ok(Math.abs(nome.y - email.y) < 2 && email.x > nome.x, 'o email ao lado do nome');
+  assert.ok(Math.abs(tel.y - nif.y) < 2 && nif.x > tel.x, 'o NIF ao lado do telefone');
+  // ao descer até ao fim dos dados, o resumo continua à vista
+  await page.evaluate(() => { const d = document.querySelector('[data-pedido-dados]').getBoundingClientRect(); window.scrollTo(0, d.bottom + scrollY - innerHeight); });
+  await page.waitForTimeout(100);
+  const r = await page.evaluate(() => { const x = document.querySelector('[data-pedido-resumo]').getBoundingClientRect(); return { top: x.top, bottom: x.bottom, h: innerHeight }; });
+  assert.ok(r.top >= 0 && r.bottom <= r.h, `o resumo devia continuar à vista (${JSON.stringify(r)})`);
+});
+
+await prova('no telemóvel, as peças em cima, depois os dados, e o pagamento e o botão no fim', async ({ page, ctx }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await semear(ctx, CESTO);
+  await abrir(page);
+  const caixa = (sel) => page.locator(sel).first().boundingBox();
+  const [lista, dados, pag, botao] = await Promise.all(['[data-pedido-lista]', '[data-pedido-dados]', `${FORM} input[name=pagamento]`, BOTAO].map(caixa));
+  assert.ok(lista.y + lista.height <= dados.y, 'as peças antes dos dados');
+  assert.ok(dados.y + dados.height <= pag.y, 'o pagamento depois dos dados');
+  assert.ok(pag.y < botao.y, 'o botão no fim');
+  assert.equal(await page.evaluate(() => document.documentElement.scrollWidth), 390, 'nada sai para o lado');
+});
+
+await prova('as marcas do pagamento: Visa, Mastercard, Apple Pay e Google Pay no cartão; os logótipos do MB WAY e do Multibanco', async ({ page, ctx }) => {
+  await semear(ctx, CESTO);
+  await abrir(page);
+  await page.waitForFunction(() => [...document.querySelectorAll('[data-pedido-form] fieldset img')].every((i) => i.complete));
+  const opcoes = await page.locator(`${FORM} input[name=pagamento]`).evaluateAll((l) => l.map((x) => {
+    const r = x.closest('label');
+    return { nome: r.textContent.replace(/\s+/g, ' ').trim(), marcas: [...r.querySelectorAll('img')].map((i) => ({ alt: i.alt, src: i.getAttribute('src'), ok: i.naturalWidth > 0, h: Math.round(i.getBoundingClientRect().height) })) };
+  }));
+  assert.deepEqual(opcoes.map((o) => o.nome), ['Cartão', 'MB WAY', 'Multibanco']);
+  assert.deepEqual(opcoes[0].marcas.map((m) => m.alt), ['Visa', 'Mastercard', 'Apple Pay', 'Google Pay']);
+  assert.deepEqual(opcoes.slice(1).map((o) => o.marcas.map((m) => m.alt)), [[''], ['']], 'o nome já está escrito ao lado');
+  const todas = opcoes.flatMap((o) => o.marcas);
+  assert.deepEqual(todas.map((m) => m.src.replace(/^.*\/assets\/pagamentos\//, '')), ['visa.svg', 'mastercard.svg', 'applepay.svg', 'googlepay.svg', 'mbway.svg', 'multibanco.svg']);
+  assert.ok(todas.every((m) => m.ok), 'todos os logótipos carregam');
+  assert.equal(new Set(todas.map((m) => m.h)).size, 1, `todos à mesma altura (a Apple e a Google não deixam a deles mais pequena): ${todas.map((m) => m.h)}`);
+});
+
+await prova('com todas as peças indisponíveis, ficam as peças (com «Tirar») e saem os dados e o botão', async ({ page, ctx }) => {
+  await semear(ctx, [linha(B)]);
+  api.respostas['GET /disponivel'] = [200, { pecas: { [B.id]: { reservadas: 1, vendidas: 0, ate: new Date(Date.now() + 600_000).toISOString(), multibanco: false } } }];
+  await page.goto(SITE + '/pedido/');
+  await page.waitForFunction(() => document.querySelector('.item__esgotada'));
+  assert.ok(await visivel(page, '.item'), 'a peça continua à vista');
+  assert.ok(await visivel(page, '.item__tirar'), 'com o «Tirar»');
+  assert.ok(!(await visivel(page, '[data-pedido-dados]')), 'sem os dados');
+  assert.ok(!(await visivel(page, BOTAO)), 'sem o botão de pagar');
+  assert.ok(!(await visivel(page, '[data-pedido-vazio]')), 'não diz que está vazio');
+});
+
 await prova('o MB WAY está sempre à vista; sem telemóvel português, a frase fica no telefone e não se manda', async ({ page, ctx }) => {
   await semear(ctx, CESTO);
   await abrir(page);
@@ -682,7 +750,7 @@ await prova('em inglês: /en/order/ e /en/order-status/, com os textos em inglê
   assert.equal(await page.evaluate(() => document.documentElement.lang), 'en-GB');
   assert.equal((await texto(page, BOTAO)).trim(), 'Order and pay');
   for (const x of ['Email', 'Phone', 'Address', 'Postcode', 'Town or city']) assert.ok((await page.locator(`${FORM}`).innerText()).includes(x), `falta «${x}»`);
-  assert.deepEqual((await page.locator(`${FORM} input[name=pagamento]`).evaluateAll((l) => l.map((x) => x.closest('label').textContent.trim()))), ['Card, Apple Pay or Google Pay', 'MB WAY', 'Multibanco']);
+  assert.deepEqual((await page.locator(`${FORM} input[name=pagamento]`).evaluateAll((l) => l.map((x) => x.closest('label').textContent.trim()))), ['Card', 'MB WAY', 'Multibanco']);
   await page.check(`${FORM} input[name=zona][value=ue]`);
   const paises = await campo(page, 'pais').locator('option').allTextContents();
   assert.ok(paises.includes('Germany') && !paises.includes('Alemanha') && !paises.includes('Portugal'));

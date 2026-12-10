@@ -356,9 +356,13 @@ a { text-underline-offset: .18em; text-decoration-thickness: 1.5px; }
 .pedido__vazio { display: grid; justify-items: center; gap: 16px; padding: 40px 20px; border-radius: 32px; background: var(--ceu); text-align: center; }
 .pedido__vazio::before { content: ''; width: 110px; height: 98px; background: url(../marca/simbolo.svg) center / contain no-repeat; transform: rotate(-6deg); }
 .pedido__vazio p { font: 700 1.3rem/1.3 var(--titulo); }
-.pedido__envio { display: grid; gap: 16px; margin-top: 32px; padding: clamp(22px, 3.5vw, 34px); border-radius: 32px; background: var(--ceu); }
+/* O formulário tem os dados (à esquerda no computador) e o resumo: as peças, o pagamento, o total e os botões (à direita,
+   fixo ao descer). No telemóvel o resumo desfaz-se e as peças sobem para cima dos dados (ver o fim desta parte). */
+.pedido__envio { display: grid; }
+.pedido__dados, .pedido__fecho { display: grid; gap: 16px; }
+.pedido__dados { padding: clamp(22px, 3.5vw, 34px); border-radius: 32px; background: var(--ceu); }
 .pedido__envio h2 { font-size: 1.6rem; }
-.pedido__envio > label, .encomenda label { display: grid; gap: 6px; font-weight: 600; font-size: 15.5px; }
+.pedido__dados > label, .pedido__fecho > label, .encomenda label { display: grid; gap: 6px; font-weight: 600; font-size: 15.5px; }
 .pedido__envio input:not([type=radio]):not([type=checkbox]), .pedido__envio select, .pedido__envio textarea, .encomenda input, .encomenda textarea { width: 100%; padding: 13px 16px; border: 2px solid var(--campo); border-radius: 16px; background: #fff; color: var(--tinta); font-weight: 400; font-size: 16.5px; }
 .pedido__envio input:focus, .pedido__envio select:focus, .pedido__envio textarea:focus, .encomenda input:focus, .encomenda textarea:focus { outline: none; border-color: var(--turquesa-forte); box-shadow: 0 0 0 4px rgba(23, 162, 180, .22); }
 /* Com o telemóvel em modo escuro, o browser pintaria de escuro o preenchimento automático: fica como no modo claro.
@@ -388,10 +392,17 @@ a { text-underline-offset: .18em; text-decoration-thickness: 1.5px; }
 .escolha input:checked { border-color: var(--turquesa-forte); background: radial-gradient(circle, var(--turquesa-forte) 0 4.5px, #fff 5px); }
 /* A caixa dos termos: desenhada aqui, como as bolinhas (a do browser ficava escura a quem tem o telemóvel em modo escuro);
    o certo é um SVG. */
-.pedido__envio > label.escolha--termos { display: flex; align-items: flex-start; gap: 10px; padding-block: 6px; font-weight: 400; font-size: 16px; line-height: 1.4; }
+.pedido__fecho > label.escolha--termos { display: flex; align-items: flex-start; gap: 10px; padding-block: 6px; font-weight: 400; font-size: 16px; line-height: 1.4; }
 .escolha--termos input { margin-top: 1px; }
 .escolha--termos a { color: var(--turquesa-funda); }
 .escolha input[type=checkbox] { border-radius: 6px; }
+/* os meios de pagamento, em linhas, com as marcas oficiais (assets/pagamentos/LEIA.md): todas à mesma altura, porque a
+   Apple e a Google não deixam a marca delas mais pequena do que as outras; o ficheiro nunca se estica nem se corta */
+.pedido__envio fieldset:has(.escolha--pagamento) { gap: 8px; }
+.escolha--pagamento { flex-wrap: wrap; gap: 8px 12px; min-height: 56px; padding: 10px 16px; border: 2px solid var(--linha); border-radius: 16px; background: #fff; font-weight: 600; }
+.escolha--pagamento:has(input:checked) { border-color: var(--turquesa-forte); }
+.marcas { display: flex; align-items: center; gap: 8px; margin-left: auto; }
+.marcas img { display: block; width: auto; height: 22px; }
 .escolha input[type=checkbox]:checked {
   border-color: var(--turquesa-forte);
   background: var(--turquesa-forte) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M5.5 12.5l4.3 4.3L18.5 8' fill='none' stroke='%23fff' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") center / 15px no-repeat;
@@ -406,7 +417,34 @@ a { text-underline-offset: .18em; text-decoration-thickness: 1.5px; }
 .pedido__total strong { color: var(--preco); font-variant-numeric: lining-nums tabular-nums; }
 .pedido__botoes { display: flex; flex-wrap: wrap; gap: 12px; }
 .pedido__nota { color: var(--suave); font-size: 14.5px; }
+/* os dados dois a dois, quando há largura: nome e email, telefone e NIF, a entrega e a zona (ou o nome e a «Localidade e
+   país», quando o pedido segue por mensagem); o resto ocupa a linha toda */
+@media (min-width: 700px) {
+  .pedido__dados { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); column-gap: 20px; }
+  .pedido__dados > * { grid-column: 1 / -1; }
+  .pedido__dados > .pedido__meia { grid-column: auto; }
+  .pedido__dados > fieldset.pedido__meia { align-content: start; }
+}
+@media (min-width: 1024px) {
+  .pagina--pedido { max-width: var(--largura); }
+  .pedido__vazio { max-width: 760px; }
+  .pedido__envio { grid-template-columns: minmax(0, 1fr) 430px; gap: 28px; align-items: start; }
+  .pedido__envio:has(> .pedido__dados[hidden]) { grid-template-columns: minmax(0, 760px); }
+  .pedido__resumo { position: sticky; top: calc(var(--altura-topo) + 16px); display: grid; gap: 16px; padding: 26px; border: 2px solid var(--linha); border-radius: 32px; background: #fff; }
+  .pedido__resumo .item { grid-template-columns: 56px minmax(0, 1fr) auto; gap: 12px; padding: 12px 0; }
+  .pedido__resumo .item__foto img { width: 56px; height: 56px; }
+  .pedido__resumo .pedido__botoes .botao { width: 100%; justify-content: center; }
+}
+@media (max-width: 1023px) {
+  .pedido__resumo { display: contents; }
+  .pedido__resumo > h2 { display: none; }
+  .pedido__lista { order: -1; margin-bottom: 32px; }
+  .pedido__dados { padding-bottom: 16px; border-radius: 32px 32px 0 0; }
+  .pedido__fecho { padding: 0 clamp(22px, 3.5vw, 34px) clamp(22px, 3.5vw, 34px); border-radius: 0 0 32px 32px; background: var(--ceu); }
+}
 @media (max-width: 480px) {
+  .marcas { gap: 6px; }
+  .marcas img { height: 20px; }
   .item { grid-template-columns: 64px minmax(0, 1fr); gap: 6px 14px; }
   .item__foto img { width: 64px; height: 64px; }
   .item__acoes { grid-column: 2; display: flex; justify-content: space-between; align-items: center; }

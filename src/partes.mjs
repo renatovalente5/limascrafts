@@ -3,7 +3,7 @@
 // pelo t() (as frases) e pelo tx() (os campos do catálogo), para saírem na língua da construção.
 import {
   MARCA, CFG, esc, url, foto, fotoUrl, preco, precoTexto, icone, categoriaDa, maximoDe, pecasDe, urlPeca, altPeca, mailPeca, t, tx,
-  esgotada, mailVoltaAFazer, PORTES, emIngles,
+  esgotada, mailVoltaAFazer, PORTES, emIngles, asset,
 } from './util.mjs';
 import { LINHAS_DA_FICHA } from './conteudo.mjs';
 import { BOTAO_ENCOMENDA } from '../legal-comum/index.mjs';
@@ -78,7 +78,16 @@ export function fotosDaPeca(p, { sizes = '(min-width: 900px) 50vw, 100vw' } = {}
  * só na UE), o NIF, o meio de pagamento e os termos. Cada campo diz em quê serve no data-so (pagar, mensagem, envio,
  * ue): o site.js mostra e liga só os que servem à conta de agora. Quando o pedido não se paga no site (uma peça sem
  * peso, por exemplo), ficam o «Localidade e país» e os botões de sempre, com a frase do porquê. Sem a api, o formulário
- * é o de sempre. */
+ * é o de sempre.
+ * A ARRUMAÇÃO: o formulário tem os dados (data-pedido-dados) e o resumo (data-pedido-resumo: as peças, o pagamento, o
+ * total e os botões). No computador ficam lado a lado, com o resumo fixo ao descer; no telemóvel o resumo desfaz-se
+ * (display: contents) e as peças sobem para cima dos dados, como antes. As peças estão dentro do formulário, por isso o
+ * site.js só o esconde com o pedido vazio; com as peças todas indisponíveis, saem só os dados e o fecho. */
+/** Uma marca de pagamento (o ficheiro oficial de assets/pagamentos/, ver o LEIA.md de lá); a largura e a altura são as do
+ * ficheiro, só para a proporção: no CSS escolhe-se a altura. */
+const MARCAS_PAG = { visa: [295, 144], mastercard: [152, 108], applepay: [166, 106], googlepay: [41, 17], mbway: [480, 234], multibanco: [416, 88] };
+const marcaPag = (f, alt) => `<img src="${asset(`/assets/pagamentos/${f}.svg`)}" width="${MARCAS_PAG[f][0]}" height="${MARCAS_PAG[f][1]}" alt="${alt}">`;
+
 export function miolosDoPedido({ classe = 'pedido' } = {}) {
   const zonas = PORTES ? PORTES.zonas : [];
   const marcada = zonas.find((z) => z.id === (emIngles() ? 'ue' : 'pt')) || zonas[0];
@@ -88,10 +97,11 @@ export function miolosDoPedido({ classe = 'pedido' } = {}) {
   };
   const paga = Boolean(CFG.api);
   const so = (quando) => (paga ? ` data-so="${quando}"` : '');
-  const local = `<label${so('mensagem')}><span class="rotulo">${t('Localidade e país')}</span> <input name="local" autocomplete="address-level2" placeholder="${t('Ex.: Lisboa, Portugal')}" required></label>`;
+  const local = `<label class="${classe}__meia"${so('mensagem')}><span class="rotulo">${t('Localidade e país')}</span> <input name="local" autocomplete="address-level2" placeholder="${t('Ex.: Lisboa, Portugal')}" required></label>`;
   const contacto = paga ? `
-    <label data-so="pagar"><span class="rotulo">${t('Email')}</span> <input name="email" type="email" inputmode="email" autocomplete="email" required></label>
-    <label data-so="pagar"><span class="rotulo">${t('Telefone')}</span> <input name="telefone" type="tel" inputmode="tel" autocomplete="tel" required></label>` : '';
+    <label class="${classe}__meia" data-so="pagar"><span class="rotulo">${t('Email')}</span> <input name="email" type="email" inputmode="email" autocomplete="email" required></label>
+    <label class="${classe}__meia" data-so="pagar"><span class="rotulo">${t('Telefone')}</span> <input name="telefone" type="tel" inputmode="tel" autocomplete="tel" required></label>
+    <label class="${classe}__meia" data-so="pagar"><span class="rotulo">${t('NIF')} <span class="opcional">${t('(opcional)')}</span></span> <input name="nif" inputmode="text" autocomplete="off"></label>` : '';
   const morada = paga ? `
     <label data-so="pagar envio"><span class="rotulo">${t('Morada')}</span> <input name="morada" autocomplete="street-address" required></label>
     <div class="${classe}__linha">
@@ -101,14 +111,13 @@ export function miolosDoPedido({ classe = 'pedido' } = {}) {
     <label data-so="pagar envio ue"><span class="rotulo">${t('País')}</span> <select name="pais" autocomplete="country" required>
       <option value="">${t('Escolha o país')}</option>
       ${PAISES_UE.map((p) => `<option value="${p.id}">${esc(emIngles() ? p.en : p.pt)}</option>`).join('\n      ')}
-    </select></label>
-    <label data-so="pagar"><span class="rotulo">${t('NIF')} <span class="opcional">${t('(opcional)')}</span></span> <input name="nif" inputmode="text" autocomplete="off"></label>` : '';
+    </select></label>` : '';
   const pagamento = paga ? `
     <fieldset data-so="pagar">
       <legend>${t('Como quer pagar?')}</legend>
-      <label class="escolha"><input type="radio" name="pagamento" value="cartao" checked required> ${t('Cartão, Apple Pay ou Google Pay')}</label>
-      <label class="escolha"><input type="radio" name="pagamento" value="mbway"> ${t('MB WAY')}</label>
-      <label class="escolha"><input type="radio" name="pagamento" value="multibanco"> ${t('Multibanco')}</label>
+      <label class="escolha escolha--pagamento"><input type="radio" name="pagamento" value="cartao" checked required> <span>${t('Cartão')}</span> <span class="marcas">${marcaPag('visa', 'Visa')}${marcaPag('mastercard', 'Mastercard')}${marcaPag('applepay', 'Apple Pay')}${marcaPag('googlepay', 'Google Pay')}</span></label>
+      <label class="escolha escolha--pagamento"><input type="radio" name="pagamento" value="mbway"> <span>${t('MB WAY')}</span> <span class="marcas">${marcaPag('mbway', '')}</span></label>
+      <label class="escolha escolha--pagamento"><input type="radio" name="pagamento" value="multibanco"> <span>${t('Multibanco')}</span> <span class="marcas">${marcaPag('multibanco', '')}</span></label>
     </fieldset>
     <label class="escolha escolha--termos" data-so="pagar"><input type="checkbox" name="termos" required> <span>${t('Li e aceito os {termos} e a {privacidade}.')
     .replace('{termos}', `<a href="${url('/termos/')}">${t('termos e condições')}</a>`).replace('{privacidade}', `<a href="${url('/privacidade/')}">${t('política de privacidade')}</a>`)}</span></label>` : '';
@@ -127,26 +136,33 @@ export function miolosDoPedido({ classe = 'pedido' } = {}) {
     </div>
     <p class="${classe}__nota">${t('O pedido segue já escrito. Respondo com o total, os portes e a forma de pagamento; a encomenda só fica feita quando a confirmar.')}</p>`;
   return `<div class="${classe}" data-pedido>
-  <div class="${classe}__lista" data-pedido-lista aria-live="polite"></div>
   <div class="${classe}__vazio" data-pedido-vazio hidden>
     <p>${t('O pedido está vazio.')}</p>
     <a class="botao botao--principal" href="${url('/loja/')}">${t('Ver as peças')}</a>
   </div>
   <form class="${classe}__envio" data-pedido-form${paga ? ' data-pagamento' : ''}${tabela ? ` data-portes="${esc(JSON.stringify(tabela))}"` : ''} hidden>
+    <div class="${classe}__dados" data-pedido-dados>
     <h2>${t('Os seus dados')}</h2>
-    <label><span class="rotulo">${t('Nome')}</span> <input name="nome" autocomplete="name" required></label>${contacto}
+    <label class="${classe}__meia"><span class="rotulo">${t('Nome')}</span> <input name="nome" autocomplete="name" required></label>${contacto}
     ${local}
-    <fieldset>
+    <fieldset class="${classe}__meia">
       <legend>${t('Entrega')}</legend>
       <label class="escolha"><input type="radio" name="entrega" value="envio" checked> ${t('Envio para a minha morada')}</label>
       <label class="escolha"><input type="radio" name="entrega" value="atelier"> ${t('Levanto no atelier, em Paderne')}</label>
     </fieldset>${zonas.length ? `
-    <fieldset data-pedido-zonas>
+    <fieldset class="${classe}__meia" data-pedido-zonas>
       <legend>${t('Para onde?')}</legend>
       ${zonas.map((z) => `<label class="escolha"><input type="radio" name="zona" value="${esc(z.id)}"${z === marcada ? ' checked' : ''}> ${esc(tx(z, 'nome'))}</label>`).join('\n      ')}
     </fieldset>` : ''}${morada}
-    <label><span class="rotulo">${t('Notas')} <span class="opcional">${t('(opcional)')}</span></span> <textarea name="notas" rows="3" placeholder="${t('Uma dedicatória, uma data, uma pergunta…')}"></textarea></label>${pagamento}
+    <label><span class="rotulo">${t('Notas')} <span class="opcional">${t('(opcional)')}</span></span> <textarea name="notas" rows="3" placeholder="${t('Uma dedicatória, uma data, uma pergunta…')}"></textarea></label>
+    </div>
+    <aside class="${classe}__resumo" data-pedido-resumo>
+      <h2>${t('Resumo')}</h2>
+      <div class="${classe}__lista" data-pedido-lista aria-live="polite"></div>
+      <div class="${classe}__fecho" data-pedido-fecho>${pagamento}
     <p class="${classe}__total" data-pedido-total></p>${botoes}
+      </div>
+    </aside>
   </form>
 </div>`;
 }

@@ -390,7 +390,7 @@ for (const l of ['pt', 'en']) {
     const marcadas = radios.filter((r) => r[2]).map((r) => r[1]);
     const devia = lingua === 'en' ? 'ue' : 'pt';
     if (marcadas.join() !== devia) falha(f, `devia vir marcada só a zona «${devia}» (está: ${marcadas.join() || 'nenhuma'})`);
-    if (!/<fieldset data-pedido-zonas>/.test(h)) falha(f, 'sem o fieldset da zona (o site.js esconde-o quando se levanta no atelier)');
+    if (!/<fieldset\b[^>]*\bdata-pedido-zonas\b/.test(h)) falha(f, 'sem o fieldset da zona (o site.js esconde-o quando se levanta no atelier)');
   }
 }
 // ——— o pedido que paga no site (só com o Worker das encomendas): o formulário com os campos do pagamento e o botão da

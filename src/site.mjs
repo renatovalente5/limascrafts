@@ -307,7 +307,7 @@ function pecaPg(p) {
 
 // ——— pedido ———
 const pedido = () => `
-<div class="pagina pagina--estreita">
+<div class="pagina pagina--estreita pagina--pedido">
   ${cabeca(t('O seu pedido'), CFG.api
     ? t('Confirme as peças e os seus dados.')
     : t('Confirme as peças e envie-mo por email ou pelo Instagram; respondo com o total e os portes.'))}
