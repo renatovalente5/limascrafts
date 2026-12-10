@@ -91,7 +91,7 @@ routes = []
 
 [[env.ensaio.kv_namespaces]]
 binding = "ORDERS"
-id = "POR-CRIAR"
+id = "a580a04601a044a5b5aac27c3dcd0881"
 
 [[env.ensaio.durable_objects.bindings]]
 name = "ENCOMENDA"
