@@ -609,6 +609,32 @@ for (const p of pecas) for (const f of [...p.fotos, ...(p.opcoes?.valores || [])
   }
 }
 
+// a pré-visualização fecha-se aos motores de busca, mas o Instagram e o Facebook (facebookexternalhit) e o WhatsApp
+// leem o robots.txt antes de mostrar a imagem de uma ligação partilhada (10 dez 2026: no Direct do Instagram o
+// limascrafts.pt saía sem imagem). Esses dois têm um grupo próprio aberto (RFC 9309: quem tem grupo próprio já não lê o
+// «*»); o meta-externalagent (o da IA da Meta) não se abre.
+{
+  const fRobots = join(site, 'robots.txt');
+  const grupos = new Map(); // agente (minúsculas) → regras
+  let agentes = [], novoGrupo = true;
+  for (const linha of (existsSync(fRobots) ? readFileSync(fRobots, 'utf8') : '').split('\n')) {
+    const l = linha.replace(/#.*/, '').trim();
+    if (!l.includes(':')) continue;
+    const chave = l.slice(0, l.indexOf(':')).trim().toLowerCase(), valor = l.slice(l.indexOf(':') + 1).trim();
+    if (chave === 'user-agent') {
+      if (!novoGrupo) { agentes = []; novoGrupo = true; }
+      agentes.push(valor.toLowerCase());
+      if (!grupos.has(valor.toLowerCase())) grupos.set(valor.toLowerCase(), []);
+    } else { novoGrupo = false; for (const a of agentes) grupos.get(a).push(`${chave}: ${valor}`); }
+  }
+  if (!(grupos.get('*') || []).includes('disallow: /')) falha('/robots.txt', 'a pré-visualização tem de fechar o «*» (Disallow: /)');
+  for (const a of ['facebookexternalhit', 'whatsapp']) {
+    const r = grupos.get(a) || [];
+    if (!r.includes('allow: /') || r.includes('disallow: /')) falha('/robots.txt', `o ${a} tem de ter um grupo próprio com «Allow: /» (sem ele, a ligação partilhada sai sem imagem)`);
+  }
+  if (grupos.has('meta-externalagent')) falha('/robots.txt', 'o meta-externalagent (IA da Meta) não se abre');
+}
+
 if (erros.length) { console.error(`${erros.length} problema(s):\n` + erros.slice(0, 80).join('\n')); process.exit(1); }
 const nPt = [...paginas.keys()].filter((e) => !e.startsWith('/en/')).length;
 console.log(`ok: ${nPt} páginas em português, ${paginas.size - nPt} em inglês e ${stubs.size} reencaminhamentos, iguais à lista; ligações, imagens, partilhas, noindex, um <h1> por página, as línguas (hreflang, a lista do cabeçalho e o menu do telemóvel), o pedido e os textos legais conferidos`);

@@ -63,7 +63,12 @@ if (limpar) {
   const nomesPortes = [...fontePortes.matchAll(/^export (?:function|const) (\w+)/gm)].map((m) => m[1]);
   writeFileSync(join(saida, 'assets', 'js', 'portes.js'), `/* Gerado pelo src/build.mjs a partir de src/lib/portes.mjs: não editar. */\n(function () {\n'use strict';\n${fontePortes.replace(/^export /gm, '')}\nwindow.LimasPortes = { ${nomesPortes.join(', ')} };\n})();\n`);
   writeFileSync(join(saida, '.nojekyll'), '');
-  writeFileSync(join(saida, 'robots.txt'), CFG.previa ? 'User-agent: *\nDisallow: /\n' : 'User-agent: *\nAllow: /\n');
+  // na pré-visualização fecha-se aos motores de busca, mas abre-se aos leitores que fazem a imagem de uma ligação
+  // partilhada (Instagram e Facebook, WhatsApp): sem isso, o limascrafts.pt saía sem imagem no Direct (10 dez 2026).
+  // Cada um tem o seu grupo (RFC 9309: quem tem grupo próprio já não lê o «*»); o meta-externalagent (IA) fica fechado.
+  writeFileSync(join(saida, 'robots.txt'), CFG.previa
+    ? 'User-agent: facebookexternalhit\nAllow: /\n\nUser-agent: WhatsApp\nAllow: /\n\nUser-agent: *\nDisallow: /\n'
+    : 'User-agent: *\nAllow: /\n');
 }
 
 /** Escreve um ficheiro do site, e recusa escrever duas vezes no mesmo endereço (nesta construção). */
