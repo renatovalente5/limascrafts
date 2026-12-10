@@ -1,0 +1,22 @@
+{
+  "id": "peixe-com-fio-7",
+  "nome": "Peixe com fio",
+  "nome_en": "Fish with string",
+  "categorias": [
+    "nauticas"
+  ],
+  "preco": 9.5,
+  "unica": true,
+  "estado": "a-venda",
+  "frase": "Um peixinho verde escuro, a nadar na sua direção. Material: faiança vidrada a 1000º C. Peça feita à mão.",
+  "frase_en": "A little dark green fish, swimming towards you. Material: glazed earthenware at 1000º C. Piece made by hand.",
+  "medidas": "25cm x 7.50cm",
+  "medidas_en": "25cm x 7.50cm",
+  "peso": 200,
+  "fotos": [
+    "peca-0baf83d9"
+  ],
+  "data": "2026-12-10T10:54",
+  "slug_en": "fish-with-string-7",
+  "ingles": "automatico"
+}
