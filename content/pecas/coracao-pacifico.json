@@ -3,9 +3,10 @@
   "nome": "Coração pacífico",
   "nome_en": "Peaceful heart",
   "categorias": [
+    "parede",
     "prendinhas"
   ],
-  "preco": 10,
+  "preco": 11,
   "unica": true,
   "estado": "a-venda",
   "frase": "Um coração com uma mensagem que agora é mais atual do que nunca. Material: faiança vidrada a 1000º C. Peça feita e pintada à mão.",
