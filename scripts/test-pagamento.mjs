@@ -217,30 +217,44 @@ await prova('as notas seguem no /checkout', async ({ page, ctx }) => {
   assert.equal(pedidosDe('POST /checkout')[0].corpo.notas, 'Para oferecer no Natal.\nSe puder, com um laço.');
 });
 
-await prova('o MB WAY só aparece com telefone português', async ({ page, ctx }) => {
+await prova('o MB WAY está sempre à vista; sem telemóvel português, a frase fica no telefone e não se manda', async ({ page, ctx }) => {
   await semear(ctx, CESTO);
   await abrir(page);
   const mb = `${FORM} input[name=pagamento][value=mbway]`;
-  assert.ok(!(await visivel(page, mb)), 'sem telefone, sem MB WAY');
-  await campo(page, 'telefone').fill('912 345 678');
-  assert.ok(await visivel(page, mb), 'um 91 é português');
-  await campo(page, 'telefone').fill('+351 962 222 222');
-  assert.ok(await visivel(page, mb), 'com o +351');
-  await page.check(mb);
+  assert.ok(await visivel(page, mb), 'sem telefone, o MB WAY já se vê');
   await campo(page, 'telefone').fill('+34 612 345 678');
-  assert.ok(!(await visivel(page, mb)), 'um telefone espanhol não serve');
-  assert.equal(await page.locator(mb).isChecked(), false, 'e deixa de estar marcado');
-  assert.equal(await page.locator(`${FORM} input[name=pagamento]:checked`).getAttribute('value'), 'cartao', 'volta ao cartão');
-  await campo(page, 'telefone').fill('812345678');
-  assert.ok(!(await visivel(page, mb)), 'um 81 não é telemóvel');
-  // com MB WAY escolhido, o pedido leva-o
-  await campo(page, 'telefone').fill('912345678');
+  assert.ok(await visivel(page, mb), 'com um telefone espanhol continua à vista');
   await page.check(mb);
-  await preencher(page, { ...MARIA, telefone: '912345678' });
+  await preencher(page, { ...MARIA, telefone: '+34 612 345 678' });
+  await page.click(BOTAO);
+  await page.waitForFunction(() => document.querySelector('[data-pedido-form] [name=telefone]').validationMessage !== '');
+  assert.equal(await campo(page, 'telefone').evaluate((x) => x.validationMessage), 'O MB WAY precisa de um telemóvel português.');
+  assert.equal(pedidosDe('POST /checkout').length, 0, 'não chama o Worker');
+  assert.equal(await page.locator(mb).isChecked(), true, 'o MB WAY continua escolhido');
+  await campo(page, 'telefone').fill('812345678');
+  assert.equal(await campo(page, 'telefone').evaluate((x) => x.validationMessage), '', 'a frase sai quando o telefone muda');
+  await page.click(BOTAO);
+  await page.waitForFunction(() => document.querySelector('[data-pedido-form] [name=telefone]').validationMessage !== '');
+  assert.equal(pedidosDe('POST /checkout').length, 0, 'um 81 não é telemóvel');
+  // com o cartão, qualquer telefone serve: a frase do MB WAY sai ao mudar o pagamento
+  await page.check(`${FORM} input[name=pagamento][value=cartao]`);
+  assert.equal(await campo(page, 'telefone').evaluate((x) => x.validationMessage), '', 'a frase sai ao escolher o cartão');
+  api.respostas['POST /checkout'] = [200, { encomenda: ID_ENC, chave: CHAVE, url: URL_STRIPE, total_cents: 1 }];
+  await page.click(BOTAO);
+  await page.waitForURL(URL_STRIPE);
+  assert.equal(pedidosDe('POST /checkout')[0].corpo.pagamento, 'cartao');
+});
+
+await prova('o MB WAY com telemóvel português (com ou sem o +351) segue no /checkout', async ({ page, ctx }) => {
+  await semear(ctx, CESTO);
+  await abrir(page);
+  await page.check(`${FORM} input[name=pagamento][value=mbway]`);
+  await preencher(page, { ...MARIA, telefone: '+351 962 222 222' });
   api.respostas['POST /checkout'] = [200, { encomenda: ID_ENC, chave: CHAVE, url: URL_STRIPE, total_cents: 1 }];
   await page.click(BOTAO);
   await page.waitForURL(URL_STRIPE);
   assert.equal(pedidosDe('POST /checkout')[0].corpo.pagamento, 'mbway');
+  assert.equal(pedidosDe('POST /checkout')[0].corpo.cliente.telefone, '+351 962 222 222');
 });
 
 await prova('UE: a lista de países, sem Portugal', async ({ page, ctx }) => {

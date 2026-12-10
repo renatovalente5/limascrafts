@@ -77,6 +77,7 @@
     },
     abrindo: 'Opening the payment page…',
     semRede: 'I couldn’t open the payment page (no internet connection?). Please try again shortly.',
+    mbwayTelefone: 'MB WAY needs a Portuguese mobile number.',
     semResposta: 'I couldn’t open the payment page. Please try again shortly.',
     // ——— a página da encomenda ———
     verPedido: 'View order',
@@ -154,6 +155,7 @@
     },
     abrindo: 'A abrir o pagamento…',
     semRede: 'Não consegui abrir o pagamento (sem ligação à internet?). Tente outra vez daqui a pouco.',
+    mbwayTelefone: 'O MB WAY precisa de um telemóvel português.',
     semResposta: 'Não consegui abrir o pagamento. Tente outra vez daqui a pouco.',
     // ——— a página da encomenda ———
     verPedido: 'Ver o pedido',
@@ -456,22 +458,15 @@
         sabidos ? (c.semPreco ? T.fechoTotal : T.fechoPagar) : T.fechoPortes);
     };
     // ——— pagar no site: o POST /checkout (a página manda o total que mostra; o Worker refaz a conta e responde) ———
-    // O MB WAY só serve com um telemóvel português (a mesma regra do Worker: 91, 92, 93 ou 96, com ou sem o +351).
-    var telefone = $('input[name="telefone"]', form), mbway = $('[data-so-mbway]', form);
+    // O MB WAY está sempre à vista, mas só serve com um telemóvel português (a mesma regra do Worker: 91, 92, 93 ou 96,
+    // com ou sem o +351). Sem ele, a frase fica no telefone ao pagar, sem chamar o Worker.
+    var telefone = $('input[name="telefone"]', form);
     var telefonePortugues = function (t) { return /^9[1236]\d{7}$/.test(String(t || '').replace(/[\s\-().]/g, '').replace(/^(\+351|00351)/, '')); };
-    var ajustarMbway = function () {
-      if (!mbway || !telefone) return;
-      var serve = telefonePortugues(telefone.value);
-      mbway.hidden = !serve;
-      var r = $('input', mbway);
-      if (!serve && r.checked) $('input[name="pagamento"][value="cartao"]', form).checked = true;
-    };
     if (PAGAR) {
-      ajustarMbway();
-      telefone.addEventListener('input', ajustarMbway);
       // uma frase que o Worker deu a um campo sai quando a pessoa o muda
       var limparFrase = function (e) {
         $$('[name="' + e.target.name + '"]', form).forEach(function (x) { if (x.setCustomValidity) x.setCustomValidity(''); });
+        if (e.target.name === 'pagamento' && telefone) telefone.setCustomValidity('');   // a frase do MB WAY só vale com ele
       };
       form.addEventListener('input', limparFrase);
       form.addEventListener('change', limparFrase);
@@ -522,6 +517,11 @@
       avisoP.hidden = true;
       $$('input, select', form).forEach(function (x) { x.setCustomValidity(''); });
       if (!form.reportValidity()) return;
+      if (escolha('pagamento') === 'mbway' && telefone && !telefonePortugues(telefone.value)) {
+        telefone.setCustomValidity(T.mbwayTelefone);
+        telefone.reportValidity();
+        return;
+      }
       var l = disponiveis(ler().filter(function (i) { return catalogo[i.id]; }));
       var c = l.length ? contaPagar(l) : null;
       if (!c || !c.pagavel) return;

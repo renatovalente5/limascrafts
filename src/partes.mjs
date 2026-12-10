@@ -107,7 +107,7 @@ export function miolosDoPedido({ classe = 'pedido' } = {}) {
     <fieldset data-so="pagar">
       <legend>${t('Como quer pagar?')}</legend>
       <label class="escolha"><input type="radio" name="pagamento" value="cartao" checked required> ${t('Cartão, Apple Pay ou Google Pay')}</label>
-      <label class="escolha" data-so-mbway hidden><input type="radio" name="pagamento" value="mbway"> ${t('MB WAY')}</label>
+      <label class="escolha"><input type="radio" name="pagamento" value="mbway"> ${t('MB WAY')}</label>
       <label class="escolha"><input type="radio" name="pagamento" value="multibanco"> ${t('Multibanco')}</label>
     </fieldset>
     <label class="escolha escolha--termos" data-so="pagar"><input type="checkbox" name="termos" required> <span>${t('Li e aceito os {termos} e a {privacidade}.')
