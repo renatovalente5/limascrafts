@@ -3,6 +3,7 @@
   "nome": "Pratinho com cara",
   "nome_en": "Little plate with a face",
   "categorias": [
+    "parede",
     "pratos",
     "promocoes"
   ],
