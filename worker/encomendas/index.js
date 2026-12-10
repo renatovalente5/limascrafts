@@ -24,6 +24,7 @@ import { tratarEvento } from './webhook.js';
 import { frasesDe, linguaValida } from './lingua.js';
 
 export { LivroDasReservas, Encomenda };
+export { Loja } from './loja.js';
 
 const RE_SESSAO = /^cs_[A-Za-z0-9_]{10,}$/;
 const MAX_IDS = 30;
