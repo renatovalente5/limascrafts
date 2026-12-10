@@ -118,7 +118,7 @@ test('o index.js exporta as duas classes dos objetos duráveis, e a do livro tem
   assert.equal(typeof m.Encomenda, 'function');
   assert.equal(typeof m.LivroDasReservas, 'function');
   for (const nome of ['fetch', 'alarm']) assert.equal(typeof m.Encomenda.prototype[nome], 'function', nome);
-  for (const nome of ['reservar', 'estender', 'libertar', 'vender', 'gravada', 'estado', 'pendentesDe']) {
+  for (const nome of ['reservar', 'estender', 'libertar', 'vender', 'gravada', 'estado', 'pendentesDe', 'alarm']) {
     assert.equal(typeof m.LivroDasReservas.prototype[nome], 'function', nome);
   }
 });

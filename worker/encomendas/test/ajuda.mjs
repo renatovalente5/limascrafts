@@ -5,6 +5,7 @@
 
    As classes dos objetos duráveis (Encomenda, LivroDasReservas) vêm do index.js quando existirem (Tarefas 5 e 6). */
 import * as modulo from '../index.js';
+import { lerEncomenda } from '../encomenda.js';
 
 export const clone = (o) => JSON.parse(JSON.stringify(o));
 
@@ -103,6 +104,7 @@ export function kvFalso() {
 function ctxFalso() {
   const m = new Map();
   let fila = Promise.resolve();
+  let alarme = null;
   return {
     dados: m,
     storage: {
@@ -110,7 +112,15 @@ function ctxFalso() {
       async put(k, v) { m.set(k, structuredClone(v)); },
       async delete(k) { return m.delete(k); },
       async deleteAll() { m.clear(); },
-      async setAlarm() { /* o prazo não corre nos testes */ },
+      /* O alarme guarda só a hora (ms), como o da Cloudflare: nada dispara sozinho. Os testes correm-no com
+         correrAlarme(). Uma hora que não é um número atira, como lá. */
+      async setAlarm(quando) {
+        const ms = quando instanceof Date ? quando.getTime() : quando;
+        if (!Number.isFinite(ms)) throw new TypeError(`setAlarm: hora inválida (${quando})`);
+        alarme = ms;
+      },
+      async getAlarm() { return alarme; },
+      async deleteAlarm() { alarme = null; },
     },
     blockConcurrencyWhile(fn) { const p = fila.then(fn); fila = p.catch(() => {}); return p; },
   };
@@ -144,6 +154,27 @@ export function objectosFalsos(Classe, env) {
 export function livroDeEnsaio(env = envFalso()) {
   const eu = env.STOCK.jurisdiction('eu');
   return eu.get(eu.idFromName('loja'));
+}
+
+/* O livro por dentro: a instância (não o stub), para ler o que ele guarda e a hora do alarme. */
+export function livroPorDentro(env) {
+  livroDeEnsaio(env);
+  return env.STOCK.instancias.get('loja');
+}
+/* O que o livro guarda: { reservas, vendidas, gravadas }. */
+export const lerLivro = async (env) => (await livroPorDentro(env).ctx.storage.get('livro')) || { reservas: {}, vendidas: {}, gravadas: {} };
+/* A hora (ms) do alarme marcado, ou null. */
+export const alarmeDoLivro = (env) => livroPorDentro(env).ctx.storage.getAlarm();
+
+/* A Cloudflare a disparar o alarme do livro: só se estiver marcado e já for a hora. Como lá, o alarme que dispara deixa
+   de estar marcado enquanto o alarm() corre (o getAlarm() dá null até alguém marcar outro). */
+export async function correrAlarme(env) {
+  const livro = livroPorDentro(env);
+  const quando = await livro.ctx.storage.getAlarm();
+  if (quando === null) throw new Error('o livro não tem alarme marcado');
+  if (quando > Date.now()) throw new Error(`o alarme do livro só dispara daqui a ${quando - Date.now()} ms`);
+  await livro.ctx.storage.deleteAlarm();
+  await livro.alarm();
 }
 
 /* ---------------------------------------------------------------- o email (o binding EMAIL da Cloudflare) */
@@ -307,6 +338,13 @@ export async function pedir(worker, env, metodo, caminho, { corpo, cabecalhos = 
   return { status: r.status, json, texto, headers: r.headers };
 }
 
+/* Uma encomenda feita pelo /checkout (o pedido-padrão com `sobre`): { encomenda, chave, sessao }. */
+export async function encomendar(worker, env, sobre = {}) {
+  const r = await pedir(worker, env, 'POST', '/checkout', { corpo: pedidoValido(sobre) });
+  if (r.status !== 200) throw new Error(`o /checkout respondeu ${r.status}: ${r.texto}`);
+  return { encomenda: r.json.encomenda, chave: r.json.chave, sessao: (await lerEncomenda(env, r.json.encomenda)).stripe.session_id };
+}
+
 /* Um webhook assinado como a Stripe o manda (o `assinar` é do stripe.js, da Tarefa 7: só se carrega quando se usa). */
 export async function webhook(worker, env, evento, { segredo = SEGREDO_WEBHOOK } = {}) {
   const { assinar } = await import('../stripe.js');
@@ -352,6 +390,11 @@ export const eventoDaSessao = (tipo, encomenda, sessao, { paga = false, pi = 'pi
   data: { object: { id: sessao, object: 'checkout.session', payment_status: paga ? 'paid' : 'unpaid', payment_intent: pi, payment_method_types: [metodo], client_reference_id: encomenda, metadata: { encomenda }, ...extra } },
 });
 export const MB = Object.freeze({ entity: '12345', reference: '123 456 789', expires_at: 1800600000, hosted_voucher_url: 'https://payments.stripe.com/multibanco/voucher/x' });
+/* O PaymentIntent de um Multibanco à espera do pagamento, como o lerPi o devolve (para a Stripe de faz-de-conta). */
+export const piMultibanco = (id = 'pi_mb', sobre = {}) => ({
+  id, object: 'payment_intent', status: 'requires_action', amount: 1700,
+  next_action: { type: 'multibanco_display_details', multibanco_display_details: { ...MB } }, ...sobre,
+});
 /* A referência Multibanco (payment_intent.requires_action). */
 export const eventoMultibanco = (encomenda, { pi = 'pi_1', id } = {}) => ({
   id: id || `evt_mb_${++evento}`,

@@ -5,13 +5,24 @@
      vendidas: { [encomenda]: { linhas, desde, tentativas, avisada } },
      gravadas: { [encomenda]: { linhas, em } } }
    As gravadas são vendas que o painel já tem: ficam 24 h só para travar quem leu o main antes de elas entrarem.
-   Uma reserva só sai por libertar() (ou vender()); o `ate` nunca a liberta sozinho. */
+   Uma reserva só sai por libertar() (ou vender()); o `ate` nunca a liberta sozinho.
+
+   O ALARME (alarm) grava no main, pelo painel, as vendas por gravar, e vê as reservas que passaram da hora: a
+   encomenda e a Stripe dizem o que fazer, e o que a Stripe disser passa pelo tratarEvento do webhook (webhook.js). As
+   chamadas à Stripe e ao painel ficam fora do bloqueio; o resultado aplica-se com uma leitura nova. O próximo alarme
+   vem do livro inteiro; fora do alarm(), uma escrita só o ADIANTA (#adiantarAlarme). */
 import { DurableObject } from 'cloudflare:workers';
+import { lerEncomenda, foiPaga } from './encomenda.js';
+import { lerSessao, lerPi, multibancoDe } from './stripe.js';
+import { tratarEvento, avisarUmaVez, juntarPorPeca, linhasDe } from './webhook.js';
 
 const CHAVE = 'livro';
 const FOLGA_DA_REFERENCIA = 3600000; // 1 h depois da validade da referência Multibanco
 const GUARDA_DAS_GRAVADAS = 24 * 3600000; // quanto tempo uma venda gravada fica no livro
 const MARGEM_DA_LEITURA = 60000; // a replicação do GitHub e os relógios não são exatos
+const VOLTA_A_VER = 15 * 60000; // a reserva que fica (a página ainda aberta, a Stripe sem resposta) vê-se daqui a 15 min
+const VOLTA_A_GRAVAR = 10 * 60000; // a venda que o painel não gravou tenta outra vez daqui a 10 min
+const AVISO_DO_COMMIT = 3600000; // 1 h sem o commit: a loja é avisada (uma vez)
 const LINHAS_INVALIDAS = Symbol('linhas');
 
 /* Uma lista de linhas que o livro aceita: não vazia, cada uma { peca: texto não vazio, qtd: inteiro >= 1 }. */
@@ -39,23 +50,55 @@ function somar(conjunto, peca) {
 const gravadasQueContam = (gravadas, lidoEm) =>
   Object.fromEntries(Object.entries(gravadas).filter(([, g]) => lidoEm < g.em + MARGEM_DA_LEITURA));
 
+/* A hora (ms) do próximo alarme, do livro inteiro: o `ate` mais cedo das reservas (um `ate` que não é número: já); com
+   vendas por gravar, agora + 10 min — ou já, logo a seguir a um vender (`logo`) ou se alguma ainda não foi tentada
+   nesta volta do alarme (`tentadas`: as que ela já tentou). Nada por fazer: null. */
+function proximoAlarme({ reservas, vendidas }, agora, { logo = false, tentadas = null } = {}) {
+  let t = null;
+  const cedo = (x) => { if (t === null || x < t) t = x; };
+  for (const r of Object.values(reservas)) cedo(Number.isFinite(r.ate) ? r.ate : agora);
+  const ids = Object.keys(vendidas);
+  if (ids.length) cedo(logo || (tentadas && ids.some((id) => !tentadas.has(id))) ? agora : agora + VOLTA_A_GRAVAR);
+  return t;
+}
+
+/* A validade (ms) da referência Multibanco de uma encomenda: a que o PaymentIntent mostra, a que a encomenda guardou, ou
+   a da reserva (o alarme também estende). Nenhuma: null. */
+function validadeDaReferencia(pi, enc, reserva) {
+  const mb = multibancoDe(pi) || (enc.stripe && enc.stripe.multibanco);
+  if (mb && Number.isFinite(mb.validade)) return mb.validade * 1000;
+  return Number.isFinite(reserva.validade) ? reserva.validade : null;
+}
+
 export class LivroDasReservas extends DurableObject {
   async #ler() {
     const l = (await this.ctx.storage.get(CHAVE)) || {};
     return { reservas: l.reservas || {}, vendidas: l.vendidas || {}, gravadas: l.gravadas || {} };
   }
 
-  /* Lê, deixa `corpo` decidir e grava (se ele devolver `gravar`), tudo dentro do mesmo bloco. */
-  #mudar(corpo) {
+  /* Lê, deixa `corpo` decidir e grava (se ele devolver `gravar`), tudo dentro do mesmo bloco; e adianta o alarme
+     (`logo`: para já). */
+  #mudar(corpo, { logo = false } = {}) {
     return this.ctx.blockConcurrencyWhile(async () => {
       const livro = await this.#ler();
       const { resposta, gravar } = corpo(livro);
       if (gravar) {
         for (const [enc, g] of Object.entries(livro.gravadas)) if (g.em < Date.now() - GUARDA_DAS_GRAVADAS) delete livro.gravadas[enc];
         await this.ctx.storage.put(CHAVE, livro);
+        await this.#adiantarAlarme(livro, logo);
       }
       return resposta;
     });
+  }
+
+  /* Uma escrita só ADIANTA o alarme: uma referência que vale dias não pode atrasar a varredura das outras reservas. Sem
+     nada por fazer (nem reservas nem vendas por gravar), sai. Quem o pode atrasar é só o fim do alarm(). */
+  async #adiantarAlarme(livro, logo) {
+    const s = this.ctx.storage;
+    const proximo = proximoAlarme(livro, Date.now(), { logo });
+    if (proximo === null) return s.deleteAlarm();
+    const marcado = await s.getAlarm();
+    if (marcado === null || proximo < marcado) await s.setAlarm(proximo);
   }
 
   /* `lidoEm`: a hora (ms) a que quem pede começou a ler o main; sem ela (ou se não for um número), 0. */
@@ -121,7 +164,7 @@ export class LivroDasReservas extends DurableObject {
     });
   }
 
-  /* A reserva (ou, se já não existir, as `linhas`) passa a vendida por gravar no painel. */
+  /* A reserva (ou, se já não existir, as `linhas`) passa a vendida por gravar no painel; o alarme grava-a já. */
   async vender(encomenda, linhas) {
     const resposta = await this.#mudar(({ reservas, vendidas, gravadas }) => {
       if (vendidas[encomenda] || gravadas[encomenda]) return { resposta: { ok: true } };
@@ -131,7 +174,7 @@ export class LivroDasReservas extends DurableObject {
       vendidas[encomenda] = { linhas: dela, desde: Date.now(), tentativas: 0, avisada: false };
       delete reservas[encomenda];
       return { resposta: { ok: true }, gravar: true };
-    });
+    }, { logo: true });
     /* O erro atira-se depois do bloco, com o livro intacto. */
     if (resposta === LINHAS_INVALIDAS) throw new Error('linhas');
     return resposta;
@@ -180,5 +223,132 @@ export class LivroDasReservas extends DurableObject {
         criada: r.criada,
       }))
       .sort((a, b) => b.criada - a.criada);
+  }
+
+  /* ---------------------------------------------------------------- o alarme
+     1. As vendas por gravar que já estavam no livro vão ao painel (as que esta volta vender gravam-se na seguinte, já).
+     2. As reservas que passaram da hora ficam logo para daqui a 15 min (o que falhar vê-se na volta seguinte, não
+        num ciclo), e cada uma pergunta à encomenda e à Stripe o que fazer.
+     Cada entrada que falha regista-se e espera pela volta seguinte. O próximo alarme marca-se SEMPRE no fim (a
+     Cloudflare só repete 6 vezes um alarme que atira, e depois larga-o): aqui pode atrasar-se, porque vem do livro
+     inteiro. */
+  async alarm() {
+    const tentadas = new Set();
+    try {
+      for (const id of Object.keys((await this.#ler()).vendidas)) {
+        tentadas.add(id);
+        try { await this.#gravarVenda(id); } catch (e) { console.error('VENDA POR GRAVAR', id, e && e.message); }
+      }
+      const agora = Date.now();
+      const devidas = await this.#mudar((livro) => {
+        const ids = Object.keys(livro.reservas).filter((id) => !(livro.reservas[id].ate > agora));
+        for (const id of ids) livro.reservas[id].ate = agora + VOLTA_A_VER;
+        return { resposta: ids, gravar: ids.length > 0 };
+      });
+      for (const id of devidas) {
+        try { await this.#varrer(id); } catch (e) { console.error('RESERVA POR VER', id, e && e.message); }
+      }
+    } catch (e) {
+      console.error('ALARME DO LIVRO', e && e.message);
+    } finally {
+      await this.ctx.blockConcurrencyWhile(async () => {
+        const proximo = proximoAlarme(await this.#ler(), Date.now(), { tentadas });
+        if (proximo === null) await this.ctx.storage.deleteAlarm();
+        else await this.ctx.storage.setAlarm(proximo);
+      });
+    }
+  }
+
+  /* Uma reserva que passou da hora. Sem encomenda (o /checkout caiu a meio), ninguém a pode pagar: sai. Paga → passa a
+     vendida. Anulada, expirou ou falhou → sai. Pendente → a Stripe tem a última palavra: pagou (o webhook perdeu-se) →
+     o tratarEvento, como se ele chegasse; ainda pode pagar (a página aberta, o dinheiro a caminho, a referência
+     Multibanco ainda válida) → fica; já não pode (a sessão expirou, o pagamento foi cancelado, a referência caducou) →
+     o tratarEvento com um evento feito aqui, e a encomenda fica «expirou» ou «falhou». A Stripe sem resposta → fica. */
+  async #varrer(id) {
+    const reserva = (await this.#ler()).reservas[id];
+    if (!reserva) return;   // saiu entretanto (um webhook)
+    const enc = await lerEncomenda(this.env, id);
+    if (!enc) return this.libertar(id);
+    if (foiPaga(enc)) return this.vender(id, linhasDe(enc));
+    if (enc.estado !== 'pendente') return this.libertar(id);
+    const sessao = enc.stripe && enc.stripe.session_id;
+    if (!sessao) return this.libertar(id);
+    let s;
+    try {
+      s = await lerSessao(this.env, sessao);
+    } catch (e) {
+      console.error('A STRIPE NÃO RESPONDEU (a reserva fica 15 min)', id, e.status, e.message);
+      return;
+    }
+    if (s.payment_status && s.payment_status !== 'unpaid') return this.#evento(`alarme:${sessao}`, 'checkout.session.completed', s);
+    if (s.status === 'expired') return this.#evento(`alarme:expirou:${sessao}`, 'checkout.session.expired', s);
+    if (s.status !== 'complete') return;   // a página ainda está aberta
+    let pi = s.payment_intent;
+    if (typeof pi === 'string') {
+      try {
+        pi = await lerPi(this.env, pi);
+      } catch (e) {
+        console.error('A STRIPE NÃO RESPONDEU (a reserva fica 15 min)', id, e.status, e.message);
+        return;
+      }
+    }
+    if (pi && pi.status === 'canceled') return this.#evento(`alarme:falhou:${sessao}`, 'checkout.session.async_payment_failed', s);
+    if (pi && (pi.status === 'succeeded' || pi.status === 'processing')) return;   // o dinheiro está a caminho
+    const validade = validadeDaReferencia(pi, enc, reserva);
+    if (validade === null) return;
+    if (validade > Date.now()) return this.estender(id, validade);
+    return this.#evento(`alarme:falhou:${sessao}`, 'checkout.session.async_payment_failed', s);
+  }
+
+  /* O que a Stripe disse, pelo mesmo caminho do webhook (com este livro, e não o stub dele). */
+  async #evento(id, type, sessao) {
+    const r = await tratarEvento(this.env, { id, type, data: { object: sessao } }, { livro: this });
+    if (r.status !== 200) throw new Error(`${type}: ${r.status} ${r.texto}`);
+  }
+
+  /* Uma venda por gravar no main, pelo painel (que a grava uma vez só, mesmo repetida). Entrou → gravada, e as peças
+     que o painel saltou e a verificação do pagamento não tinha visto vão num «Atenção» à loja. Falhou → conta a
+     tentativa, e ao fim de 1 hora a loja recebe «Não consegui marcar como esgotada» (uma vez; se o email falhar, tenta
+     na volta seguinte). */
+  async #gravarVenda(id) {
+    const venda = (await this.#ler()).vendidas[id];
+    if (!venda) return;
+    let r;
+    try {
+      r = await this.env.PAINEL.marcarVendidas(id, juntarPorPeca(venda.linhas), { ramo: this.env.STOCK_RAMO });
+    } catch (e) {
+      r = { ok: false, motivo: e && e.message };
+    }
+    if (r && r.ok) {
+      await this.gravada(id);
+      await this.#avisarDasSaltadas(id, r.saltadas);
+      return;
+    }
+    console.error('COMMIT POR FAZER', id, r && r.motivo);
+    const avisar = await this.#mudar(({ vendidas }) => {
+      const v = vendidas[id];
+      if (!v) return { resposta: false };
+      v.tentativas = (Number(v.tentativas) || 0) + 1;
+      return { resposta: !v.avisada && Date.now() - v.desde >= AVISO_DO_COMMIT, gravar: true };
+    });
+    if (!avisar) return;
+    const enc = await lerEncomenda(this.env, id);
+    if (enc && (await avisarUmaVez(this.env, id, 'porMarcar', enc)) === 'falhou') return;
+    await this.#mudar(({ vendidas }) => {
+      if (!vendidas[id]) return { resposta: null };
+      vendidas[id].avisada = true;
+      return { resposta: null, gravar: true };
+    });
+  }
+
+  /* As saltadas do commit que a verificação do pagamento não tinha (por peça e motivo; todas, se ela não se fez). */
+  async #avisarDasSaltadas(id, saltadas) {
+    if (!Array.isArray(saltadas) || !saltadas.length) return;
+    const enc = await lerEncomenda(this.env, id);
+    if (!enc) return;
+    const chave = (s) => `${s.peca}|${s.motivo}`;
+    const vistas = new Set(((enc.verificacao && enc.verificacao.saltadas) || []).map(chave));
+    const novas = saltadas.filter((s) => s && !vistas.has(chave(s)));
+    if (novas.length) await avisarUmaVez(this.env, id, 'atencao', enc, { saltadas: novas });
   }
 }

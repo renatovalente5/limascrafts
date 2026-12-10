@@ -6,25 +6,27 @@
  *   GET  /encomenda?e=&c=[&s=] o que a página da encomenda mostra (sem dados pessoais); ou só ?s=<sessão>.
  *   POST /encomenda/desistir   { e, c }: a pessoa voltou da Stripe sem pagar; a página fecha-se, a encomenda fica
  *                              «expirou» e a reserva sai (sem emails).
+ *   POST /stripe/webhook       os eventos da Stripe (assinados): o estado da encomenda, o livro e os emails.
  *
  * A base é o Worker da Chama & Calma, sem códigos de desconto. Cada peça é única: quem a reserva primeiro leva-a, e o
- * livro (objecto.js) é o único sítio que o decide. As frases dos erros saem na língua da encomenda (lingua.js).
- * O /stripe/webhook e o alarme do livro vêm na Tarefa seguinte. Sem dependências npm: fetch puro. */
+ * livro (livro.js) é o único sítio que o decide; o alarme dele vê as reservas que passaram da hora e grava as vendas no
+ * main. O tratamento de cada evento é do webhook.js (o alarme também o usa). As frases dos erros saem na língua da
+ * encomenda (lingua.js). Sem dependências npm: fetch puro. */
 import { json, lerCorpoJson } from './http.js';
 import { LivroDasReservas } from './livro.js';
 import { Encomenda, livroDe } from './objecto.js';
-import { lerLoja } from './catalogo.js';
+import { lerLoja, lerStockComLimite } from './catalogo.js';
 import { validarPedido, ErroDoPedido, chaveDoEmail, RE_PECA } from './validar.js';
 import { contasDoPedido } from '../../src/lib/portes.mjs';
-import { criarEncomenda, idLivre, novaChave, lerEncomenda, gravarEncomenda, alterarEncomenda, mudarEstado, vistaPublica, iguais, RE_ID, RE_CHAVE, TTL_ENCOMENDA } from './encomenda.js';
-import { criarSessao, expiraEmDaSessao, expirarSessao, lerSessao, multibancoDe } from './stripe.js';
+import { criarEncomenda, idLivre, novaChave, lerEncomenda, gravarEncomenda, alterarEncomenda, mudarEstado, vistaPublica, iguais, RE_ID, RE_CHAVE, TTL_ENCOMENDA, TTL_EVENTO } from './encomenda.js';
+import { criarSessao, expiraEmDaSessao, expirarSessao, lerSessao, multibancoDe, verificarAssinatura } from './stripe.js';
+import { tratarEvento } from './webhook.js';
 import { frasesDe, linguaValida } from './lingua.js';
 
 export { LivroDasReservas, Encomenda };
 
 const RE_SESSAO = /^cs_[A-Za-z0-9_]{10,}$/;
 const MAX_IDS = 30;
-const LIMITE_DO_STOCK_MS = 3000;
 /* A reserva acaba 5 minutos depois do fim da sessão da Stripe: quem paga nos últimos segundos ainda tem a peça quando o
    webhook chegar. */
 const MARGEM_DA_RESERVA_SEGUNDOS = 300;
@@ -196,13 +198,6 @@ async function encomenda(url, env, cors) {
 
 /* ---------------------------------------------------------------- POST /checkout */
 
-/* O stock do painel com o limite de 3 s (um painel que não responde não prende o pedido). */
-function lerStockComLimite(env, ids) {
-  let temporizador;
-  const limite = new Promise((_, rejeitar) => { temporizador = setTimeout(() => rejeitar(new Error('o painel não respondeu a tempo')), LIMITE_DO_STOCK_MS); });
-  return Promise.race([env.PAINEL.lerStock(ids, { ramo: env.STOCK_RAMO }), limite]).finally(() => clearTimeout(temporizador));
-}
-
 const idsDasOpcoes = (opcoes) => (opcoes && Array.isArray(opcoes.valores) ? opcoes.valores.map((v) => v && v.id) : []);
 
 /* A primeira linha que não se pode vender, como resposta; ou null. A quantidade conta-se pelo TOTAL da peça no pedido. */
@@ -340,6 +335,29 @@ async function checkout(request, env, cors) {
   return json({ encomenda: id, chave: enc.chave, url: sessao.url, total_cents: enc.total }, 200, cors);
 }
 
+/* ---------------------------------------------------------------- POST /stripe/webhook
+   Sem CORS, sem Origin, sem travão: a Stripe não é um browser, e um 403/429 provocava reentregas sem fim. O estado grava-se
+   ANTES do 200; a marca do evento grava-se DEPOIS de aplicar, de acertar o livro e de enviar (antes, uma reentrega
+   encontrava a marca e engolia o evento). Um 500 pede à Stripe que reentregue. O resto é do tratarEvento (webhook.js). */
+async function webhook(request, env) {
+  if (request.method !== 'POST') return new Response('método', { status: 405 });
+  if (!env.STRIPE_WEBHOOK_SECRET) return new Response('webhook por ligar', { status: 503 });
+  const bruto = await request.text();   // UMA vez: a assinatura é sobre os bytes crus
+  let evento;
+  try {
+    evento = await verificarAssinatura(bruto, request.headers.get('stripe-signature'), env.STRIPE_WEBHOOK_SECRET, Math.floor(Date.now() / 1000));
+  } catch (e) {
+    console.error('webhook rejeitado:', e.message);
+    return new Response('assinatura inválida', { status: 400 });
+  }
+  if (!evento || typeof evento.id !== 'string' || typeof evento.type !== 'string') return new Response('evento inválido', { status: 400 });
+  const marca = `evt:${evento.id}`;
+  if (await env.ORDERS.get(marca)) return new Response('repetido');
+  const r = await tratarEvento(env, evento);
+  if (r.marcar) await env.ORDERS.put(marca, '1', { expirationTtl: TTL_EVENTO });
+  return new Response(r.texto, { status: r.status });
+}
+
 /* ---------------------------------------------------------------- o encaminhador */
 
 const PUBLICAS = Object.freeze(['/checkout', '/disponivel', '/encomenda', '/encomenda/desistir']);
@@ -351,6 +369,7 @@ export default {
     const caminho = url.pathname.replace(/\/+$/, '') || '/';
     let cors = {};
     try {
+      if (caminho === '/stripe/webhook') return await webhook(request, env);
       const daOrigem = corsDe(request, env);
       if (!daOrigem) return json({ erro: 'Origem não autorizada.' }, 403);
       cors = daOrigem;
