@@ -64,6 +64,7 @@ export const EN = {
   'Categorias da loja': 'Shop categories',
   'Ver tudo': 'See all',
   'Junte ao pedido as peças de que gostar e eu respondo com o total e os portes.': 'Add the pieces you like to your order and I’ll reply with the total and the shipping.',
+  'Junte ao pedido as peças de que gostar e pague no site.': 'Add the pieces you like to your order and pay on the site.',
   'Na mesma prateleira': 'On the same shelf',
   'Peça única': 'One of a kind',
   'Menos uma': 'One less',

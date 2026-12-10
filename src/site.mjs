@@ -262,7 +262,7 @@ function painelLoja(c) {
 function loja(c) {
   return `
 <div class="pagina pagina--loja">
-  ${cabeca(t('Loja'), t('Junte ao pedido as peças de que gostar e eu respondo com o total e os portes.'))}
+  ${cabeca(t('Loja'), CFG.api ? t('Junte ao pedido as peças de que gostar e pague no site.') : t('Junte ao pedido as peças de que gostar e eu respondo com o total e os portes.'))}
   ${pastilhasCategorias(c, { loja: true })}
   ${painelLoja(c)}
 </div>`;

@@ -635,6 +635,19 @@ for (const p of pecas) for (const f of [...p.fotos, ...(p.opcoes?.valores || [])
   if (grupos.has('meta-externalagent')) falha('/robots.txt', 'o meta-externalagent (IA da Meta) não se abre');
 }
 
+// o formulário de livre resolução leva os dados dela: o modelo da lei traz o espaço do vendedor por preencher, e o
+// português saía assim até 10 dez 2026 (o inglês já ia preenchido)
+for (const e of ['/termos/', traduzCaminho('/termos/', 'en')]) {
+  const h = paginas.get(e)?.h || '';
+  if (/\[nome, endereço geográfico|\[name, geographic address/i.test(h)) falha(e, 'o formulário de livre resolução tem o espaço do vendedor por preencher');
+}
+
+// com o pagamento no site, nenhuma página da loja promete «respondo com o total e os portes» (até 10 dez 2026 a frase
+// do cabeçalho da Loja ainda era a do pedido por email)
+if (apiEsperada) for (const [e, { h }] of paginas) {
+  if (/eu respondo com o total e os portes|I’ll reply with the total and the shipping\./.test(semOsTextosDasPecas(h))) falha(e, 'ainda diz que responde com o total e os portes, e o pedido paga-se no site');
+}
+
 if (erros.length) { console.error(`${erros.length} problema(s):\n` + erros.slice(0, 80).join('\n')); process.exit(1); }
 const nPt = [...paginas.keys()].filter((e) => !e.startsWith('/en/')).length;
 console.log(`ok: ${nPt} páginas em português, ${paginas.size - nPt} em inglês e ${stubs.size} reencaminhamentos, iguais à lista; ligações, imagens, partilhas, noindex, um <h1> por página, as línguas (hreflang, a lista do cabeçalho e o menu do telemóvel), o pedido e os textos legais conferidos`);
