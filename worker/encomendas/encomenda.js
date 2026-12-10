@@ -16,6 +16,8 @@ export const TTL_EVENTO = 30 * 86400;
 /* Sem 0/O/1/I: os ids dizem-se por mensagem e escrevem-se à mão. */
 export const ALFABETO = '23456789ABCDEFGHJKLMNPQRSTUVWXYZ';
 export const RE_ID = /^LC-\d{8}-[A-Z0-9]{6}$/;
+/* A chave tem 20 letras do mesmo alfabeto (novaChave). */
+export const RE_CHAVE = new RegExp(`^[${ALFABETO}]{20}$`);
 
 /* 256 = 8 × 32: o resto por 32 não favorece nenhuma letra. */
 function aleatorio(n) {

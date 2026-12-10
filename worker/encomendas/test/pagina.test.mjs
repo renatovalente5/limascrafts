@@ -20,6 +20,7 @@ async function registar(env, sobre = {}) {
   return { encomenda: r.json.encomenda, chave: r.json.chave, sessao: (await lerEncomenda(env, r.json.encomenda)).stripe.session_id };
 }
 const desistir = (env, x) => pedir(worker, env, 'POST', '/encomenda/desistir', { corpo: { e: x.encomenda, c: x.chave } });
+const silenciar = (t) => t.mock.method(console, 'error', () => {});
 const falhaDaStripe = () => Response.json({ error: { message: 'em baixo' } }, { status: 500 });
 
 /* ---------------------------------------------------------------- GET /disponivel */
@@ -27,7 +28,7 @@ const falhaDaStripe = () => Response.json({ error: { message: 'em baixo' } }, { 
 test('disponivel: as quantidades reservadas e vendidas, o ate e se é Multibanco; as livres não aparecem', async () => {
   const env = cenario();
   const x = await registar(env);
-  await registar(env, { linhas: [{ id: 'copo', qtd: 1, opcao: null }], pagamento: 'multibanco' });
+  const doCopo = await registar(env, { linhas: [{ id: 'copo', qtd: 1, opcao: null }], pagamento: 'multibanco' });
   await livroDeEnsaio(env).vender('LC-20261201-ZZZZZZ', [{ peca: 'vaso', qtd: 1 }]);
   const r = await pedir(worker, env, 'GET', '/disponivel?ids=prato,copo,vaso,livre');
   assert.equal(r.status, 200);
@@ -39,9 +40,10 @@ test('disponivel: as quantidades reservadas e vendidas, o ate e se é Multibanco
   assert.equal(r.json.pecas.copo.multibanco, false, 'sem referência ainda');
   assert.deepEqual(r.json.pecas.vaso, { reservadas: 0, vendidas: 1, ate: null, multibanco: false });
   // com a referência saída, a peça diz que é Multibanco
-  const mb = (await lerEncomenda(env, x.encomenda)).id;
-  await livroDeEnsaio(env).estender(mb, Date.now() + 3600_000);
-  assert.equal((await pedir(worker, env, 'GET', '/disponivel?ids=prato')).json.pecas.prato.multibanco, true);
+  await livroDeEnsaio(env).estender(doCopo.encomenda, Date.now() + 3600_000);
+  const depois = (await pedir(worker, env, 'GET', '/disponivel?ids=prato,copo')).json.pecas;
+  assert.equal(depois.copo.multibanco, true);
+  assert.equal(depois.prato.multibanco, false, 'a do cartão não é Multibanco');
 });
 
 test('disponivel: sem ids, ids a mais ou mal escritos, 400; outro método, 405', async () => {
@@ -141,15 +143,35 @@ test('desistir depois de pagar: não mexe', async () => {
   assert.equal((await livroDeEnsaio(env).estado(['vaso'])).vaso.reservadas, 1);
 });
 
-test('desistir com a Stripe a falhar: sem resposta, fica como estava; a sessão já expirada segue para expirou', async () => {
+test('desistir com a Stripe a falhar: sem resposta, fica como estava; a sessão já expirada segue para expirou', async (t) => {
+  const erros = silenciar(t);
   const env = cenario();
   const x = await registar(env);
   rede.stripe.falhas.expirar = falhaDaStripe;
   rede.stripe.falhas.ler = falhaDaStripe;
   assert.deepEqual((await desistir(env, x)).json, { estado: 'pendente' });
+  assert.match(String(erros.mock.calls[0].arguments[0]), /^desistir: a página da Stripe não fechou/);
   assert.equal((await livroDeEnsaio(env).estado(['prato'])).prato.reservadas, 1);
   rede.stripe.falhas.ler = null;
   rede.stripe.sessoes.get(x.sessao).status = 'expired';
   assert.deepEqual((await desistir(env, x)).json, { estado: 'expirou' });
   assert.deepEqual(await livroDeEnsaio(env).estado(['prato']), {});
+});
+
+test('desistir quando a encomenda muda entre a leitura e a escrita: nada se muda e a reserva fica', async () => {
+  const env = cenario();
+  const x = await registar(env);
+  let lidas = 0;
+  let feito = false;
+  // a 2.ª leitura é a do alterarEncomenda: antes dela, o webhook (aqui, o painel) marca a encomenda «paga»
+  env.ENCOMENDA.antes = async (nome, corpo) => {
+    if (corpo.op !== 'ler' || ++lidas !== 2 || feito) return;
+    feito = true;
+    await alterarEncomenda(env, x.encomenda, (e) => { mudarEstado(e, 'paga', { por: 'stripe' }); return {}; });
+  };
+  const r = await desistir(env, x);
+  assert.deepEqual(r.json, { estado: 'paga' });
+  assert.equal(feito, true);
+  assert.equal((await lerEncomenda(env, x.encomenda)).estado, 'paga');
+  assert.equal((await livroDeEnsaio(env).estado(['prato'])).prato.reservadas, 1, 'não se liberta uma peça paga');
 });

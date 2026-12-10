@@ -14,7 +14,7 @@ const MAX_OPCAO = 40;
 const MAX_QTD = 999;
 const MAX_EMAIL = 120;
 const MAX_NOTAS = 500;
-const RE_ID = /^[a-z0-9][a-z0-9-]{0,79}$/;
+export const RE_PECA = /^[a-z0-9][a-z0-9-]{0,79}$/;
 const RE_CP_PT = /^\d{4}-\d{3}$/;
 const RE_CP_UE = /^[A-Za-z0-9 -]{2,12}$/;
 const RE_NIF_UE = /^[A-Z0-9]{4,20}$/;
@@ -105,7 +105,7 @@ function validarLinhas(brutas, t) {
   return brutas.map((l, linha) => {
     const recusa = (msg) => new ErroDoPedido(msg, { campo: 'linhas', linha });
     if (!eObjeto(l)) throw recusa(t('Esta linha do cesto não está certa.'));
-    if (typeof l.id !== 'string' || !RE_ID.test(l.id)) throw recusa(t('Esta peça não está certa.'));
+    if (typeof l.id !== 'string' || !RE_PECA.test(l.id)) throw recusa(t('Esta peça não está certa.'));
     if (!Number.isInteger(l.qtd) || l.qtd < 1 || l.qtd > MAX_QTD) throw recusa(t('Indique uma quantidade de 1 a 999.'));
     let opcao = null;
     if (l.opcao !== null && l.opcao !== undefined) {

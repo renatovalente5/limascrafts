@@ -3,7 +3,8 @@
 import { test, afterEach } from 'node:test';
 import assert from 'node:assert/strict';
 import worker from '../index.js';
-import { RE_ID, lerEncomenda } from '../encomenda.js';
+import { RE_ID, RE_CHAVE, lerEncomenda } from '../encomenda.js';
+import { expiraEmDaSessao } from '../stripe.js';
 import { contasDoPedido } from '../../../src/lib/portes.mjs';
 import { lojaDeEnsaio, envFalso, redeFalsa, painelFalso, peca, PORTES, pedir, pedidoValido, clienteValido, livroDeEnsaio, ORIGEM } from './ajuda.mjs';
 
@@ -17,6 +18,9 @@ const cenario = (pecas = { prato: peca({ preco: 12 }) }, extra = {}) => {
 };
 const enviar = (env, sobre = {}, cabecalhos = {}) => pedir(worker, env, 'POST', '/checkout', { corpo: pedidoValido(sobre), cabecalhos });
 const MAIS_TARDE = () => Date.now() + 3600_000;
+/* As falhas esperadas escrevem no console.error do Worker: apanham-se (e vêem-se onde interessa). */
+const silenciar = (t) => t.mock.method(console, 'error', () => {});
+const mensagens = (erros) => erros.mock.calls.map((c) => String(c.arguments[0]));
 
 test('preços mudados: 409 com os valores do main, e o 2.º pedido com esse total passa', async () => {
   rede = redeFalsa({ loja: lojaDeEnsaio() });
@@ -40,7 +44,7 @@ test('a resposta: o número, a chave, o endereço da Stripe e o total', async ()
   assert.equal(r.status, 200, r.texto);
   assert.deepEqual(Object.keys(r.json).sort(), ['chave', 'encomenda', 'total_cents', 'url']);
   assert.match(r.json.encomenda, RE_ID);
-  assert.equal(r.json.chave.length, 20);
+  assert.match(r.json.chave, RE_CHAVE);
   assert.equal(r.json.total_cents, 1700);
   assert.match(r.json.url, /^https:\/\/checkout\.stripe\.com\//);
   // a encomenda ficou gravada, pendente, com a sessão; o KV leva o índice da sessão; o livro tem a reserva
@@ -51,8 +55,12 @@ test('a resposta: o número, a chave, o endereço da Stripe e o total', async ()
   const sessao = enc.stripe.session_id;
   assert.ok(rede.stripe.sessoes.has(sessao));
   assert.equal(await env.ORDERS.get(`session:${sessao}`), r.json.encomenda);
-  assert.deepEqual(await livroDeEnsaio(env).estado(['prato']), { prato: { reservadas: 1, vendidas: 0, ate: (await livroDeEnsaio(env).estado(['prato'])).prato.ate, multibanco: false } });
-  assert.ok((await livroDeEnsaio(env).estado(['prato'])).prato.ate > Date.now() + 1500_000, 'a reserva dura a meia hora da Stripe mais a margem');
+  // a reserva acaba 5 min depois do expires_at que a Stripe recebeu (o que se pagou nos últimos segundos ainda tem a peça)
+  const pedidoDaSessao = rede.stripe.pedidos.find((p) => p.caminho === '/checkout/sessions');
+  const expiraEm = Number(pedidoDaSessao.params.get('expires_at'));
+  assert.equal(expiraEm, expiraEmDaSessao(enc), 'o criarSessao usa a função exportada');
+  const estado = await livroDeEnsaio(env).estado(['prato']);
+  assert.deepEqual(estado, { prato: { reservadas: 1, vendidas: 0, ate: expiraEm * 1000 + 300_000, multibanco: false } });
   assert.deepEqual(env.PAINEL.chamadas.map((c) => c.metodo), ['lerStock']);
   assert.deepEqual(env.PAINEL.chamadas[0].args, [['prato'], { ramo: 'main' }]);
 });
@@ -102,6 +110,7 @@ test('uma quantidade acima do máximo: 409 quantidade; uma opção que a peça n
   assert.equal(o.status, 400);
   assert.equal(o.json.campo, 'linhas');
   assert.equal(o.json.linha, 0);
+  assert.equal(o.json.erro, 'A opção escolhida para Prato não existe.');
   const sem = await enviar(env, { linhas: [{ id: 'prato', qtd: 1, opcao: 'estrela' }], total_cents: 1700 });
   assert.equal(sem.status, 200, sem.texto);
   assert.deepEqual(await livroDeEnsaio(env).estado(['prato']).then((e) => e.prato.reservadas), 1);
@@ -113,6 +122,9 @@ test('opção: a peça com opções exige uma delas; a peça sem opções exige 
   const env = cenario({ prato: peca({ opcoes: OPCOES }), copo: peca({ nome: 'Copo' }) });
   const sem = await enviar(env, { linhas: [{ id: 'prato', qtd: 1, opcao: null }] });
   assert.deepEqual([sem.status, sem.json.campo, sem.json.linha], [400, 'linhas', 0]);
+  assert.equal(sem.json.erro, 'Escolha uma opção para Prato.');
+  const en = await enviar(env, { lingua: 'en', linhas: [{ id: 'prato', qtd: 1, opcao: null }] });
+  assert.equal(en.json.erro, 'Choose an option for Plate.');
   const dela = await enviar(env, { linhas: [{ id: 'copo', qtd: 1, opcao: null }, { id: 'prato', qtd: 1, opcao: 'sol' }], total_cents: 3100 });
   assert.equal(dela.status, 200, dela.texto);
   const env2 = cenario({ copo: peca({ nome: 'Copo' }) });
@@ -131,6 +143,7 @@ test('a mesma peça em duas linhas (opções diferentes): o total da peça conta
   const cabe = await enviar(env, { linhas: duas(1, 1), total_cents: 3100 });
   assert.equal(cabe.status, 200, cabe.texto);
   assert.equal((await livroDeEnsaio(env).estado(['prato'])).prato.reservadas, 2);
+  assert.deepEqual(env.PAINEL.chamadas.at(-1).args[0], ['prato'], 'o lerStock recebe cada peça uma só vez');
 });
 
 test('não dá para pagar (sem peso, e o envio não se calcula): 409 portes', async () => {
@@ -141,7 +154,8 @@ test('não dá para pagar (sem peso, e o envio não se calcula): 409 portes', as
   assert.deepEqual(await livroDeEnsaio(env).estado(['prato']), {});
 });
 
-test('o painel não responde: 503 «Não consegui confirmar as peças. Tente daqui a pouco.» e o livro fica vazio', async () => {
+test('o painel não responde: 503 «Não consegui confirmar as peças. Tente daqui a pouco.» e o livro fica vazio', async (t) => {
+  const erros = silenciar(t);
   const env = cenario();
   env.PAINEL.falhas.lerStock = true;
   const r = await enviar(env);
@@ -149,19 +163,30 @@ test('o painel não responde: 503 «Não consegui confirmar as peças. Tente daq
   assert.deepEqual(r.json, { erro: 'Não consegui confirmar as peças. Tente daqui a pouco.' });
   assert.deepEqual(await livroDeEnsaio(env).estado(['prato']), {});
   assert.equal(rede.stripe.pedidos.length, 0);
+  assert.match(mensagens(erros)[0], /^stock por ler/);
 });
 
-test('o painel que não responde nunca: ao fim de 3 s, 503', async () => {
+test('o painel que não responde nunca: ao fim de 3 s, 503', async (t) => {
+  const erros = silenciar(t);
   const env = cenario();
-  env.PAINEL.lerStock = () => new Promise(() => {});
-  const antes = Date.now();
-  const r = await enviar(env);
+  t.mock.timers.enable({ apis: ['setTimeout'] });
+  let chamado = false;
+  let respondeu = false;
+  env.PAINEL.lerStock = () => { chamado = true; return new Promise(() => {}); };
+  const pedido = enviar(env).then((r) => { respondeu = true; return r; });
+  while (!chamado) await new Promise((r) => setImmediate(r));
+  t.mock.timers.tick(2999);
+  await new Promise((r) => setImmediate(r));
+  assert.equal(respondeu, false, 'ainda dentro dos 3 s');
+  t.mock.timers.tick(1);
+  const r = await pedido;
   assert.equal(r.status, 503);
-  assert.ok(Date.now() - antes >= 2900 && Date.now() - antes < 6000);
   assert.deepEqual(await livroDeEnsaio(env).estado(['prato']), {});
+  assert.ok(mensagens(erros).some((m) => /^stock por ler/.test(m)));
 });
 
-test('sem a chave da Stripe, ou sem o loja.json: 503, sem ler o stock', async () => {
+test('sem a chave da Stripe, ou sem o loja.json: 503, sem ler o stock', async (t) => {
+  const erros = silenciar(t);
   const env = cenario({}, { STRIPE_SECRET_KEY: '' });
   assert.equal((await enviar(env)).status, 503);
   rede.repor();
@@ -169,6 +194,7 @@ test('sem a chave da Stripe, ou sem o loja.json: 503, sem ler o stock', async ()
   const env2 = envFalso({ PAINEL: painelFalso({ pecas: { prato: peca() } }) });
   assert.equal((await enviar(env2)).status, 503);
   assert.equal(env2.PAINEL.chamadas.length, 0);
+  assert.match(mensagens(erros)[0], /^loja\.json por ler/);
 });
 
 test('duas compras da mesma peça única: a segunda leva 409 reservada, com o ate', async () => {
@@ -181,7 +207,7 @@ test('duas compras da mesma peça única: a segunda leva 409 reservada, com o at
   assert.equal(b.json.motivo, 'reservada');
   assert.equal(b.json.ate, new Date(reservada).toISOString());
   assert.equal(b.json.linha, 0);
-  assert.match(b.json.erro, /^Prato /);
+  assert.equal(b.json.erro, 'Prato: esta peça está reservada neste momento.');
   assert.equal(rede.stripe.sessoes.size, 1, 'a segunda não abre sessão');
 });
 
@@ -206,8 +232,46 @@ test('o livro recebe as linhas, o noMain do main e o lidoEm de ANTES de ler o st
   assert.equal(a.metodo, 'cartao');
   assert.match(a.email, /^[0-9a-f]{64}$/);
   assert.ok(a.lidoEm >= antes && a.lidoEm <= leuStockEm, 'o lidoEm é anterior à leitura do stock');
-  assert.ok(a.ate > Date.now() + 2000_000 && a.ate <= Date.now() + 2100_000, 'meia hora da Stripe mais cinco minutos');
+  const expiraEm = Number(rede.stripe.pedidos.find((p) => p.caminho === '/checkout/sessions').params.get('expires_at'));
+  assert.equal(a.ate, (expiraEm + 300) * 1000, 'cinco minutos depois do fim da sessão');
   assert.equal((await livro.estado(['prato'])).prato.reservadas, 2);
+});
+
+/* Um livro que guarda a reserva e depois atira (a resposta perdeu-se, o objeto reiniciou): `quais` diz quais chamadas atiram. */
+function livroQueAtira(env, quais) {
+  const instancia = env.STOCK.instancias.get('loja');
+  const original = instancia.reservar.bind(instancia);
+  let n = 0;
+  instancia.reservar = async (args) => {
+    const r = await original(args);
+    if (quais.includes(++n)) throw new Error('a resposta perdeu-se');
+    return r;
+  };
+}
+
+test('o reservar atira depois de guardar: a reserva desta encomenda sai e a pessoa pode tentar outra vez', async (t) => {
+  const erros = silenciar(t);
+  const env = cenario();
+  livroDeEnsaio(env);
+  livroQueAtira(env, [1]);
+  const r = await enviar(env, { cliente: clienteValido({ email: 'ana@exemplo.pt' }) });
+  assert.equal(r.status, 500);
+  assert.deepEqual(await livroDeEnsaio(env).estado(['prato']), {}, 'nenhuma reserva fantasma');
+  assert.equal(rede.stripe.pedidos.length, 0);
+  assert.match(mensagens(erros).join('\n'), /erro não previsto/);
+  assert.equal((await enviar(env, { cliente: clienteValido({ email: 'ana@exemplo.pt' }) })).status, 200, 'a repetição passa');
+});
+
+test('o 2.º reservar (depois de desistir do Multibanco sem referência) atira: também se liberta', async (t) => {
+  silenciar(t);
+  const env = cenario({ prato: peca(), copo: peca({ nome: 'Copo' }) });
+  livroDeEnsaio(env);
+  const mb = (id) => enviar(env, { pagamento: 'multibanco', linhas: [{ id, qtd: 1, opcao: null }] });
+  assert.equal((await mb('prato')).status, 200);
+  livroQueAtira(env, [2]);   // contam-se daqui: a 1.ª é a do copo (recusada: Multibanco aberto), a 2.ª a repetida, que guarda e atira
+  const r = await mb('copo');
+  assert.equal(r.status, 500);
+  assert.equal((await livroDeEnsaio(env).estado(['copo'])).copo, undefined);
 });
 
 test('uma peça já vendida (por gravar no painel): 409 vendida', async () => {
@@ -218,6 +282,8 @@ test('uma peça já vendida (por gravar no painel): 409 vendida', async () => {
   assert.equal(r.status, 409);
   assert.equal(r.json.motivo, 'vendida');
   assert.equal(r.json.linha, 0);
+  assert.equal(r.json.erro, 'Prato: esta peça acabou de ser vendida.');
+  assert.ok('ate' in r.json && r.json.ate === null, 'a vendida leva ate: null');
   assert.equal(rede.stripe.pedidos.length, 0);
 });
 
@@ -261,7 +327,8 @@ test('Multibanco aberto sem referência, mas a outra encomenda ainda não está 
   assert.equal(rede.stripe.pedidos.length, 0);
 });
 
-test('a sessão da Stripe falha: 502, e a reserva sai', async () => {
+test('a sessão da Stripe falha: 502, e a reserva sai', async (t) => {
+  const erros = silenciar(t);
   const env = cenario();
   rede.stripe.falhas.sessao = () => Response.json({ error: { message: 'em baixo' } }, { status: 500 });
   const r = await enviar(env);
@@ -270,12 +337,14 @@ test('a sessão da Stripe falha: 502, e a reserva sai', async () => {
   assert.deepEqual(await livroDeEnsaio(env).estado(['prato']), {});
   assert.equal(rede.stripe.pedidos.filter((p) => p.caminho === '/checkout/sessions').length, 1, 'sem repetir');
   assert.deepEqual([...env.ORDERS.dados.keys()].filter((k) => k.startsWith('order:')), []);
+  assert.match(mensagens(erros)[0], /^a Stripe não abriu a sessão/);
   // com a Stripe de volta, a mesma peça já se compra
   rede.stripe.falhas.sessao = null;
   assert.equal((await enviar(env)).status, 200);
 });
 
-test('gravar a encomenda falha: 503, a sessão expira e a reserva sai', async () => {
+test('gravar a encomenda falha: 503, a sessão expira e a reserva sai', async (t) => {
+  const erros = silenciar(t);
   const env = cenario();
   env.ENCOMENDA.antes = (nome, corpo) => { if (corpo.op === 'gravar') throw new Error('o objeto está em baixo'); };
   const r = await enviar(env);
@@ -283,9 +352,11 @@ test('gravar a encomenda falha: 503, a sessão expira e a reserva sai', async ()
   assert.deepEqual(await livroDeEnsaio(env).estado(['prato']), {});
   const [sessao] = [...rede.stripe.sessoes.values()];
   assert.equal(sessao.status, 'expired');
+  assert.match(mensagens(erros)[0], /^ENCOMENDA NÃO GRAVADA/);
 });
 
-test('o travão: 5 por minuto por IP (a Cloudflare), e o de memória trava ao 11.º pedido do mesmo IP', async () => {
+test('o travão: 5 por minuto por IP (a Cloudflare), e o de memória trava ao 11.º pedido do mesmo IP', async (t) => {
+  const erros = silenciar(t);
   rede = redeFalsa();
   const env = envFalso({ TRAVAO_CHECKOUT: { limit: async () => ({ success: false }) } });
   const r = await pedir(worker, env, 'POST', '/checkout', { corpo: pedidoValido() });
@@ -306,6 +377,7 @@ test('o travão: 5 por minuto por IP (a Cloudflare), e o de memória trava ao 11
   await pedir(worker, contado, 'POST', '/checkout', { corpo: {}, cabecalhos: { 'CF-Connecting-IP': '2001:DB8:1:2:3:4:5:6' } });
   await pedir(worker, contado, 'POST', '/checkout', { corpo: {}, cabecalhos: { 'CF-Connecting-IP': '198.51.100.7' } });
   assert.deepEqual(chaves, ['checkout:2001:db8:1:2::/64', 'checkout:198.51.100.7']);
+  assert.ok(erros.mock.callCount() > 0 && mensagens(erros).every((m) => /^travão da Cloudflare falhou/.test(m)));
 });
 
 test('o corpo: demasiado grande 413, JSON inválido 400, e a validação 400 com o campo', async () => {
@@ -341,16 +413,19 @@ test('CORS: só a origem do site; OPTIONS nas rotas públicas; outra origem 403;
   assert.equal((await pedir(worker, env, 'GET', '/nada')).status, 404);
 });
 
-test('um erro não previsto: 500 com a frase e o CORS, sem rebentar', async () => {
+test('um erro não previsto: 500 com a frase e o CORS, sem rebentar', async (t) => {
+  const erros = silenciar(t);
   const env = cenario();
   env.ENCOMENDA.antes = () => { throw new Error('rebentou'); };
   const r = await pedir(worker, env, 'POST', '/checkout', { corpo: pedidoValido(), cabecalhos: { Origin: ORIGEM } });
   assert.equal(r.status, 500);
   assert.equal(r.headers.get('Access-Control-Allow-Origin'), ORIGEM);
   assert.deepEqual(await livroDeEnsaio(env).estado(['prato']), {});
+  assert.match(mensagens(erros)[0], /^erro não previsto/);
 });
 
-test('em inglês: as frases dos erros em inglês', async () => {
+test('em inglês: as frases dos erros em inglês', async (t) => {
+  silenciar(t);
   const dePeca = (sobre) => ({ lingua: 'en', ...sobre });
   let env = cenario({ prato: peca({ estado: 'esgotada' }) });
   let r = await enviar(env, dePeca({}));
@@ -369,7 +444,7 @@ test('em inglês: as frases dos erros em inglês', async () => {
   await enviar(env, dePeca({ cliente: clienteValido({ email: 'ana@exemplo.pt' }) }));
   r = await enviar(env, dePeca({ cliente: clienteValido({ email: 'rui@exemplo.pt' }) }));
   assert.equal(r.json.motivo, 'reservada');
-  assert.equal(r.json.erro, 'Plate is reserved by someone else at the moment.');
+  assert.equal(r.json.erro, 'Plate: this item is reserved at the moment.');
 
   env = cenario();
   r = await enviar(env, dePeca({ linhas: [] }));

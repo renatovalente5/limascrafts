@@ -14,21 +14,20 @@ import { json, lerCorpoJson } from './http.js';
 import { LivroDasReservas } from './livro.js';
 import { Encomenda, livroDe } from './objecto.js';
 import { lerLoja } from './catalogo.js';
-import { validarPedido, ErroDoPedido, chaveDoEmail } from './validar.js';
+import { validarPedido, ErroDoPedido, chaveDoEmail, RE_PECA } from './validar.js';
 import { contasDoPedido } from '../../src/lib/portes.mjs';
-import { criarEncomenda, idLivre, novaChave, lerEncomenda, gravarEncomenda, alterarEncomenda, mudarEstado, vistaPublica, iguais, RE_ID, TTL_ENCOMENDA } from './encomenda.js';
-import { criarSessao, expirarSessao, lerSessao, multibancoDe } from './stripe.js';
+import { criarEncomenda, idLivre, novaChave, lerEncomenda, gravarEncomenda, alterarEncomenda, mudarEstado, vistaPublica, iguais, RE_ID, RE_CHAVE, TTL_ENCOMENDA } from './encomenda.js';
+import { criarSessao, expiraEmDaSessao, expirarSessao, lerSessao, multibancoDe } from './stripe.js';
 import { frasesDe, linguaValida } from './lingua.js';
 
 export { LivroDasReservas, Encomenda };
 
-const RE_CHAVE = /^[2-9A-HJ-NP-Z]{20}$/;
-const RE_PECA = /^[a-z0-9][a-z0-9-]{0,79}$/;
 const RE_SESSAO = /^cs_[A-Za-z0-9_]{10,}$/;
 const MAX_IDS = 30;
 const LIMITE_DO_STOCK_MS = 3000;
-/* Quanto dura uma reserva: a meia hora da sessão da Stripe e cinco minutos de margem. */
-const DURACAO_DA_RESERVA_MS = (1800 + 300) * 1000;
+/* A reserva acaba 5 minutos depois do fim da sessão da Stripe: quem paga nos últimos segundos ainda tem a peça quando o
+   webhook chegar. */
+const MARGEM_DA_RESERVA_SEGUNDOS = 300;
 
 /* Os estados de uma encomenda já feita e paga: quem pagou o Multibanco no banco e carrega em «Voltar» não pode ouvir
    «não se cobrou nada» e pagar outra vez. */
@@ -62,9 +61,9 @@ function corsDe(request, env) {
 }
 
 /* ---------------------------------------------------------------- o travão do /checkout
-   Primeiro o da Cloudflare (o binding TRAVAO_CHECKOUT, 5 por minuto por IP, contado em todas as localizações); se o
-   binding faltar ou falhar, vale o de memória, que só trava este isolate. Cada /checkout aceite abre uma sessão na
-   Stripe. No IPv6, cada ligação tem uma rede /64 inteira: conta-se a rede, não o endereço. */
+   O da Cloudflare (o binding TRAVAO_CHECKOUT, 5 por minuto por IP) conta por localização: os contadores não se juntam
+   num limite mundial. O de memória (10 por minuto por IP) vale sempre, também com o binding a funcionar, e só trava
+   este isolate. Cada /checkout aceite abre uma sessão na Stripe. No IPv6, cada ligação tem uma rede /64 inteira: conta-se a rede, não o endereço. */
 const batidas = new Map();
 function travadoEmMemoria(chave, agora = Date.now()) {
   const r = batidas.get(chave);
@@ -220,6 +219,7 @@ function recusaDasLinhas(pedido, pecas, t, lingua, cors) {
     if (total.get(l.id) > p.maximo) return json({ erro: t('A quantidade pedida de {nome} já não está disponível.', { nome: nomeDe(p) }), motivo: 'quantidade', linha }, 409, cors);
     // a peça com opções exige uma delas; a peça sem opções exige opcao null
     const opcoes = idsDasOpcoes(p.opcoes);
+    if (opcoes.length && l.opcao === null) return json({ erro: t('Escolha uma opção para {nome}.', { nome: nomeDe(p) }), campo: 'linhas', linha }, 400, cors);
     if (opcoes.length ? !opcoes.includes(l.opcao) : l.opcao !== null) {
       return json({ erro: t('A opção escolhida para {nome} não existe.', { nome: nomeDe(p) }), campo: 'linhas', linha }, 400, cors);
     }
@@ -257,7 +257,7 @@ async function checkout(request, env, cors) {
   const lidoEm = Date.now();
   let stock;
   try {
-    stock = await lerStockComLimite(env, pedido.linhas.map((l) => l.id));
+    stock = await lerStockComLimite(env, [...new Set(pedido.linhas.map((l) => l.id))]);
     if (!stock || !stock.pecas || !stock.portes) throw new Error('o painel respondeu sem as peças');
   } catch (e) {
     console.error('stock por ler:', e.message);
@@ -287,11 +287,14 @@ async function checkout(request, env, cors) {
 
   const livro = livroDe(env);
   const email = await chaveDoEmail(enc.cliente.email);
-  const reservar = () => livro.reservar({
+  const ateDaReserva = (expiraEmDaSessao(enc) + MARGEM_DA_RESERVA_SEGUNDOS) * 1000;
+  // Se o reservar atira (a resposta perdeu-se, o objeto reiniciou) a reserva pode já estar guardada: sai, e o erro segue.
+  const reservar = async () => { try { return await reservarNoLivro(); } catch (e) { await soltar(env, id); throw e; } };
+  const reservarNoLivro = () => livro.reservar({
     encomenda: id,
     linhas: enc.linhas.map((l) => ({ peca: l.id, qtd: l.qtd })),
     noMain: Object.fromEntries(pedido.linhas.map((l) => [l.id, stock.pecas[l.id].maximo])),
-    ate: Date.now() + DURACAO_DA_RESERVA_MS,
+    ate: ateDaReserva,
     metodo: pedido.pagamento,
     email,
     lidoEm,
@@ -307,8 +310,8 @@ async function checkout(request, env, cors) {
     const linha = enc.linhas.findIndex((l) => l.id === r.peca);
     const nome = linha >= 0 ? enc.linhas[linha].nome : '';
     switch (r.motivo) {
-      case 'reservada': return json({ erro: t('{nome} está reservada por outra pessoa neste momento.', { nome }), motivo: 'reservada', linha, ate: iso(r.ate) }, 409, cors);
-      case 'vendida': return json({ erro: t('{nome} acabou de ser vendida.', { nome }), motivo: 'vendida', linha }, 409, cors);
+      case 'reservada': return json({ erro: t('{nome}: esta peça está reservada neste momento.', { nome }), motivo: 'reservada', linha, ate: iso(r.ate) }, 409, cors);
+      case 'vendida': return json({ erro: t('{nome}: esta peça acabou de ser vendida.', { nome }), motivo: 'vendida', linha, ate: null }, 409, cors);
       case 'esgotada': return json({ erro: t('A quantidade pedida de {nome} já não está disponível.', { nome }), motivo: 'quantidade', linha }, 409, cors);
       default: return json({ erro: t('Já tem uma referência Multibanco por pagar. Pague essa primeiro, ou escolha outro meio.'), motivo: 'multibanco' }, 409, cors);
     }
