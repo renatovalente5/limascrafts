@@ -1,0 +1,23 @@
+{
+  "id": "peixe-gordinho-de-pendurar",
+  "nome": "Peixe gordinho de pendurar",
+  "nome_en": "Chubby hanging fish",
+  "categorias": [
+    "nauticas",
+    "parede"
+  ],
+  "preco": 25,
+  "unica": true,
+  "estado": "a-venda",
+  "frase": "Um peixe grandinho e cheio de personalidade, para levar o Mar à sua casa. \n\nMaterial: faiança vidrada a 1000º C. Peça feita à mão.",
+  "frase_en": "A big fish full of personality, to bring the Sea into your home. \n\nMaterial: glazed earthenware at 1000º C. Piece made by hand.",
+  "medidas": "38cm x 16cm",
+  "medidas_en": "38cm x 16cm",
+  "peso": 500,
+  "fotos": [
+    "peca-ae96a790"
+  ],
+  "data": "2026-12-10T15:29",
+  "slug_en": "chubby-hanging-fish",
+  "ingles": "automatico"
+}

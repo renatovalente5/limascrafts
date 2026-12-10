@@ -1,0 +1,29 @@
+{
+  "id": "pratinho-para-guardar-joias-2",
+  "nome": "Pratinho para guardar jóias",
+  "nome_en": "Small jewellery dish",
+  "categorias": [
+    "pratos",
+    "prendinhas",
+    "promocoes"
+  ],
+  "preco": 12,
+  "unica": true,
+  "estado": "a-venda",
+  "frase": "Um pratinho com pernas, onde pode colocar as suas jóias ou tudo aquilo que quiser. \nMaterial: faiança vidrada a 1000º C. Peça feita à mão.",
+  "frase_en": "A little dish with legs, where you can place your jewellery or anything else you wish. \nMaterial: glazed earthenware at 1000º C. Piece made by hand.",
+  "medidas": "15cm x 6cm de altura",
+  "medidas_en": "15cm x 6cm in height",
+  "peso": 350,
+  "fotos": [
+    "peca-34ceda66",
+    "peca-46f46e66",
+    "peca-e51c80e3",
+    "peca-0b18e5fb",
+    "peca-76cf77d8",
+    "peca-a1d30df9"
+  ],
+  "data": "2026-12-10T15:10",
+  "slug_en": "small-jewellery-dish-2",
+  "ingles": "automatico"
+}
