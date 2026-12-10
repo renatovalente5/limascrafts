@@ -3,7 +3,8 @@
   "nome": "Peixinho com fio",
   "nome_en": "Little fish with string",
   "categorias": [
-    "nauticas"
+    "nauticas",
+    "parede"
   ],
   "preco": 9.5,
   "unica": true,
