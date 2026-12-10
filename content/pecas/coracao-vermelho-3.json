@@ -1,0 +1,23 @@
+{
+  "id": "coracao-vermelho-3",
+  "nome": "Coração vermelho",
+  "nome_en": "Red heart",
+  "categorias": [
+    "parede",
+    "prendinhas"
+  ],
+  "preco": 9.5,
+  "unica": true,
+  "estado": "a-venda",
+  "frase": "Um coração vermelho, com textura hipnotizante. Material: faiança vidrada a 1000º C. Peça feita e pintada à mão.",
+  "frase_en": "A red heart, with a hypnotising texture. Material: glazed earthenware at 1000º C. A piece made and painted by hand.",
+  "medidas": "13cm x 13cm",
+  "medidas_en": "13cm x 13cm",
+  "peso": 150,
+  "fotos": [
+    "peca-ae45c189"
+  ],
+  "data": "2026-12-10T11:36",
+  "slug_en": "red-heart-3",
+  "ingles": "automatico"
+}
