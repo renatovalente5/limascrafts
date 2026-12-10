@@ -1,0 +1,23 @@
+{
+  "id": "andorinha-amarela",
+  "nome": "Andorinha amarela",
+  "nome_en": "Yellow swallow",
+  "categorias": [
+    "parede",
+    "prendinhas"
+  ],
+  "preco": 8,
+  "unica": true,
+  "estado": "a-venda",
+  "frase": "Andorinha amarela, com um coração apaixonado. Simbolismo forte: a andorinha significa boa sorte, lealdade, amizade. \nA peça está com um desconto por estar um pouquinho empenada.\nMaterial: faiança vidrada a 1000º C. Peça feita à mão.",
+  "frase_en": "A yellow swallow with a passionate heart. Strong symbolism: the swallow signifies good luck, loyalty, and friendship.\nThe piece is discounted as it is slightly warped.\nMaterial: glazed earthenware at 1000º C. Piece made by hand.",
+  "medidas": "14cm x 13cm",
+  "medidas_en": "14cm x 13cm",
+  "peso": 130,
+  "fotos": [
+    "peca-90c99b79"
+  ],
+  "data": "2026-12-10T13:47",
+  "slug_en": "yellow-swallow",
+  "ingles": "automatico"
+}
