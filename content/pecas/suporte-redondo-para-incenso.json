@@ -1,0 +1,23 @@
+{
+  "id": "suporte-redondo-para-incenso",
+  "nome": "Suporte redondo para incenso",
+  "nome_en": "Round incense holder",
+  "categorias": [
+    "incenso"
+  ],
+  "preco": 12,
+  "unica": true,
+  "estado": "a-venda",
+  "frase": "Um pratinho para queimar pauzinho de incenso, na minha cor favorita, azul mar.\nMaterial: faiança vidrada a 1000º C. Peça feita à mão.",
+  "frase_en": "A little dish for burning incense sticks, in my favourite colour, sea blue.\nMaterial: glazed earthenware at 1000º C. Piece made by hand.",
+  "medidas": "13 cm",
+  "medidas_en": "13 cm",
+  "peso": 250,
+  "fotos": [
+    "peca-e23b31c8",
+    "peca-99f63b96"
+  ],
+  "data": "2026-12-10T10:58",
+  "slug_en": "round-incense-holder",
+  "ingles": "automatico"
+}

@@ -1,0 +1,23 @@
+{
+  "id": "andorinha-azul",
+  "nome": "Andorinha azul",
+  "nome_en": "Blue swallow",
+  "categorias": [
+    "parede",
+    "prendinhas"
+  ],
+  "preco": 9.5,
+  "unica": true,
+  "estado": "a-venda",
+  "frase": "Andorinha em azul claro. Simbolismo forte: a andorinha significa boa sorte, lealdade, amizade. \n\nMaterial: faiança vidrada a 1000º C. Peça feita à mão.",
+  "frase_en": "A swallow in light blue. Strong symbolism: the swallow signifies good luck, loyalty, and friendship. \n\nMaterial: glazed earthenware at 1000º C. Piece made by hand.",
+  "medidas": "14cm x 13cm",
+  "medidas_en": "14cm x 13cm",
+  "peso": 130,
+  "fotos": [
+    "peca-e547407b"
+  ],
+  "data": "2026-12-10T13:59",
+  "slug_en": "blue-swallow",
+  "ingles": "automatico"
+}

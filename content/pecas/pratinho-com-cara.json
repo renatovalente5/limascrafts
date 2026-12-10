@@ -1,0 +1,25 @@
+{
+  "id": "pratinho-com-cara",
+  "nome": "Pratinho com cara",
+  "nome_en": "Little plate with a face",
+  "categorias": [
+    "parede",
+    "pratos",
+    "promocoes"
+  ],
+  "preco": 12,
+  "unica": true,
+  "estado": "a-venda",
+  "frase": "Um pratinho único, para pendurar na parede com aranha. \n\nMaterial: faiança vidrada a 1000º C. Peça feita e pintada à mão.",
+  "frase_en": "A unique little plate, to hang on the wall with a spider. \n\nMaterial: glazed earthenware at 1000º C. Piece made and painted by hand.",
+  "medidas": "18.50 cm",
+  "medidas_en": "18.50 cm",
+  "peso": 400,
+  "fotos": [
+    "peca-faa862d5",
+    "peca-3cdd2260"
+  ],
+  "data": "2026-12-10T10:32",
+  "slug_en": "little-plate-with-a-face",
+  "ingles": "automatico"
+}

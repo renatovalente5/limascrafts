@@ -6,7 +6,7 @@
     "parede",
     "pratos"
   ],
-  "preco": 15,
+  "preco": 12,
   "unica": true,
   "estado": "a-venda",
   "frase": "Um prato singular, irrepetível, a lembrar as cores de Outono. Pode usá-lo para colocar as bijutarias, à noite, as chaves e afins, ou, adaptando (para isso tem que me avisar), pode ser pendurado na parede. Não o recomendo para petiscos. Material: faiança vidrada a 1000º C. Peça feita e pintada à mão.",
@@ -15,7 +15,8 @@
   "medidas_en": "18cm x 16cm",
   "peso": 250,
   "fotos": [
-    "peca-2bbd2ada"
+    "peca-2bbd2ada",
+    "prato-folha-de-figueira-7-da026245"
   ],
   "data": "2026-12-08T15:43",
   "slug_en": "fig-leaf-plate-7",

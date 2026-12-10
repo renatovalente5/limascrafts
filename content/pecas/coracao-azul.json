@@ -1,0 +1,23 @@
+{
+  "id": "coracao-azul",
+  "nome": "Coração azul",
+  "nome_en": "Blue heart",
+  "categorias": [
+    "parede",
+    "prendinhas"
+  ],
+  "preco": 9.5,
+  "unica": true,
+  "estado": "a-venda",
+  "frase": "Um coração azul claro, uma prenda perfeita. \nMaterial: faiança vidrada a 1000º C. Peça feita e pintada à mão.",
+  "frase_en": "A light blue heart, a perfect gift. \nMaterial: glazed earthenware at 1000º C. Piece made and painted by hand.",
+  "medidas": "13cm x 13cm",
+  "medidas_en": "13cm x 13cm",
+  "peso": 150,
+  "fotos": [
+    "peca-944bbc50"
+  ],
+  "data": "2026-12-10T11:31",
+  "slug_en": "blue-heart",
+  "ingles": "automatico"
+}

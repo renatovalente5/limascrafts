@@ -1,0 +1,23 @@
+{
+  "id": "coracao-cor-de-rosa",
+  "nome": "Coração cor-de-rosa",
+  "nome_en": "Pink heart",
+  "categorias": [
+    "parede",
+    "prendinhas"
+  ],
+  "preco": 9.5,
+  "unica": true,
+  "estado": "a-venda",
+  "frase": "Coração rosa-ternurento, para almas sensíveis.\nMaterial: faiança vidrada a 1000º C. Peça feita e pintada à mão.",
+  "frase_en": "A tender pink heart, for sensitive souls.\nMaterial: glazed earthenware at 1000º C. Piece made and painted by hand.",
+  "medidas": "13cm x 13cm",
+  "medidas_en": "13cm x 13cm",
+  "peso": 150,
+  "fotos": [
+    "peca-02944bbb"
+  ],
+  "data": "2026-12-10T11:41",
+  "slug_en": "pink-heart",
+  "ingles": "automatico"
+}

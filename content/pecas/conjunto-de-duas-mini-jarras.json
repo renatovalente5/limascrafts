@@ -1,0 +1,24 @@
+{
+  "id": "conjunto-de-duas-mini-jarras",
+  "nome": "Conjunto de duas mini-jarras",
+  "nome_en": "Set of two mini vases",
+  "categorias": [
+    "prendinhas",
+    "promocoes"
+  ],
+  "preco": 12,
+  "unica": true,
+  "estado": "a-venda",
+  "frase": "Um conjunto de duas jarrinhas feitas na roda em barro vermelho. Coloque umas florzinhas secas nelas e terá uma decoração original e fofinha. \nPosso oferecer o raminho de buganvília. Peças vidradas a 1000ºC.",
+  "frase_en": "A set of two little vases made on the wheel in red clay. Put some dried flowers in them and you will have an original and cute decoration. \nI can offer the sprig of bougainvillea. Pieces glazed at 1000ºC.",
+  "medidas": "9cm x aprox. 7cm",
+  "medidas_en": "9cm x approx. 7cm",
+  "peso": 700,
+  "fotos": [
+    "peca-20ff770d",
+    "peca-1ebc3357"
+  ],
+  "data": "2026-12-10T14:10",
+  "slug_en": "set-of-two-mini-vases",
+  "ingles": "automatico"
+}

@@ -3,7 +3,8 @@
   "nome": "Peixe com fio",
   "nome_en": "Fish with string",
   "categorias": [
-    "nauticas"
+    "nauticas",
+    "parede"
   ],
   "preco": 9.5,
   "unica": true,
@@ -14,7 +15,8 @@
   "medidas_en": "25cm x 7.50cm",
   "peso": 200,
   "fotos": [
-    "peca-1956f4f5"
+    "peca-1956f4f5",
+    "peixe-com-fio-2-85906beb"
   ],
   "data": "2026-12-10T10:09",
   "slug_en": "fish-with-string-2",

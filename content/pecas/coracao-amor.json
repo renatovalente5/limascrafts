@@ -3,9 +3,10 @@
   "nome": "Coração Amor vermelho",
   "nome_en": "Red “Amor” heart",
   "categorias": [
+    "parede",
     "prendinhas"
   ],
-  "preco": 10,
+  "preco": 11,
   "unica": true,
   "estado": "a-venda",
   "frase": "Um coração cuja mensagem diz TUDO. O amor é universal e cura tudo. Material: faiança vidrada a 1000º C. Peça feita e pintada à mão.",

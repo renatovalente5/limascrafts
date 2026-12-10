@@ -1,0 +1,23 @@
+{
+  "id": "coracao-amarelo-torrado",
+  "nome": "Coração amarelo torrado",
+  "nome_en": "Toasted yellow heart",
+  "categorias": [
+    "parede",
+    "prendinhas"
+  ],
+  "preco": 9.5,
+  "unica": true,
+  "estado": "a-venda",
+  "frase": "Um coração entre amarelo e laranja. Dá vontade de o comer. \nMaterial: faiança vidrada a 1000º C. Peça feita e pintada à mão.",
+  "frase_en": "A heart between yellow and orange. It makes you want to eat it. \nMaterial: glazed earthenware at 1000º C. Piece made and painted by hand.",
+  "medidas": "13cm x 13cm.",
+  "medidas_en": "13cm x 13cm.",
+  "peso": 150,
+  "fotos": [
+    "peca-2e7d780f"
+  ],
+  "data": "2026-12-10T11:37",
+  "slug_en": "toasted-yellow-heart",
+  "ingles": "automatico"
+}
