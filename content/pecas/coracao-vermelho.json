@@ -1,0 +1,23 @@
+{
+  "id": "coracao-vermelho",
+  "nome": "Coração vermelho",
+  "nome_en": "Red heart",
+  "categorias": [
+    "parede",
+    "prendinhas"
+  ],
+  "preco": 9.5,
+  "unica": true,
+  "estado": "a-venda",
+  "frase": "Um coração vermelho vivo, para aquecer o sua alma. \nMaterial: faiança vidrada a 1000º C. Peça feita e pintada à mão.",
+  "frase_en": "A bright red heart, to warm your soul. \nMaterial: glazed earthenware at 1000º C. Piece made and painted by hand.",
+  "medidas": "13cm x 13cm",
+  "medidas_en": "13cm x 13cm",
+  "peso": 150,
+  "fotos": [
+    "peca-bb396c66"
+  ],
+  "data": "2026-12-10T11:30",
+  "slug_en": "red-heart",
+  "ingles": "automatico"
+}
