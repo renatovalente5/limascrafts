@@ -1,0 +1,24 @@
+{
+  "id": "abdorinha-amigo",
+  "nome": "Abdorinha AMIGO",
+  "nome_en": "“Abdorinha” FRIEND",
+  "categorias": [
+    "parede",
+    "prendinhas",
+    "promocoes"
+  ],
+  "preco": 8,
+  "unica": true,
+  "estado": "a-venda",
+  "frase": "Andorinha para o seu AMIGO. Simbolismo forte: a andorinha significa boa sorte, lealdade, amizade. \nA peça está com um desconto por estar um pouquinho empenada.\nMaterial: faiança vidrada a 1000º C. Peça feita à mão.",
+  "frase_en": "A swallow for your FRIEND. Strong symbolism: the swallow means good luck, loyalty, and friendship. \nThe piece is discounted as it is slightly warped.\nMaterial: glazed earthenware at 1000º C. Handmade piece.",
+  "medidas": "14cm x 13cm",
+  "medidas_en": "14cm x 13cm",
+  "peso": 130,
+  "fotos": [
+    "peca-a64ae9c2"
+  ],
+  "data": "2026-12-10T13:45",
+  "slug_en": "abdorinha-friend",
+  "ingles": "automatico"
+}
