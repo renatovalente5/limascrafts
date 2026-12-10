@@ -16,10 +16,10 @@ custom_domain = true
 [observability]
 enabled = true
 
-# As encomendas. O id verdadeiro vem quando o KV for criado (as Tarefas 17 e 18 do plano).
+# As encomendas (o KV limascrafts-encomendas-ORDERS).
 [[kv_namespaces]]
 binding = "ORDERS"
-id = "POR-CRIAR"
+id = "9500f0690d8d4efeb20aa968d39dfd07"
 
 # Os objetos duráveis (SQLite, o tipo do plano gratuito):
 #   ENCOMENDA  um por encomenda: a verdade dela;
