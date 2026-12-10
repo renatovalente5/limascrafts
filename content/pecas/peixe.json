@@ -1,0 +1,23 @@
+{
+  "id": "peixe",
+  "nome": "Peixe",
+  "nome_en": "Fish",
+  "categorias": [
+    "nauticas",
+    "parede"
+  ],
+  "preco": 9.5,
+  "unica": true,
+  "estado": "a-venda",
+  "frase": "Um peixinho azul cobalto, a nadar na sua direção. \n\nMaterial: faiança vidrada a 1000º C. Peça feita à mão.",
+  "frase_en": "A little cobalt blue fish, swimming towards you. \n\nMaterial: Faience glazed at 1000º C. Handmade piece.",
+  "medidas": "25cm x 7.50cm",
+  "medidas_en": "25cm x 7.50cm",
+  "peso": 200,
+  "fotos": [
+    "peca-74d0b12e"
+  ],
+  "data": "2026-12-10T09:55",
+  "slug_en": "fish",
+  "ingles": "automatico"
+}
