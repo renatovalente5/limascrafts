@@ -30,3 +30,9 @@ Para o ambiente de ensaio: `--env=ensaio --outdir worker/encomendas/.wrangler/dr
 
 Uma publicação a sério, os segredos (`wrangler secret`) e a criação dos KV (`id = "POR-CRIAR"` no `wrangler.toml`) só
 acontecem nas tarefas de publicação, com o «sim» expresso do dono do projeto. Nada disto se faz a partir daqui.
+
+**O painel já está no ar sem a ligação a este Worker** (10 dez 2026): o wrangler recusa publicar um service binding
+para um Worker que ainda não existe, por isso o `[[services]] ENCOMENDAS` do `wrangler.toml` do painel está comentado,
+e o `scripts/test-config.mjs` do painel espera-o assim. Até lá, o painel não pergunta pelas reservas e deixa gravar.
+Depois do primeiro deploy deste Worker: descomentar o `[[services]]` no painel, devolver ao `test-config.mjs` a prova
+de antes (um `[[services]]` ENCOMENDAS → `limascrafts-encomendas`, entrada `Loja`, e mais nenhum) e voltar a publicar o painel.
