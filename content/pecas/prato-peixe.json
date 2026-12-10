@@ -3,6 +3,7 @@
   "nome": "Prato peixe",
   "nome_en": "Fish plate",
   "categorias": [
+    "nauticas",
     "pratos",
     "promocoes"
   ],
