@@ -7,10 +7,10 @@
    As gravadas são vendas que o painel já tem: ficam 24 h só para travar quem leu o main antes de elas entrarem.
    Uma reserva só sai por libertar() (ou vender()); o `ate` nunca a liberta sozinho.
 
-   O ALARME (alarm) grava no main, pelo painel, as vendas por gravar, e vê as reservas que passaram da hora: a
-   encomenda e a Stripe dizem o que fazer, e o que a Stripe disser passa pelo tratarEvento do webhook (webhook.js). As
-   chamadas à Stripe e ao painel ficam fora do bloqueio; o resultado aplica-se com uma leitura nova. O próximo alarme
-   vem do livro inteiro; fora do alarm(), uma escrita só o ADIANTA (#adiantarAlarme). */
+   O ALARME (alarm) grava no main, pelo painel (que tem 60 s), as vendas por gravar, e vê as reservas que passaram
+   da hora: a encomenda e a Stripe dizem o que fazer, e o que a Stripe disser passa pelo tratarEvento do webhook
+   (webhook.js). As chamadas à Stripe e ao painel ficam fora do bloqueio; o resultado aplica-se com uma leitura nova.
+   O próximo alarme vem do livro inteiro; fora do alarm(), uma escrita só o ADIANTA (#adiantarAlarme). */
 import { DurableObject } from 'cloudflare:workers';
 import { lerEncomenda, foiPaga } from './encomenda.js';
 import { lerSessao, lerPi, multibancoDe } from './stripe.js';
@@ -23,6 +23,7 @@ const MARGEM_DA_LEITURA = 60000; // a replicação do GitHub e os relógios não
 const VOLTA_A_VER = 15 * 60000; // a reserva que fica (a página ainda aberta, a Stripe sem resposta) vê-se daqui a 15 min
 const VOLTA_A_GRAVAR = 10 * 60000; // a venda que o painel não gravou tenta outra vez daqui a 10 min
 const AVISO_DO_COMMIT = 3600000; // 1 h sem o commit: a loja é avisada (uma vez)
+const LIMITE_DO_COMMIT = 60000; // quanto o alarme espera pelo painel a gravar uma venda
 const LINHAS_INVALIDAS = Symbol('linhas');
 
 /* Uma lista de linhas que o livro aceita: não vazia, cada uma { peca: texto não vazio, qtd: inteiro >= 1 }. */
@@ -68,6 +69,18 @@ function validadeDaReferencia(pi, enc, reserva) {
   const mb = multibancoDe(pi) || (enc.stripe && enc.stripe.multibanco);
   if (mb && Number.isFinite(mb.validade)) return mb.validade * 1000;
   return Number.isFinite(reserva.validade) ? reserva.validade : null;
+}
+
+/* O commit de uma venda pelo painel, com 60 s para responder (como o lerStockComLimite do catalogo.js, e o temporizador
+   apaga-se sempre). Sem resposta a tempo, atira como uma falha: a volta seguinte repete o pedido, e o painel responde
+   «repetida» se já o tinha gravado. */
+function marcarComLimite(env, encomenda, linhas) {
+  let temporizador;
+  const limite = new Promise((_, rejeitar) => {
+    temporizador = setTimeout(() => rejeitar(new Error('o painel não respondeu em 60 s')), LIMITE_DO_COMMIT);
+  });
+  const pedido = Promise.resolve().then(() => env.PAINEL.marcarVendidas(encomenda, linhas, { ramo: env.STOCK_RAMO }));
+  return Promise.race([pedido, limite]).finally(() => clearTimeout(temporizador));
 }
 
 export class LivroDasReservas extends DurableObject {
@@ -226,7 +239,8 @@ export class LivroDasReservas extends DurableObject {
   }
 
   /* ---------------------------------------------------------------- o alarme
-     1. As vendas por gravar que já estavam no livro vão ao painel (as que esta volta vender gravam-se na seguinte, já).
+     1. As vendas por gravar que já estavam no livro vão ao painel, com 60 s cada (as que esta volta vender gravam-se na
+        seguinte, já).
      2. As reservas que passaram da hora ficam logo para daqui a 15 min (o que falhar vê-se na volta seguinte, não
         num ciclo), e cada uma pergunta à encomenda e à Stripe o que fazer.
      Cada entrada que falha regista-se e espera pela volta seguinte. O próximo alarme marca-se SEMPRE no fim (a
@@ -262,8 +276,10 @@ export class LivroDasReservas extends DurableObject {
   /* Uma reserva que passou da hora. Sem encomenda (o /checkout caiu a meio), ninguém a pode pagar: sai. Paga → passa a
      vendida. Anulada, expirou ou falhou → sai. Pendente → a Stripe tem a última palavra: pagou (o webhook perdeu-se) →
      o tratarEvento, como se ele chegasse; ainda pode pagar (a página aberta, o dinheiro a caminho, a referência
-     Multibanco ainda válida) → fica; já não pode (a sessão expirou, o pagamento foi cancelado, a referência caducou) →
-     o tratarEvento com um evento feito aqui, e a encomenda fica «expirou» ou «falhou». A Stripe sem resposta → fica. */
+     Multibanco ainda válida) → fica; já não pode (a sessão expirou; a sessão completa com o PaymentIntent cancelado ou
+     em requires_payment_method, que é a referência caducada ou o pagamento falhado, com ou sem referência guardada; a
+     referência passou da validade) → o tratarEvento com um evento feito aqui, e a encomenda fica «expirou» ou
+     «falhou». A Stripe sem resposta → fica. */
   async #varrer(id) {
     const reserva = (await this.#ler()).reservas[id];
     if (!reserva) return;   // saiu entretanto (um webhook)
@@ -292,7 +308,7 @@ export class LivroDasReservas extends DurableObject {
         return;
       }
     }
-    if (pi && pi.status === 'canceled') return this.#evento(`alarme:falhou:${sessao}`, 'checkout.session.async_payment_failed', s);
+    if (pi && (pi.status === 'canceled' || pi.status === 'requires_payment_method')) return this.#evento(`alarme:falhou:${sessao}`, 'checkout.session.async_payment_failed', s);
     if (pi && (pi.status === 'succeeded' || pi.status === 'processing')) return;   // o dinheiro está a caminho
     const validade = validadeDaReferencia(pi, enc, reserva);
     if (validade === null) return;
@@ -307,15 +323,15 @@ export class LivroDasReservas extends DurableObject {
   }
 
   /* Uma venda por gravar no main, pelo painel (que a grava uma vez só, mesmo repetida). Entrou → gravada, e as peças
-     que o painel saltou e a verificação do pagamento não tinha visto vão num «Atenção» à loja. Falhou → conta a
-     tentativa, e ao fim de 1 hora a loja recebe «Não consegui marcar como esgotada» (uma vez; se o email falhar, tenta
-     na volta seguinte). */
+     que o painel saltou e a verificação do pagamento não tinha visto vão num «Atenção» à loja. Falhou (ou não
+     respondeu em 60 s) → conta a tentativa, e ao fim de 1 hora a loja recebe «Não consegui marcar como esgotada» (uma
+     vez; se o email falhar, tenta na volta seguinte). */
   async #gravarVenda(id) {
     const venda = (await this.#ler()).vendidas[id];
     if (!venda) return;
     let r;
     try {
-      r = await this.env.PAINEL.marcarVendidas(id, juntarPorPeca(venda.linhas), { ramo: this.env.STOCK_RAMO });
+      r = await marcarComLimite(this.env, id, juntarPorPeca(venda.linhas));
     } catch (e) {
       r = { ok: false, motivo: e && e.message };
     }

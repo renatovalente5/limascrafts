@@ -311,3 +311,117 @@ test('o alarme reagenda-se sempre: a volta que falha inteira volta a ficar marca
   assert.equal((await lerEncomenda(env, a.encomenda)).estado, 'expirou');
   assert.equal(await alarmeDoLivro(env), null);
 });
+
+/* ---------------------------------------------------------------- R31: a sessão completa com o pagamento por fazer
+   falhou; R32: o painel tem 60 s para gravar uma venda */
+
+test('Multibanco sem referência guardada (os webhooks perderam-se): a sessão completa com o PaymentIntent em requires_payment_method falhou, e a peça sai sem emails', async (t) => {
+  relogio(t);
+  const env = cenario();
+  const x = await encomendar(worker, env, { pagamento: 'multibanco' });
+  // a pessoa tirou a referência, não pagou, e a referência caducou: nenhum webhook chegou
+  rede.stripe.completar(x.sessao, { paga: false, pi: 'pi_mb' });
+  rede.stripe.pis.set('pi_mb', piMultibanco('pi_mb', { status: 'requires_payment_method', next_action: null }));
+  assert.ok(!(await lerEncomenda(env, x.encomenda)).stripe.multibanco, 'a encomenda não guardou a referência');
+  assert.equal((await reservaDe(env, x.encomenda)).validade, null, 'nem o livro');
+  await aHoraDoAlarme(t, env);
+  assert.equal(leiturasDa(x.sessao), 1);
+  const enc = await lerEncomenda(env, x.encomenda);
+  assert.equal(enc.estado, 'falhou');
+  assert.deepEqual(enc.historico.map((h) => [h.estado, h.por]), [['pendente', 'site'], ['falhou', 'stripe']]);
+  assert.deepEqual((await lerLivro(env)).reservas, {});
+  assert.deepEqual(await livroDeEnsaio(env).estado(['prato']), {});
+  assert.equal(await alarmeDoLivro(env), null);
+  assert.equal(env.EMAIL.enviados.length, 0);
+});
+
+test('a página ainda aberta com o PaymentIntent em requires_payment_method (o cartão foi recusado): a reserva fica, e vê-se daqui a 15 min', async (t) => {
+  relogio(t);
+  const env = cenario();
+  const x = await encomendar(worker, env, { pagamento: 'cartao' });
+  // a pessoa ainda pode tentar outro cartão na mesma página
+  rede.stripe.sessoes.get(x.sessao).payment_intent = 'pi_recusado';
+  rede.stripe.pis.set('pi_recusado', { id: 'pi_recusado', object: 'payment_intent', status: 'requires_payment_method', amount: 1700, next_action: null });
+  await aHoraDoAlarme(t, env);
+  assert.equal(leiturasDa(x.sessao), 1);
+  assert.equal((await reservaDe(env, x.encomenda)).ate, Date.now() + 15 * MIN);
+  assert.equal(await alarmeDoLivro(env), Date.now() + 15 * MIN);
+  assert.equal((await lerEncomenda(env, x.encomenda)).estado, 'pendente');
+  assert.equal(env.EMAIL.enviados.length, 0);
+});
+
+test('Multibanco com o webhook perdido: a referência ainda válida estende a reserva até à validade dela (+1 h); caducada, e a Stripe ainda a mostrar, falhou', async (t) => {
+  relogio(t);
+  const env = cenario();
+  const x = await encomendar(worker, env, { pagamento: 'multibanco' });
+  rede.stripe.completar(x.sessao, { paga: false, pi: 'pi_mb' });
+  rede.stripe.pis.set('pi_mb', piMultibanco());   // a referência saiu, e o webhook perdeu-se
+  await aHoraDoAlarme(t, env);
+  const validade = MB.expires_at * 1000;
+  const r = await reservaDe(env, x.encomenda);
+  assert.deepEqual([r.referencia, r.validade, r.ate], [true, validade, validade + 3600e3]);
+  assert.equal(await alarmeDoLivro(env), validade + 3600e3);
+  assert.equal((await lerEncomenda(env, x.encomenda)).estado, 'pendente');
+  // passou a hora sem pagamento, e o PaymentIntent ainda mostra a referência (a Stripe por o mudar)
+  await aHoraDoAlarme(t, env);
+  assert.equal(leiturasDa(x.sessao), 2);
+  assert.equal((await lerEncomenda(env, x.encomenda)).estado, 'falhou');
+  assert.deepEqual(await livroDeEnsaio(env).estado(['prato']), {});
+  assert.equal(await alarmeDoLivro(env), null);
+  assert.equal(env.EMAIL.enviados.length, 0);
+});
+
+test('o painel que não responde ao commit: ao fim de 60 s é uma tentativa falhada e o alarme volta a ficar marcado; na volta seguinte o painel responde «repetida» e a venda grava-se', async (t) => {
+  t.mock.timers.enable({ apis: ['Date', 'setTimeout'], now: AGORA });
+  const erros = silenciar(t);
+  const env = cenario();
+  const x = await encomendar(worker, env);
+  await webhook(worker, env, eventoDaSessao('completed', x.encomenda, x.sessao, { paga: true }));
+  // o painel recebe o pedido (e grava a venda), mas a resposta nunca chega
+  const marcar = env.PAINEL.marcarVendidas;
+  let chamado = false;
+  env.PAINEL.marcarVendidas = (...args) => { chamado = true; marcar(...args); return new Promise(() => {}); };
+  let acabou = false;
+  const volta = correrAlarme(env).then(() => { acabou = true; });
+  /* Dá a vez ao alarme, sem esperar por ele às cegas (sem o limite, nunca acaba). */
+  const darAVez = async (n) => { for (let i = 0; i < n && !acabou; i++) await new Promise((r) => setImmediate(r)); };
+  for (let i = 0; i < 1000 && !chamado; i++) await new Promise((r) => setImmediate(r));
+  assert.ok(chamado, 'o alarme pediu o commit');
+  t.mock.timers.tick(60e3 - 1);
+  await darAVez(50);
+  assert.equal(acabou, false, 'até aos 60 s espera pelo painel');
+  t.mock.timers.tick(1);
+  await darAVez(1000);
+  assert.equal(acabou, true, 'aos 60 s desiste');
+  await volta;
+  const livro = await lerLivro(env);
+  assert.equal(livro.vendidas[x.encomenda].tentativas, 1, 'conta como uma tentativa falhada');
+  assert.deepEqual(livro.gravadas, {}, 'a venda continua por gravar');
+  assert.equal(await alarmeDoLivro(env), Date.now() + 10 * MIN, 'tenta outra vez daqui a 10 min');
+  assert.ok(mensagens(erros).some((m) => /^COMMIT POR FAZER/.test(m)));
+  // a volta seguinte repete o pedido: o painel já o tinha gravado e responde «repetida»
+  const respostas = [];
+  env.PAINEL.marcarVendidas = async (...args) => { const r = await marcar(...args); respostas.push(r); return r; };
+  await aHoraDoAlarme(t, env);
+  assert.deepEqual(respostas.map((r) => r.repetida), [true]);
+  assert.deepEqual(Object.keys((await lerLivro(env)).gravadas), [x.encomenda]);
+  assert.equal(await alarmeDoLivro(env), null);
+  assert.equal(chamadas(env, 'marcarVendidas').length, 2);
+  assert.equal(env.EMAIL.enviados.length, 2, 'só os dois «Encomenda paga»: nem «Atenção» nem «Não consegui marcar»');
+});
+
+test('o painel que responde a tempo: o temporizador dos 60 s apaga-se logo', async (t) => {
+  relogio(t);
+  const env = cenario();
+  const x = await encomendar(worker, env);
+  await webhook(worker, env, eventoDaSessao('completed', x.encomenda, x.sessao, { paga: true }));
+  const [armar, apagar] = [globalThis.setTimeout, globalThis.clearTimeout];
+  const dos60 = [];
+  const apagados = new Set();
+  t.mock.method(globalThis, 'setTimeout', (fn, ms, ...resto) => { const h = armar(fn, ms, ...resto); if (ms === 60e3) dos60.push(h); return h; });
+  t.mock.method(globalThis, 'clearTimeout', (h) => { apagados.add(h); return apagar(h); });
+  await correrAlarme(env);
+  assert.deepEqual(Object.keys((await lerLivro(env)).gravadas), [x.encomenda]);
+  assert.equal(dos60.length, 1, 'o commit armou o limite');
+  assert.ok(apagados.has(dos60[0]), 'e apagou-o quando o painel respondeu');
+});
