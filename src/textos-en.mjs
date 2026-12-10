@@ -19,6 +19,7 @@ export const EN = {
   'Como encomendar': 'How to order',
   Encomendas: 'Orders',
   'Pedidos por email ou Instagram': 'Orders by email or Instagram',
+  'Pagamento no site: cartão, MB WAY ou Multibanco': 'Payment on the site: card, MB WAY or Multibanco',
   'Envios para Portugal e Europa': 'Shipping to Portugal and Europe',
   'Atelier em Paderne': 'Studio in Paderne',
   Termos: 'Terms',
@@ -99,6 +100,27 @@ export const EN = {
   'Enviar pelo Instagram': 'Send via Instagram',
   'O pedido segue já escrito. Respondo com o total, os portes e a forma de pagamento; a encomenda só fica feita quando a confirmar.':
     'The message is written for you. I’ll reply with the total, the shipping and how to pay; the order is only placed once you confirm it.',
+
+  // ——— o pedido que se paga no site (só com o Worker das encomendas) e a página da encomenda ———
+  'Confirme as peças e os seus dados.': 'Check the pieces and your details.',
+  'As peças que escolheu. Pode pagar já, no site.': 'The pieces you chose. You can pay on the site.',
+  Email: 'Email',
+  Telefone: 'Phone',
+  Morada: 'Address',
+  'Código postal': 'Postcode',
+  Localidade: 'Town or city',
+  País: 'Country',
+  'Escolha o país': 'Choose a country',
+  NIF: 'Tax number (NIF)',
+  'Como quer pagar?': 'How would you like to pay?',
+  'Cartão, Apple Pay ou Google Pay': 'Card, Apple Pay or Google Pay',
+  'MB WAY': 'MB WAY',
+  Multibanco: 'Multibanco',
+  'Encomendar e pagar': 'Order and pay',
+  'Li e aceito os {termos} e a {privacidade}.': 'I have read and accept the {termos} and the {privacidade}.',
+  'política de privacidade': 'privacy policy',
+  'A encomenda': 'Order status',
+  'Como está a sua encomenda.': 'How your order is doing.',
 
   // ——— por encomenda ———
   'Conte-me a sua ideia': 'Tell me your idea',

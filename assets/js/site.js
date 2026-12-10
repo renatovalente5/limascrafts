@@ -10,6 +10,7 @@
   var BASE = H.dataset.base || '';
   var EMAIL = H.dataset.email;
   var IG = H.dataset.ig;
+  var API = H.dataset.api || '';   // o Worker das encomendas (só nas construções com pagamento no site)
   var CHAVE = 'limascrafts:pedido';
   var $ = function (s, r) { return (r || document).querySelector(s); };
   var $$ = function (s, r) { return Array.prototype.slice.call((r || document).querySelectorAll(s)); };
@@ -17,6 +18,8 @@
   var euros = EN
     ? function (n) { return '€' + dinheiro(n); }
     : function (n) { return dinheiro(n).replace('.', ',') + ' €'; };
+  // «20 de dezembro» / «20 December», no dia de Lisboa
+  var diaDeData = function (d) { return isNaN(d) ? '' : d.toLocaleDateString(EN ? 'en-GB' : 'pt-PT', { timeZone: 'Europe/Lisbon', day: 'numeric', month: 'long' }); };
   var aspas = function (nome) { return /[«“]/.test(nome) ? nome : (EN ? '“' + nome + '”' : '«' + nome + '»'); };
   var T = EN ? {
     pedido: function (n) { return n ? 'Your order, ' + n + (n === 1 ? ' piece' : ' pieces') : 'Your order, empty'; },
@@ -62,6 +65,39 @@
         (fd.get('quando') ? '\n\nWhen for: ' + fd.get('quando') : '') + '\n\n' + (fd.get('nome') || '');
     },
     assuntoIdeia: 'Custom order',
+    // ——— pagar no site ———
+    esgotadaLinha: 'Sold out',
+    reservada: 'Reserved: someone is paying for it; please try again shortly.',
+    reservadaAte: function (dia) { return 'Reserved until ' + dia + '.'; },
+    motivos: {
+      'sem-peso': 'One of the pieces has no weight yet. Send me the order and I’ll reply with the shipping.',
+      acima: 'The order is over the weight I can ship. Send me the order and we’ll sort it out.',
+      'sem-preco': 'I don’t have the shipping for this weight yet. Send me the order and I’ll reply with the shipping.',
+      'peca-sem-preco': 'One of the pieces has no price on the site. Send me the order and I’ll reply with the total.',
+    },
+    abrindo: 'Opening the payment page…',
+    semRede: 'I couldn’t open the payment page (no internet connection?). Please try again shortly.',
+    semResposta: 'I couldn’t open the payment page. Please try again shortly.',
+    // ——— a página da encomenda ———
+    verPedido: 'View order',
+    verPecas: 'See the pieces',
+    paga: function (id) { return 'Thank you! Order ' + id + ' is paid. I’ve emailed you a summary.'; },
+    mbPague: 'Pay at a Multibanco machine or in your banking app.',
+    mbEmail: 'I’ve also emailed you these details.',
+    mbGuardada: function (dia, varias) { return (varias ? 'The pieces are' : 'The piece is') + ' held for you until ' + dia + '.'; },
+    entidade: 'Entity',
+    referencia: 'Reference',
+    valor: 'Amount',
+    validade: 'Valid until',
+    naoFeito: function (um) { return 'The payment didn’t go through. ' + (um ? 'The piece is' : 'The pieces are') + ' still in your order.'; },
+    cancelou: function (um) { return 'You cancelled the payment. ' + (um ? 'The piece is' : 'The pieces are') + ' still in your order.'; },
+    aConfirmar: 'Confirming the payment…',
+    semConfirmacao: 'I haven’t had confirmation of the payment yet. As soon as it arrives, I’ll email you a summary.',
+    naoEncontrei: 'I couldn’t find this order.',
+    semDados: 'Your order appears here once you’ve placed it.',
+    semLigacao: 'I couldn’t check the order just now. Please try again shortly.',
+    anulada: 'This order has been cancelled.',
+    reembolsada: 'The payment for this order has been refunded.',
   } : {
     pedido: function (n) { return n ? 'O pedido, ' + n + (n === 1 ? ' peça' : ' peças') : 'O pedido, vazio'; },
     unicaJa: 'Esta peça é única e já está no pedido.',
@@ -106,6 +142,39 @@
         (fd.get('quando') ? '\n\nPara quando: ' + fd.get('quando') : '') + '\n\n' + (fd.get('nome') || '');
     },
     assuntoIdeia: 'Encomenda personalizada',
+    // ——— pagar no site ———
+    esgotadaLinha: 'Esgotada',
+    reservada: 'Reservada: alguém está a pagá-la; volte a tentar daqui a pouco.',
+    reservadaAte: function (dia) { return 'Reservada até ' + dia + '.'; },
+    motivos: {
+      'sem-peso': 'Uma das peças ainda não tem peso. Mande-me o pedido e respondo com os portes.',
+      acima: 'O pedido passa do peso que consigo enviar. Mande-me o pedido e combinamos.',
+      'sem-preco': 'Ainda não tenho os portes para este peso. Mande-me o pedido e respondo com os portes.',
+      'peca-sem-preco': 'Uma das peças não tem preço no site. Mande-me o pedido e respondo com o total.',
+    },
+    abrindo: 'A abrir o pagamento…',
+    semRede: 'Não consegui abrir o pagamento (sem ligação à internet?). Tente outra vez daqui a pouco.',
+    semResposta: 'Não consegui abrir o pagamento. Tente outra vez daqui a pouco.',
+    // ——— a página da encomenda ———
+    verPedido: 'Ver o pedido',
+    verPecas: 'Ver as peças',
+    paga: function (id) { return 'Obrigada! A encomenda ' + id + ' está paga. Mandei-lhe um email com o resumo.'; },
+    mbPague: 'Pague num multibanco ou na app do seu banco.',
+    mbEmail: 'Mandei-lhe também estes dados por email.',
+    mbGuardada: function (dia, varias) { return (varias ? 'As peças ficam guardadas' : 'A peça fica guardada') + ' até ' + dia + '.'; },
+    entidade: 'Entidade',
+    referencia: 'Referência',
+    valor: 'Valor',
+    validade: 'Validade',
+    naoFeito: function (um) { return 'O pagamento não chegou a ser feito. ' + (um ? 'A peça continua' : 'As peças continuam') + ' no seu pedido.'; },
+    cancelou: function (um) { return 'Cancelou o pagamento. ' + (um ? 'A peça continua' : 'As peças continuam') + ' no seu pedido.'; },
+    aConfirmar: 'A confirmar o pagamento…',
+    semConfirmacao: 'Ainda não recebi a confirmação do pagamento. Quando chegar, mando-lhe um email com o resumo.',
+    naoEncontrei: 'Não encontrei esta encomenda.',
+    semDados: 'Aqui aparece a sua encomenda depois de a fazer.',
+    semLigacao: 'Não consegui ver a encomenda agora. Tente outra vez daqui a pouco.',
+    anulada: 'Esta encomenda foi anulada.',
+    reembolsada: 'O pagamento desta encomenda foi devolvido.',
   };
   // as provas automáticas trocam estas duas (window.__abrirEmail / __abrirIg); no site abrem o email e o Instagram
   var abrirEmail = function (u) { if (window.__abrirEmail) window.__abrirEmail(u); else location.href = u; };
@@ -183,8 +252,23 @@
   if (P) {
     var lista = $('[data-pedido-lista]', P), vazio = $('[data-pedido-vazio]', P), form = $('[data-pedido-form]', P), total = $('[data-pedido-total]', P);
     var catalogo = null;
-    // uma peça que saiu do site (escondida) sai do pedido em silêncio; uma esgotada fica, mas não conta
-    var disponiveis = function (l) { return l.filter(function (i) { return !catalogo[i.id].esgotada; }); };
+    var PAGAR = Boolean(API) && form.hasAttribute('data-pagamento');   // o pedido paga-se no site (a conta decide, a cada mudança)
+    // O que impede de pagar uma peça agora (peça → frase): o /disponivel ao abrir (`disp`, por peça) e o que o /checkout
+    // recusou (`forcadas`). Uma peça que saiu do site (escondida) sai do pedido em silêncio; uma esgotada fica, mas não conta.
+    var disp = {}, forcadas = {};
+    var diaDe = function (iso) { return diaDeData(new Date(iso)); };
+    var foraDe = function (l) {
+      var fora = {};
+      l.forEach(function (i) {
+        var p = catalogo[i.id], d = disp[i.id];
+        if (!p || p.esgotada || fora[i.id]) return;
+        if (d && maximoDe(p) - (d.reservadas || 0) - (d.vendidas || 0) < noPedido(l, i.id)) {
+          fora[i.id] = (d.vendidas || 0) >= maximoDe(p) ? T.esgotadaLinha : d.multibanco && diaDe(d.ate) ? T.reservadaAte(diaDe(d.ate)) : T.reservada;
+        } else if (forcadas[i.id]) fora[i.id] = forcadas[i.id];
+      });
+      return fora;
+    };
+    var disponiveis = function (l) { var fora = foraDe(l); return l.filter(function (i) { return !catalogo[i.id].esgotada && !fora[i.id]; }); };
     // ——— os portes por peso: a tabela vem no data-portes do formulário e a conta é a de src/lib/portes.mjs
     // (assets/js/portes.js → window.LimasPortes). Sem a conta, sem a tabela ou sem o peso de alguma peça, os portes
     // confirmam-se na resposta, como antes. Os portes grátis (uma zona com «gratis_a_partir») contam com o preço das
@@ -210,13 +294,61 @@
         portes: portesDe(d),
       };
     };
+    // ——— pagar no site: a conta em cêntimos (a do Worker, que cobra), e o que o formulário pede a cada conta ———
+    // `ajuste`: os portes e o total que o /checkout deu (409 «preços»), para esta entrega, esta zona e ESTAS linhas
+    // (`linhasChave`); mudar uma delas, ou as linhas que contam (uma que sai), volta à conta da página, com os preços de
+    // cada peça que o Worker deu.
+    var ajuste = null;
+    var linhasChave = function (d) { return d.map(function (i) { return i.id + '|' + (i.opcao || '') + '|' + i.qtd; }).join(','); };
+    var contaPagar = function (d) {
+      if (!window.LimasPortes || !TABELA) return null;
+      var entrega = escolha('entrega'), zona = escolha('zona');
+      var r = window.LimasPortes.contasDoPedido(TABELA, d.map(function (i) { var p = catalogo[i.id]; return { preco: p.preco, peso: p.peso, qtd: i.qtd }; }), entrega, zona);
+      if (r.pagavel && ajuste && ajuste.entrega === entrega && ajuste.zona === zona && ajuste.linhas === linhasChave(d)) {
+        r.total = ajuste.total; r.portes = ajuste.portes; r.subtotal = ajuste.total - ajuste.portes;
+      }
+      return r;
+    };
+    // os campos servem a «pagar» ou à «mensagem» (o email e o Instagram), com envio ou no atelier, e na UE: o data-so
+    var ligarCampos = function () {
+      var envio = escolha('entrega') !== 'atelier';
+      var ok = { pagar: form.dataset.modo === 'pagar', mensagem: form.dataset.modo === 'mensagem', envio: envio, ue: envio && escolha('zona') === 'ue' };
+      $$('[data-so]', form).forEach(function (el) {
+        var on = el.dataset.so.split(' ').every(function (c) { return ok[c]; });
+        el.hidden = !on;
+        if (el.tagName === 'FIELDSET') el.disabled = !on;
+        else $$('input, select, textarea', el).forEach(function (x) { x.disabled = !on; });
+      });
+    };
+    var bPagar = $('[data-pagar]', form), bEmail = $('[data-enviar="email"]', form), bIg = $('[data-enviar="instagram"]', form);
+    var motivoP = $('[data-pedido-motivo]', form), avisoP = $('[data-pedido-aviso]', form);
+    // paga-se no site quando a conta fecha (ou só falta a zona); senão ficam os botões de sempre, com a frase do porquê
+    var decidir = function (d) {
+      var r = d.length ? contaPagar(d) : null;
+      var modo = r && (r.pagavel || r.motivo === 'sem-zona') ? 'pagar' : 'mensagem';
+      var motivo = modo === 'mensagem' && r ? T.motivos[r.motivo] || '' : '';
+      form.dataset.modo = modo;
+      ligarCampos();
+      bPagar.hidden = modo !== 'pagar';
+      bEmail.hidden = bIg.hidden = modo !== 'mensagem';
+      motivoP.textContent = motivo;
+      motivoP.hidden = !motivo;
+      $$('input[name="zona"]', form).forEach(function (z) { z.required = Boolean(r && r.motivo === 'sem-zona'); });
+    };
     var desenharTotal = function () {
       var d = disponiveis(ler().filter(function (i) { return catalogo[i.id]; }));
       if (zonasBox) zonasBox.hidden = escolha('entrega') === 'atelier';
+      if (PAGAR) decidir(d);
       if (!d.length) { total.innerHTML = ''; return; }
       var c = contas(d), p = c.portes;
       var comPreco = c.soma ? T.comPreco(euros(c.soma)) : '';
-      if (p.estado === 'atelier') total.innerHTML = c.semPreco ? comPreco + T.restantesSo : T.totalAtelier(euros(c.soma));
+      var cp = PAGAR ? contaPagar(d) : null;
+      if (cp && cp.pagavel) {
+        var z = zonaDe(escolha('zona'));
+        total.innerHTML = cp.portesInfo === null
+          ? T.totalAtelier(euros(cp.total / 100))
+          : T.pecas(euros(cp.subtotal / 100)) + T.portes(z ? z.para : '', cp.portes ? euros(cp.portes / 100) : T.gratis) + T.totalFinal(euros(cp.total / 100));
+      } else if (p.estado === 'atelier') total.innerHTML = c.semPreco ? comPreco + T.restantesSo : T.totalAtelier(euros(c.soma));
       else if (p.estado === 'ok' || p.estado === 'gratis') {
         var v = p.estado === 'gratis' ? T.gratis : euros(p.preco);
         total.innerHTML = c.semPreco
@@ -228,7 +360,7 @@
       }
     };
     form.addEventListener('change', function (e) {
-      if (catalogo && (e.target.name === 'entrega' || e.target.name === 'zona')) desenharTotal();
+      if (catalogo && (e.target.name === 'entrega' || e.target.name === 'zona')) { ajuste = null; desenharTotal(); }
     });
     var acertar = function (l) {
       var usadas = {}, mudou = false;
@@ -247,7 +379,7 @@
     };
     var desenhar = function () {
       var l = acertar(ler()).filter(function (i) { return catalogo[i.id]; });
-      var d = disponiveis(l);
+      var d = disponiveis(l), fora = foraDe(l);
       vazio.hidden = l.length > 0;
       form.hidden = d.length < 1;
       lista.innerHTML = l.map(function (i, k) {
@@ -262,13 +394,14 @@
             '<span class="item__esgotada">' + T.esgotada + '</span></div>' +
             '<div class="item__acoes"><button type="button" class="item__tirar" data-k-tirar="' + k + '">' + T.tirar + '</button></div></article>';
         }
-        var preco = typeof p.preco === 'number' ? euros(p.preco * i.qtd) : '<span class="por-confirmar">' + T.semPreco + '</span>';
-        return '<article class="item" data-k="' + k + '">' +
+        var preco = fora[i.id] ? '<span class="item__esgotada">' + escapar(fora[i.id]) + '</span>'
+          : '<span class="item__preco">' + (typeof p.preco === 'number' ? euros(p.preco * i.qtd) : '<span class="por-confirmar">' + T.semPreco + '</span>') + '</span>';
+        return '<article class="item' + (fora[i.id] ? ' item--esgotada' : '') + '" data-k="' + k + '">' +
           '<a class="item__foto" href="' + p.url + '"><img src="' + f + '" width="96" height="120" alt=""></a>' +
           '<div class="item__texto"><a class="item__nome" href="' + p.url + '">' + escapar(p.nome) + '</a>' +
           (o ? '<span class="item__opcao">' + escapar(p.opcoes.rotulo) + ': ' + escapar(o.rotulo) + '</span>' : '') +
           (p.unica ? '<span class="item__opcao">' + T.unica + '</span>' : '') +
-          '<span class="item__preco">' + preco + '</span></div>' +
+          preco + '</div>' +
           '<div class="item__acoes">' +
           (maximoDe(p) <= 1 ? '' : '<div class="quantidade quantidade--pequena"><button type="button" data-k-menos="' + k + '" aria-label="' + T.menos + '">−</button><span aria-live="polite">' + i.qtd + '</span><button type="button" data-k-mais="' + k + '" aria-label="' + T.mais + '"' + (noPedido(l, i.id) >= maximoDe(p) ? ' disabled' : '') + '>+</button></div>') +
           '<button type="button" class="item__tirar" data-k-tirar="' + k + '">' + T.tirar + '</button></div></article>';
@@ -281,6 +414,8 @@
       if (!b) return;
       var ls = ler().filter(function (i) { return catalogo[i.id]; });
       var k = +(b.dataset.kMais || b.dataset.kMenos || b.dataset.kTirar);
+      ajuste = null;
+      delete forcadas[ls[k].id];
       if (b.dataset.kTirar !== undefined) ls.splice(k, 1);
       else if (b.dataset.kMais !== undefined) { if (noPedido(ls, ls[k].id) < maximoDe(catalogo[ls[k].id])) ls[k].qtd += 1; }
       else ls[k].qtd = Math.max(1, ls[k].qtd - 1);
@@ -288,7 +423,19 @@
     });
     fetch(BASE + '/pecas.json').then(function (r) { return r.json(); }).then(function (j) {
       catalogo = {}; j.forEach(function (p) { catalogo[p.id] = p; }); desenhar();
+      carregarDisponivel();
     }).catch(function () { vazio.hidden = false; });
+    // ao abrir: o que o livro das reservas diz das peças do pedido. Se falhar, a página segue sem avisos (o /checkout confere tudo)
+    var carregarDisponivel = function () {
+      if (!PAGAR || !catalogo) return;
+      var ids = [];
+      ler().forEach(function (i) { if (catalogo[i.id] && !catalogo[i.id].esgotada && ids.indexOf(i.id) < 0) ids.push(i.id); });
+      if (!ids.length) return;
+      Promise.resolve(desistindo).then(function () { return fetch(API + '/disponivel?ids=' + ids.map(encodeURIComponent).join(',')); })
+        .then(function (r) { return r.ok ? r.json() : null; })
+        .then(function (j) { if (j && j.pecas && typeof j.pecas === 'object') { disp = j.pecas; desenhar(); } })
+        .catch(function () { /* sem avisos */ });
+    };
 
     var texto = function () {
       var fd = new FormData(form);
@@ -308,12 +455,118 @@
       return T.mensagem(linhas.join('\n') + (fim.length ? '\n\n' + fim.join('\n') : ''), fd, entrega,
         sabidos ? (c.semPreco ? T.fechoTotal : T.fechoPagar) : T.fechoPortes);
     };
+    // ——— pagar no site: o POST /checkout (a página manda o total que mostra; o Worker refaz a conta e responde) ———
+    // O MB WAY só serve com um telemóvel português (a mesma regra do Worker: 91, 92, 93 ou 96, com ou sem o +351).
+    var telefone = $('input[name="telefone"]', form), mbway = $('[data-so-mbway]', form);
+    var telefonePortugues = function (t) { return /^9[1236]\d{7}$/.test(String(t || '').replace(/[\s\-().]/g, '').replace(/^(\+351|00351)/, '')); };
+    var ajustarMbway = function () {
+      if (!mbway || !telefone) return;
+      var serve = telefonePortugues(telefone.value);
+      mbway.hidden = !serve;
+      var r = $('input', mbway);
+      if (!serve && r.checked) $('input[name="pagamento"][value="cartao"]', form).checked = true;
+    };
+    if (PAGAR) {
+      ajustarMbway();
+      telefone.addEventListener('input', ajustarMbway);
+      // uma frase que o Worker deu a um campo sai quando a pessoa o muda
+      var limparFrase = function (e) {
+        $$('[name="' + e.target.name + '"]', form).forEach(function (x) { if (x.setCustomValidity) x.setCustomValidity(''); });
+      };
+      form.addEventListener('input', limparFrase);
+      form.addEventListener('change', limparFrase);
+    }
+    var dizer = function (frase) {
+      avisoP.textContent = frase;
+      avisoP.hidden = false;
+      avisoP.scrollIntoView({ block: 'nearest' });
+    };
+    var rotuloPagar = bPagar && $('span', bPagar), textoPagar = rotuloPagar && rotuloPagar.textContent;
+    var prontoPagar = function () { bPagar.disabled = false; rotuloPagar.textContent = textoPagar; };
+    // o Worker recusou o pedido (409): preços novos (confirmar), uma peça que já não está livre, ou outro motivo
+    var recusado = function (j, enviadas, entrega, zona) {
+      if (j.motivo === 'precos' && Array.isArray(j.linhas) && Number.isInteger(j.total_cents)) {
+        j.linhas.forEach(function (x) { if (x && catalogo[x.id] && typeof x.preco === 'number') catalogo[x.id].preco = x.preco; });
+        ajuste = { entrega: entrega, zona: zona, linhas: linhasChave(enviadas), total: j.total_cents, portes: Number.isInteger(j.portes_cents) ? j.portes_cents : 0 };
+        desenhar();
+      } else if (Number.isInteger(j.linha) && enviadas[j.linha]) {
+        forcadas[enviadas[j.linha].id] = j.motivo === 'reservada' ? T.reservada : T.esgotadaLinha;
+        desenhar();
+        if (j.motivo === 'reservada') carregarDisponivel();   // uma reserva de Multibanco diz até quando
+      }
+      dizer(j.erro || T.semResposta);
+    };
+    // o Worker recusou um campo (400): a frase fica nele
+    var marcarCampo = function (j) {
+      var x = form.elements[j.campo];
+      if (x && !x.setCustomValidity && x.item) x = x.item(0);   // um grupo de bolinhas: a primeira
+      if (!x || !x.setCustomValidity || x.disabled || x.type === 'hidden' || x.offsetParent === null) { dizer(j.erro); return; }
+      x.setCustomValidity(j.erro);
+      x.reportValidity();
+    };
+    // ——— o «Voltar» do browser a partir da Stripe: fecha a página dela como o «Voltar» da própria Stripe (cancel_url). O
+    // pedido /checkout fica no separador (sem dados pessoais) até a pessoa chegar à página da encomenda. ———
+    var CHAVE_PAGAMENTO = 'limascrafts:checkout';
+    var desistindo = null;
+    var voltouDaStripe = function () {
+      var g = null;
+      try { g = JSON.parse(sessionStorage.getItem(CHAVE_PAGAMENTO) || 'null'); sessionStorage.removeItem(CHAVE_PAGAMENTO); } catch (e) { g = null; }
+      if (!g || !g.e || !g.c) return;
+      desistindo = desistir(g.e, g.c).then(function (j) {
+        // afinal ficou feita (pagou nesse instante, ou o Multibanco já tinha a referência): vai-se para a encomenda
+        if (j && j.feita === true && typeof j.s === 'string') location.replace(BASE + (EN ? '/order-status/' : '/encomenda/') + '?s=' + encodeURIComponent(j.s));
+        else carregarDisponivel();
+      });
+    };
+    var pagar = function () {
+      avisoP.hidden = true;
+      $$('input, select', form).forEach(function (x) { x.setCustomValidity(''); });
+      if (!form.reportValidity()) return;
+      var l = disponiveis(ler().filter(function (i) { return catalogo[i.id]; }));
+      var c = l.length ? contaPagar(l) : null;
+      if (!c || !c.pagavel) return;
+      var entrega = escolha('entrega'), zona = escolha('zona');
+      var valor = function (n) { var x = form.elements[n]; return x && !x.disabled ? String(x.value).trim() : ''; };
+      var cliente = { nome: valor('nome'), email: valor('email'), telefone: valor('telefone') };
+      ['morada', 'cp', 'localidade', 'pais', 'nif'].forEach(function (k) { if (valor(k)) cliente[k] = valor(k); });
+      var corpo = {
+        lingua: EN ? 'en' : 'pt',
+        linhas: l.map(function (i) { return { id: i.id, opcao: i.opcao || null, qtd: i.qtd }; }),
+        entrega: entrega, cliente: cliente, pagamento: escolha('pagamento'), termos: true, total_cents: c.total,
+      };
+      if (entrega === 'envio') corpo.zona = zona;
+      if (valor('notas')) corpo.notas = valor('notas');
+      bPagar.disabled = true;
+      rotuloPagar.textContent = T.abrindo;
+      // se a pessoa acabou de voltar da Stripe, o /checkout espera que o desistir acabe (senão a reserva dela travava a peça)
+      Promise.resolve(desistindo).then(function () { return fetch(API + '/checkout', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(corpo) }); })
+        .then(function (r) { return r.json().catch(function () { return {}; }).then(function (j) { return { estado: r.status, j: j || {} }; }); })
+        .then(function (x) {
+          var j = x.j;
+          if (x.estado === 200 && typeof j.url === 'string' && /^https?:\/\//.test(j.url)) {
+            try { if (j.encomenda && j.chave) sessionStorage.setItem(CHAVE_PAGAMENTO, JSON.stringify({ e: j.encomenda, c: j.chave })); } catch (e) { /* sem armazenamento */ }
+            location.href = j.url;
+            return;
+          }
+          prontoPagar();
+          if (x.estado === 409) recusado(j, l, entrega, zona);
+          else if (x.estado === 400 && j.campo) marcarCampo(j);
+          else dizer(j.erro || T.semResposta);
+        })
+        .catch(function () { prontoPagar(); dizer(T.semRede); });
+    };
+    // ao voltar atrás para esta página (a memória do browser), o botão não fica em «A abrir o pagamento…»
+    window.addEventListener('pageshow', function (e) {
+      if (!PAGAR) return;
+      if (e.persisted) prontoPagar();
+      voltouDaStripe();
+    });
     form.addEventListener('submit', function (e) {
       e.preventDefault();
+      if (PAGAR && form.dataset.modo === 'pagar') { pagar(); return; }
       if (!form.reportValidity()) return;
       abrirEmail('mailto:' + EMAIL + '?subject=' + encodeURIComponent(T.assunto) + '&body=' + encodeURIComponent(texto()));
     });
-    var bIg = $('[data-enviar="instagram"]', form);
     if (bIg) bIg.addEventListener('click', function () {
       if (!form.reportValidity()) return;
       var t = texto();
@@ -322,6 +575,93 @@
         navigator.clipboard.writeText(t).then(function () { avisar(T.copiei); abrir(); }, function () { abrir(); });
       } else { abrir(); }
     });
+  }
+  // ——— a encomenda: para onde a Stripe devolve a pessoa (?e=&c=&s= depois de pagar; ?cancelado=&c= no «Voltar») ———
+  // O Worker só diz o que a pessoa já sabe: sem email, telefone nem morada.
+  var Q = $('section[data-encomenda]');
+  if (Q && API) {
+    var corpoQ = $('[data-encomenda-corpo]', Q), qs = new URLSearchParams(location.search);
+    var PAGAS = ['paga', 'pronta', 'enviada', 'entregue'];
+    var ligacaoPedido = '<p><a class="botao botao--principal" href="' + BASE + (EN ? '/order/' : '/pedido/') + '">' + T.verPedido + '</a></p>';
+    var ligacaoLoja = '<p><a class="botao botao--secundario" href="' + BASE + (EN ? '/shop/' : '/loja/') + '">' + T.verPecas + '</a></p>';
+    var mostrar = function (html) { corpoQ.innerHTML = html; };
+    var visto = false;
+    try { sessionStorage.removeItem('limascrafts:checkout'); } catch (err) { /* sem armazenamento */ }   // chegou: o «Voltar» já não desiste
+    // O cesto esvazia-se só no regresso da Stripe (o endereço leva a sessão, `s`; o do email não), numa encomenda paga ou
+    // com a referência Multibanco, e uma só vez por encomenda: o email abre-se meses depois, com outro cesto à espera.
+    var VISTAS = 'limascrafts:encomendas-vistas';
+    var esvaziarUmaVez = function (id) {
+      var l = [];
+      try { l = JSON.parse(localStorage.getItem(VISTAS) || '[]'); } catch (err) { l = []; }
+      if (!Array.isArray(l)) l = [];
+      if (l.indexOf(id) >= 0) return;
+      l.push(id);
+      try { localStorage.setItem(VISTAS, JSON.stringify(l.slice(-20))); } catch (err) { /* sem armazenamento */ }
+      gravar([]);
+    };
+    var umaPeca = function () { return ler().reduce(function (n, i) { return n + (i.qtd || 1); }, 0) === 1; };
+    var desenharQ = function (e, tentativa, devolvida) {
+      visto = true;
+      var id = '<strong class="encomenda__numero">' + escapar(e.id) + '</strong>';
+      var mb = e.estado === 'pendente' && e.multibanco;
+      if (PAGAS.indexOf(e.estado) >= 0) { if (devolvida && e.estado === 'paga') esvaziarUmaVez(e.id); mostrar('<p>' + T.paga(id) + '</p>' + ligacaoLoja); }
+      else if (mb) {
+        if (devolvida) esvaziarUmaVez(e.id);
+        // várias peças (a regra do email do Worker): mais de uma linha, ou uma linha com mais de uma unidade
+        var varias = (e.linhas || []).length > 1 || (e.linhas || []).some(function (x) { return x.qtd > 1; });
+        var dia = mb.validade ? diaQ(mb.validade) : '';
+        // a referência como nos multibancos e no email: 123 456 789
+        var ref = String(mb.referencia).replace(/\s/g, '').replace(/^(\d{3})(\d{3})(\d{3})$/, '$1 $2 $3');
+        var linhaMb = function (rotulo, valor) { return '<div><dt>' + rotulo + '</dt><dd>' + escapar(valor) + '</dd></div>'; };
+        mostrar('<p>' + T.mbPague + '</p><dl class="multibanco">' + linhaMb(T.entidade, mb.entidade) + linhaMb(T.referencia, ref) +
+          (Number.isInteger(mb.valor) ? linhaMb(T.valor, euros(mb.valor / 100)) : '') + (dia ? linhaMb(T.validade, dia) : '') + '</dl>' +
+          '<p>' + T.mbEmail + (dia ? ' ' + T.mbGuardada(dia, varias) : '') + '</p>' + ligacaoLoja);
+      }
+      else if (e.estado === 'expirou' || e.estado === 'falhou') mostrar('<p>' + T.naoFeito(umaPeca()) + '</p>' + ligacaoPedido);
+      else if (e.estado === 'anulada') mostrar('<p>' + T.anulada + '</p>');
+      else if (e.estado === 'reembolsada') mostrar('<p>' + T.reembolsada + '</p>');
+      else mostrar('<p>' + (tentativa < 8 ? T.aConfirmar : T.semConfirmacao) + '</p>');
+    };
+    var diaQ = function (segundos) { return diaDeData(new Date(segundos * 1000)); };
+    // o webhook da Stripe chega em segundos: enquanto não chega, pergunta-se outra vez, até 8 vezes
+    // Uma pergunta que falha (sem rede, ou um 5xx) conta como uma tentativa e volta-se a perguntar; ao fim das 8 a página
+    // fecha com uma frase: «ainda não recebi» (se viu a encomenda pendente) ou o erro (se nunca teve resposta).
+    var ver = function (consulta, tentativa) {
+      var devolvida = /(^|&)s=/.test(consulta);
+      var outraVez = function () { setTimeout(function () { ver(consulta, tentativa + 1); }, 2500 + tentativa * 1000); };
+      fetch(API + '/encomenda?' + consulta)
+        .then(function (r) { return r.ok ? r.json() : Promise.reject(r.status); })
+        .then(function (e) {
+          desenharQ(e, tentativa, devolvida);
+          if (e.estado === 'pendente' && !e.multibanco && tentativa < 8) outraVez();
+        })
+        .catch(function (estado) {
+          if (estado === 404 && !visto) { mostrar('<p>' + T.naoEncontrei + '</p>'); return; }
+          if (tentativa < 8) outraVez();
+          else mostrar('<p>' + (visto ? T.semConfirmacao : T.semLigacao) + '</p>');
+        });
+    };
+    var e0 = qs.get('e'), c0 = qs.get('c'), s0 = qs.get('s'), cancelado = qs.get('cancelado');
+    var enc = encodeURIComponent;
+    if (cancelado && c0) {
+      // a pessoa voltou da Stripe sem pagar: a página dela fecha-se e a encomenda fica sem efeito (sem emails)
+      var cancelou = function () { mostrar('<p>' + T.cancelou(umaPeca()) + '</p>' + ligacaoPedido); };
+      desistir(cancelado, c0)
+        .then(function (j) {
+          // afinal ficou feita (pagou nesse instante, ou o Multibanco já tinha a referência): mostra-se a encomenda
+          if (j && j.feita === true) ver('e=' + enc(cancelado) + '&c=' + enc(c0) + (typeof j.s === 'string' ? '&s=' + enc(j.s) : ''), 1);
+          else cancelou();
+        });
+    } else if (e0 && c0) ver('e=' + enc(e0) + '&c=' + enc(c0) + (s0 ? '&s=' + enc(s0) : ''), 1);
+    else if (s0) ver('s=' + enc(s0), 1);
+    else mostrar('<p>' + T.semDados + '</p>');
+  }
+  // POST /encomenda/desistir: texto simples (um pedido «simples» do CORS: nunca precisa de preflight, que com o keepalive não
+  // está provado no WebKit nem no Firefox); o Worker lê o corpo como JSON seja qual for o tipo. → Promise do corpo, ou null.
+  function desistir(e, c) {
+    return fetch(API + '/encomenda/desistir', { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=UTF-8' }, body: JSON.stringify({ e: e, c: c }), keepalive: true })
+      .then(function (r) { return r.ok ? r.json() : null; })
+      .catch(function () { return null; });
   }
   function escapar(s) { return String(s).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
 

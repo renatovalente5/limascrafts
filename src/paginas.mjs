@@ -1,6 +1,6 @@
 // A lista das páginas, na língua da construção. O pg.caminho é sempre o português ('/loja/pratos/'): o url() e o
 // absoluto() traduzem-no ('/en/shop/plates/'). A 404 só se faz em português (o GitHub Pages só tem uma).
-import { MARCA, pecas, categorias, categoriaDa, maximoDe, jpgDe, aVenda, IMAGENS, absoluto, url, fotoUrl, t, tx, emIngles, esgotada } from './util.mjs';
+import { MARCA, CFG, pecas, categorias, categoriaDa, maximoDe, jpgDe, aVenda, IMAGENS, absoluto, url, fotoUrl, t, tx, emIngles, esgotada } from './util.mjs';
 import { TERMOS, PRIVACIDADE, ENCOMENDAR, SOBRE, CONTACTOS, POR_ENCOMENDA, HISTORIA } from './conteudo.mjs';
 import { ldInicio } from './layout.mjs';
 
@@ -20,13 +20,15 @@ const descricaoDaPeca = (nome, frase) => {
 
 export function listaDePaginas(v) {
   const L = [];
+  // com o Worker das encomendas (CFG.api) o pedido paga-se no site, e há a página para onde a Stripe devolve a pessoa
+  const paga = Boolean(CFG.api);
   const loja = t('Loja');
   L.push({ id: 'inicio', caminho: '/', inicio: true, titulo: MARCA.nome, corpo: v.inicio(), ld: ldInicio() });
   L.push({
     id: 'loja', caminho: '/loja/', titulo: loja, corpo: v.loja(null),
     descricao: EN
-      ? 'Fish, swallows, plates, wind chimes and personalised pieces in ceramics, handmade in Paderne. Orders by email or Instagram.'
-      : 'Peixes, andorinhas, pratos, espanta-espíritos e artigos personalizados em cerâmica, feitos à mão em Paderne. Pedidos por email ou Instagram.',
+      ? `Fish, swallows, plates, wind chimes and personalised pieces in ceramics, handmade in Paderne. ${paga ? 'Order and pay on the site.' : 'Orders by email or Instagram.'}`
+      : `Peixes, andorinhas, pratos, espanta-espíritos e artigos personalizados em cerâmica, feitos à mão em Paderne. ${paga ? 'Encomende e pague no site.' : 'Pedidos por email ou Instagram.'}`,
     ld: [migalhas([[INICIO, '/'], [loja, '/loja/']])],
   });
   for (const c of categorias) {
@@ -55,8 +57,11 @@ export function listaDePaginas(v) {
   }
   L.push({
     id: 'pedido', caminho: '/pedido/', titulo: t('O seu pedido'), corpo: v.pedido(), indexar: false,
-    descricao: EN ? 'The pieces you chose. The order goes by email or Instagram.' : 'As peças que escolheu. O pedido segue por email ou pelo Instagram.',
+    descricao: paga
+      ? (EN ? 'The pieces you chose. You can pay on the site.' : 'As peças que escolheu. Pode pagar já, no site.')
+      : (EN ? 'The pieces you chose. The order goes by email or Instagram.' : 'As peças que escolheu. O pedido segue por email ou pelo Instagram.'),
   });
+  if (paga) L.push({ id: 'encomenda', caminho: '/encomenda/', titulo: t('A encomenda'), corpo: v.encomenda(), indexar: false, descricao: t('Como está a sua encomenda.') });
   L.push({
     id: 'por-encomenda', caminho: '/por-encomenda/', titulo: POR_ENCOMENDA.titulo, corpo: v.porEncomenda(),
     descricao: POR_ENCOMENDA.descricao,

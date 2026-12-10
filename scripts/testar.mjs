@@ -12,11 +12,12 @@ import { readFileSync, existsSync, readdirSync, statSync } from 'node:fs';
 import { join, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import vm from 'node:vm';
-import { procurarFrasesProibidas } from '../legal-comum/index.mjs';
+import { procurarFrasesProibidas, BOTAO_ENCOMENDA } from '../legal-comum/index.mjs';
 import {
   traduzCaminho, HTML_LANG, PREFIXO, MARCA, pecas, pecasDe, aVenda, categorias, IMAGENS, esgotada, reencaminhamentosDasEscondidas, PORTES, esc,
 } from '../src/util.mjs';
 import * as Portes from '../src/lib/portes.mjs';
+import { PAISES_UE } from '../src/lib/paises.mjs';
 import * as R from '../src/lib/regras.mjs';
 import { PREFIXOS_ANTIGOS, CAMINHOS_ANTIGOS } from '../src/reencaminhar.mjs';
 
@@ -33,7 +34,7 @@ const falha = (f, m) => erros.push(`${f.replace(site, '')}: ${m}`);
 
 // ——— que páginas devem existir (o caminho português de cada uma, e o seu endereço em cada língua) ———
 const CAMINHOS = ['/', '/loja/', ...categorias.map((c) => `/loja/${c.id}/`), ...pecas.map((p) => `/pecas/${p.id}/`),
-  '/pedido/', '/por-encomenda/', '/sobre/', '/como-encomendar/', '/contactos/', '/termos/', '/privacidade/'];
+  '/pedido/', ...(apiEsperada ? ['/encomenda/'] : []), '/por-encomenda/', '/sobre/', '/como-encomendar/', '/contactos/', '/termos/', '/privacidade/'];
 const esperadas = new Map(); // endereço → { lingua, caminho }
 for (const c of CAMINHOS) for (const l of ['pt', 'en']) esperadas.set(traduzCaminho(c, l), { lingua: l, caminho: c });
 esperadas.set('/404.html', { lingua: 'pt', caminho: '/404.html' });
@@ -391,6 +392,161 @@ for (const l of ['pt', 'en']) {
     if (marcadas.join() !== devia) falha(f, `devia vir marcada só a zona «${devia}» (está: ${marcadas.join() || 'nenhuma'})`);
     if (!/<fieldset data-pedido-zonas>/.test(h)) falha(f, 'sem o fieldset da zona (o site.js esconde-o quando se levanta no atelier)');
   }
+}
+// ——— o pedido que paga no site (só com o Worker das encomendas): o formulário com os campos do pagamento e o botão da
+// lei (BOTAO_ENCOMENDA, na língua da página), e a página da encomenda (/encomenda/ e /en/order-status/), que não entra no
+// menu. Sem o Worker, o pedido é o de sempre (email e Instagram) e não há página da encomenda. ———
+{
+  const BOTAO = { pt: BOTAO_ENCOMENDA, en: 'Order and pay' };
+  const CAMPOS = ['email', 'telefone', 'morada', 'cp', 'localidade', 'pais', 'nif', 'termos'];
+  for (const l of ['pt', 'en']) {
+    const e = traduzCaminho('/pedido/', l);
+    const h = paginas.get(e)?.h || '';
+    const temForm = /<form class="pedido__envio" data-pedido-form data-pagamento\b/.test(h);
+    const campos = CAMPOS.filter((c) => new RegExp(`<(input|select)\\b[^>]*\\bname="${c}"`).test(h));
+    const botao = h.match(/<button [^>]*data-pagar>[\s\S]*?<span>([^<]*)<\/span>/);
+    if (!apiEsperada) {
+      if (temForm || campos.length || botao || /name="pagamento"|data-so=/.test(h)) falha(e, 'sem o Worker das encomendas o pedido devia ser o de sempre (email e Instagram)');
+      if (!/<input name="local"/.test(h)) falha(e, 'sem o Worker, o formulário devia ter a «Localidade e país»');
+      continue;
+    }
+    if (!temForm) falha(e, 'com o Worker, o formulário do pedido devia ter o data-pagamento');
+    if (campos.join() !== CAMPOS.join()) falha(e, `faltam campos do pagamento (tem: ${campos.join()})`);
+    if (!botao) falha(e, 'sem o botão de pagar (data-pagar)');
+    else if (botao[1] !== BOTAO[l]) falha(e, `o botão de pagar devia dizer «${BOTAO[l]}» (diz «${botao[1]}»)`);
+    const meios = [...h.matchAll(/<input type="radio" name="pagamento" value="([^"]+)"/g)].map((m) => m[1]).join();
+    if (meios !== 'cartao,mbway,multibanco') falha(e, `os meios de pagamento são ${meios}`);
+    const paises = [...h.matchAll(/<option value="([A-Z]{2})">/g)].map((m) => m[1]);
+    if (paises.length !== PAISES_UE.length || paises.includes('PT')) falha(e, 'a lista de países devia ser a da UE, sem Portugal');
+    if (!/<button [^>]*data-enviar="email"/.test(h) || !/<button [^>]*data-enviar="instagram"/.test(h)) falha(e, 'os botões do email e do Instagram ficam (para quando o pedido não se paga no site)');
+  }
+  for (const l of ['pt', 'en']) {
+    const e = traduzCaminho('/encomenda/', l);
+    if (!apiEsperada) { if (paginas.has(e) || stubs.has(e)) falha(e, 'sem o Worker não há página da encomenda'); continue; }
+    const h = paginas.get(e)?.h || '';
+    if (!/<section class="estado-encomenda" data-encomenda\b/.test(h)) falha(e, 'sem a secção da encomenda (data-encomenda)');
+    if (l === 'en' && e !== '/en/order-status/') falha(e, 'o endereço inglês devia ser /en/order-status/');
+    // fora do menu (o menu tem 4 páginas) e fora do Google
+    const menu = (h.match(/<nav class="capsula__menu"[\s\S]*?<\/nav>/) || [''])[0];
+    if (/href="[^"]*\/(encomenda|order-status)\/"/.test(menu)) falha(e, 'a página da encomenda não entra no menu');
+  }
+}
+// ——— os textos da compra no site (Tarefa 15): com o Worker das encomendas, os Termos, a Privacidade, o rodapé, a descrição
+// da loja e o «Como encomendar» dizem que se compra e paga no site; sem ele, são os de sempre (o canal «email»). ———
+{
+  const prova = (nome, corre) => { const antes = erros.length; corre(); for (let i = antes; i < erros.length; i++) erros[i] = `[${nome}] ${erros[i]}`; };
+  const textoDe = (h) => colapsar(h.replace(/<(script|style)\b[\s\S]*?<\/\1>/g, ' ').replace(/<[^>]+>/g, ' ').replace(/&quot;/g, '"').replace(/&amp;/g, '&'));
+  const secao = (h, titulo) => { const m = h.match(new RegExp(`<h2[^>]*>\\s*(?:\\d+\\. )?${titulo}\\s*</h2>([\\s\\S]*?)(?=<h2|</article|</main|$)`)); return m ? m[1] : ''; };
+  const quer = (e, h, frases) => { const x = textoDe(h); for (const f of frases) if (!x.includes(f)) falha(e, `falta «${f}»`); };
+  const nao = (e, h, frases) => { const x = textoDe(h); for (const f of frases) if (x.includes(f)) falha(e, `não devia ter «${f}»`); };
+  const MEIOS = { pt: 'cartão (com Apple Pay e Google Pay), MB WAY ou Multibanco', en: 'card (with Apple Pay and Google Pay), MB WAY or Multibanco' };
+  const R49 = { pt: 'Quando um pedido não se pode pagar no site (por exemplo, uma peça ainda sem peso) ou é uma encomenda personalizada, segue por email ou pelo Instagram: respondo com o total, os portes e a forma de pagamento, e a encomenda só fica feita quando a confirmar.',
+    en: 'When an order can’t be paid on the site (for example, a piece that has no weight yet) or is a personalised order, it goes by email or Instagram: I reply with the total, the shipping and how to pay, and the order is only made once I confirm it.' };
+  const CTT = { pt: 'Para as entregas, o nome e a morada seguem para a transportadora ou para os CTT — Correios de Portugal.', en: 'For deliveries, your name and address go to the carrier or to CTT — Correios de Portugal.' };
+  const html = (c, l) => [traduzCaminho(c, l), paginas.get(traduzCaminho(c, l))?.h || ''];
+  if (apiEsperada) {
+    prova('/termos/: «Encomendar e pagar», os três meios, a Stripe, o contrato feito quando o pagamento é confirmado, os 14 dias da livre resolução, e a exclusão do personalizado em «Por encomenda»', () => {
+      const [e, h] = html('/termos/', 'pt');
+      quer(e, h, ['Escolha as peças e junte-as ao pedido.', `A encomenda fica feita quando carrega em «Encomendar e pagar» e o pagamento é confirmado. Pode pagar por ${MEIOS.pt}.`, 'Stripe', R49.pt,
+        'o prazo de desistência', 'o contrato fica feito quando o pagamento é confirmado', 'a confirmação chega-lhe por email', 'Tem 14 dias para desistir',
+        'As peças da loja não são personalizadas, por isso tem os 14 dias.', 'Não há livre resolução nos artigos feitos segundo as suas especificações']);
+      if (!/<a href="[^"]*\/por-encomenda\/">Por encomenda<\/a>/.test(secao(h, 'Direito de livre resolução'))) falha(e, 'a livre resolução devia ligar a «Por encomenda»');
+      if (!textoDe(secao(h, 'Preços e pagamento')).includes(`Formas de pagamento: ${MEIOS.pt}.`)) falha(e, 'o «Preços e pagamento» devia dizer os três meios');
+      if (!textoDe(secao(h, 'Preços e pagamento')).includes('No site, o total, com os portes, aparece no pedido antes de pagar')) falha(e, 'o «Preços e pagamento» devia dizer que, no site, o total se vê antes de pagar');
+      if (textoDe(secao(h, 'Preços e pagamento')).includes(R49.pt)) falha(e, 'a frase dos pedidos por mensagem é do §2, não do §3');
+      nao(e, h, ['carrinho', 'Escolhe os artigos', 'Diga-me por email os artigos', 'resumo que lhe envio', 'em anexo', 'pedir-nos', 'Guardamos', 'condições de desistência', 'têm os 14 dias']);
+    });
+    prova('/privacidade/: a Stripe nos destinatários, e os dados da encomenda (morada, email, telefone)', () => {
+      const [e, h] = html('/privacidade/', 'pt');
+      quer(e, h, ['Stripe Payments Europe, Ltd. (Irlanda) e Stripe, LLC (EUA)', 'pagamentos online', 'Cloudflare, Inc.', 'guardar as encomendas feitas no site e enviar os emails delas',
+        'nome, email, telefone, morada de entrega e NIF (se o der), guardados para a encomenda', 'Mensagens e pedidos']);
+      nao(e, h, ['telemóvel']);
+      nao(e, h, ['não me chega nada até o enviar']);
+      quer(e, h, [CTT.pt]);
+    });
+    prova('/en/terms/ e /en/privacy/: o mesmo em inglês', () => {
+      const [e, h] = html('/termos/', 'en');
+      quer(e, h, ['Choose the pieces and add them to your order.', 'when you click “Order and pay”', `You can pay by ${MEIOS.en}.`, 'Stripe',
+        `The order is placed when you click “Order and pay” and the payment is confirmed. You can pay by ${MEIOS.en}.`, R49.en,
+        'you receive the order confirmation by email, with the summary, the withdrawal period and a link', 'the contract is concluded when the payment is confirmed', 'the confirmation reaches you by email', 'You have 14 days to withdraw',
+        'The pieces in the shop aren’t personalised, so the 14 days apply to them.', 'made from your own ideas', 'There is no right of withdrawal for items made to your specifications']);
+      if (!/<a href="[^"]*\/en\/custom-orders\/">Custom orders<\/a>/.test(secao(h, 'Right of withdrawal'))) falha(e, 'o direito de livre resolução devia ligar a «Custom orders»');
+      if (!textoDe(secao(h, 'Prices and payment')).includes(`Payment methods: ${MEIOS.en}.`)) falha(e, 'o «Prices and payment» devia dizer os três meios');
+      if (!textoDe(secao(h, 'Prices and payment')).includes('On the site, the total, with the delivery costs, appears in your order before you pay')) falha(e, 'o «Prices and payment» devia dizer que, no site, o total se vê antes de pagar');
+      if (textoDe(secao(h, 'Prices and payment')).includes(R49.en)) falha(e, 'a frase dos pedidos por mensagem é do §2, não do §3');
+      if (/\b(basket|cart)\b/i.test(textoDe(h))) falha(e, 'não devia falar de cesto nem carrinho');
+      nao(e, h, ['Tell me by email the items', 'summary I send you', 'attached', 'withdrawal conditions', 'they have the 14 days', 'made to your own ideas']);
+      const [ep, hp] = html('/privacidade/', 'en');
+      quer(ep, hp, ['Stripe Payments Europe, Ltd. (Ireland) and Stripe, LLC (USA)', 'online payments', 'Cloudflare, Inc.', 'storing the orders made on the site and sending their emails',
+        'name, email, phone number, delivery address and tax number (NIF, if you give it), kept for the order', 'Messages and orders']);
+      nao(ep, hp, ['nothing reaches me until you send it']);
+      quer(ep, hp, [CTT.en]);
+    });
+    prova('R44: com api, o rodapé, a descrição da loja e o «Como encomendar» dizem que se paga no site', () => {
+      for (const l of ['pt', 'en']) {
+        const rod = l === 'pt' ? 'Pagamento no site: cartão, MB WAY ou Multibanco' : 'Payment on the site: card, MB WAY or Multibanco';
+        const velho = l === 'pt' ? 'Pedidos por email ou Instagram' : 'Orders by email or Instagram';
+        const desc = l === 'pt' ? 'Encomende e pague no site.' : 'Order and pay on the site.';
+        const frase = l === 'pt' ? 'Escolha as peças, junte-as ao pedido e pague no site. Depois embalo com cuidado e envio.'
+          : 'Choose the pieces, add them to your order and pay on the site. Then I pack it carefully and send it.';
+        const passos = l === 'pt'
+          ? [['Escolha as peças', 'Junte ao pedido as peças que quer. As peças únicas só existem uma vez.'], ['Pague no site', 'Com cartão, MB WAY ou Multibanco. Mando-lhe logo um email com o resumo.'],
+            ['Embalo e envio', 'Embalo com cuidado e envio. Se escolher levantar no atelier, combino consigo o dia.']]
+          : [['Choose the pieces', 'Add the pieces you want to your order. One-of-a-kind pieces exist only once.'], ['Pay on the site', 'By card, MB WAY or Multibanco. I’ll email you a summary straight away.'],
+            ['I pack and ship', 'I pack it carefully and send it. If you choose to collect it at the studio, I’ll arrange the day with you.']];
+        const [eh, hh] = html('/', l);
+        const rodape = (hh.match(/<footer[\s\S]*?<\/footer>/) || [''])[0];
+        if (!rodape.includes(`<span>${rod}</span>`)) falha(eh, `o rodapé devia ter «${rod}»`);
+        if (rodape.includes(velho)) falha(eh, `o rodapé ainda diz «${velho}»`);
+        if (!new RegExp(`<li>[^\\n]*M5\\.5 8\\.5h13[^\\n]*<span>${rod.replace(/[()]/g, '\\$&')}</span></li>`).test(rodape)) falha(eh, 'o rodapé devia ter o ícone do saco');
+        const [el, hl] = html('/loja/', l);
+        const d = (hl.match(/<meta name="description" content="([^"]*)"/) || [])[1] || '';
+        if (!d.endsWith(desc)) falha(el, `a descrição devia acabar em «${desc}» (acaba: «${d.slice(-50)}»)`);
+        if (d.includes('email')) falha(el, 'a descrição ainda fala do email');
+        const [ec, hc] = html('/como-encomendar/', l);
+        const lista = hc.match(/<ol class="passos">[\s\S]*?<\/ol>/)?.[0] || '';
+        const feitos = [...lista.matchAll(/<strong>([^<]*)<\/strong><p>([^<]*)<\/p>/g)].map((m) => [m[1], m[2]]);
+        if (JSON.stringify(feitos) !== JSON.stringify(passos)) falha(ec, `os passos não são os de R44: ${JSON.stringify(feitos)}`);
+        if (!hc.includes(esc(frase))) falha(ec, `falta a frase «${frase}»`);
+        nao(ec, hc, ['por email ou pelo Instagram', 'by email or on Instagram']);
+        const linhaPag = `<dt>${l === 'pt' ? 'Pagamento' : 'Payment'}</dt><dd>${MEIOS[l][0].toUpperCase()}${MEIOS[l].slice(1)}</dd>`;
+        if (!hc.includes(linhaPag)) falha(ec, `a linha do pagamento devia ser ${linhaPag}`);
+      }
+    });
+  } else {
+    prova('sem api: os termos de hoje, pelo canal email', () => {
+      const [e, h] = html('/termos/', 'pt');
+      quer(e, h, ['Diga-me por email os artigos que quer', 'confirma, por email, o resumo que lhe envio', 'O total, com os portes, vem no resumo que lhe envio antes de confirmar', 'Tem 14 dias para desistir']);
+      nao(e, h, ['Encomendar e pagar', 'Stripe', 'Cloudflare', 'As peças da loja não são personalizadas', 'o pagamento é confirmado']);
+      const [en, hn] = html('/termos/', 'en');
+      quer(en, hn, ['Tell me by email the items you want', 'The order is placed when you confirm, by email, the summary I send you', 'You have 14 days to withdraw']);
+      nao(en, hn, ['Order and pay', 'Stripe', 'Cloudflare', 'when the payment is confirmed', 'aren’t personalised']);
+      const [ep, hp] = html('/privacidade/', 'pt');
+      nao(ep, hp, ['Stripe', 'Cloudflare', 'telefone']);
+      quer(ep, hp, ['nome, morada de entrega, contacto e NIF (se o der)', 'não me chega nada até o enviar']);
+      const [eq, hq] = html('/privacidade/', 'en');
+      nao(eq, hq, ['Stripe', 'Cloudflare']);
+      for (const l of ['pt', 'en']) {
+        const [eh, hh] = html('/', l);
+        const rodape = (hh.match(/<footer[\s\S]*?<\/footer>/) || [''])[0];
+        if (!rodape.includes(l === 'pt' ? 'Pedidos por email ou Instagram' : 'Orders by email or Instagram')) falha(eh, 'sem api o rodapé devia dizer «email ou Instagram»');
+        if (/Pagamento no site|Payment on the site/.test(rodape)) falha(eh, 'sem api o rodapé não devia falar do pagamento no site');
+        const [el, hl] = html('/loja/', l);
+        if (!/(Pedidos por email ou Instagram|Orders by email or Instagram)\.">/.test(hl)) falha(el, 'sem api a descrição devia acabar em «email ou Instagram»');
+        const [ec, hc] = html('/como-encomendar/', l);
+        if (!/by email or on Instagram|por email ou pelo Instagram/.test(hc)) falha(ec, 'sem api o «Como encomendar» devia falar do email e do Instagram');
+        if (/Pague no site|Pay on the site/.test(hc)) falha(ec, 'sem api o «Como encomendar» não devia ter «Pague no site»');
+      }
+    });
+  }
+  prova('/privacidade/ (as duas construções): a voz dela nos direitos e a transportadora', () => {
+    const [e, h] = html('/privacidade/', 'pt');
+    nao(e, h, ['temos', 'apaguemos', 'deixemos']);
+    quer(e, h, ['saber que dados seus tenho', 'pedir que apague os dados', 'pedir que deixe de os usar', CTT.pt]);
+    const [ee, he] = html('/privacidade/', 'en');
+    quer(ee, he, [CTT.en]);
+    nao(ee, he, [' we ', ' our ', ' us ']);
+  });
 }
 // os ficheiros que o CSS chama (url(…)) existem
 for (const pasta of ['assets/css', 'assets/fontes']) {

@@ -2,10 +2,12 @@
 // página do pedido e o formulário das encomendas personalizadas. O site.js liga-se a estes data-*. Os textos passam
 // pelo t() (as frases) e pelo tx() (os campos do catálogo), para saírem na língua da construção.
 import {
-  MARCA, esc, url, foto, fotoUrl, preco, precoTexto, icone, categoriaDa, maximoDe, pecasDe, urlPeca, altPeca, mailPeca, t, tx,
+  MARCA, CFG, esc, url, foto, fotoUrl, preco, precoTexto, icone, categoriaDa, maximoDe, pecasDe, urlPeca, altPeca, mailPeca, t, tx,
   esgotada, mailVoltaAFazer, PORTES, emIngles,
 } from './util.mjs';
 import { LINHAS_DA_FICHA } from './conteudo.mjs';
+import { BOTAO_ENCOMENDA } from '../legal-comum/index.mjs';
+import { PAISES_UE } from './lib/paises.mjs';
 
 /** A etiqueta «Peça única» (ou nada). */
 export const etiquetaUnica = (p, classe = 'etiqueta') => (p.unica ? `<span class="${classe}">${t('Peça única')}</span>` : '');
@@ -71,7 +73,12 @@ export function fotosDaPeca(p, { sizes = '(min-width: 900px) 50vw, 100vw' } = {}
 /** O miolo da página do pedido (a lista enche-se pelo site.js a partir do pecas.json desta língua). Os portes por
  * peso: a escolha da zona (Portugal continental, Açores e Madeira, ou outro país da UE; no site em inglês vem marcada a
  * UE) e a tabela em data-portes (com os portes grátis de cada zona), que o site.js passa à conta de src/lib/portes.mjs
- * (assets/js/portes.js). */
+ * (assets/js/portes.js).
+ * COM O WORKER DAS ENCOMENDAS (CFG.api) o formulário também paga: o email, o telefone, a morada (só com envio, e o país
+ * só na UE), o NIF, o meio de pagamento e os termos. Cada campo diz em quê serve no data-so (pagar, mensagem, envio,
+ * ue): o site.js mostra e liga só os que servem à conta de agora. Quando o pedido não se paga no site (uma peça sem
+ * peso, por exemplo), ficam o «Localidade e país» e os botões de sempre, com a frase do porquê. Sem a api, o formulário
+ * é o de sempre. */
 export function miolosDoPedido({ classe = 'pedido' } = {}) {
   const zonas = PORTES ? PORTES.zonas : [];
   const marcada = zonas.find((z) => z.id === (emIngles() ? 'ue' : 'pt')) || zonas[0];
@@ -79,16 +86,56 @@ export function miolosDoPedido({ classe = 'pedido' } = {}) {
     embalagem: PORTES.embalagem,
     zonas: zonas.map((z) => ({ id: z.id, nome: tx(z, 'nome'), para: tx(z, 'para'), gratis_a_partir: z.gratis_a_partir ?? null, escaloes: z.escaloes })),
   };
+  const paga = Boolean(CFG.api);
+  const so = (quando) => (paga ? ` data-so="${quando}"` : '');
+  const local = `<label${so('mensagem')}><span class="rotulo">${t('Localidade e país')}</span> <input name="local" autocomplete="address-level2" placeholder="${t('Ex.: Lisboa, Portugal')}" required></label>`;
+  const contacto = paga ? `
+    <label data-so="pagar"><span class="rotulo">${t('Email')}</span> <input name="email" type="email" inputmode="email" autocomplete="email" required></label>
+    <label data-so="pagar"><span class="rotulo">${t('Telefone')}</span> <input name="telefone" type="tel" inputmode="tel" autocomplete="tel" required></label>` : '';
+  const morada = paga ? `
+    <label data-so="pagar envio"><span class="rotulo">${t('Morada')}</span> <input name="morada" autocomplete="street-address" required></label>
+    <div class="${classe}__linha">
+      <label data-so="pagar envio"><span class="rotulo">${t('Código postal')}</span> <input name="cp" autocomplete="postal-code" required></label>
+      <label data-so="pagar envio"><span class="rotulo">${t('Localidade')}</span> <input name="localidade" autocomplete="address-level2" required></label>
+    </div>
+    <label data-so="pagar envio ue"><span class="rotulo">${t('País')}</span> <select name="pais" autocomplete="country" required>
+      <option value="">${t('Escolha o país')}</option>
+      ${PAISES_UE.map((p) => `<option value="${p.id}">${esc(emIngles() ? p.en : p.pt)}</option>`).join('\n      ')}
+    </select></label>
+    <label data-so="pagar"><span class="rotulo">${t('NIF')} <span class="opcional">${t('(opcional)')}</span></span> <input name="nif" inputmode="text" autocomplete="off"></label>` : '';
+  const pagamento = paga ? `
+    <fieldset data-so="pagar">
+      <legend>${t('Como quer pagar?')}</legend>
+      <label class="escolha"><input type="radio" name="pagamento" value="cartao" checked required> ${t('Cartão, Apple Pay ou Google Pay')}</label>
+      <label class="escolha" data-so-mbway hidden><input type="radio" name="pagamento" value="mbway"> ${t('MB WAY')}</label>
+      <label class="escolha"><input type="radio" name="pagamento" value="multibanco"> ${t('Multibanco')}</label>
+    </fieldset>
+    <label class="escolha escolha--termos" data-so="pagar"><input type="checkbox" name="termos" required> <span>${t('Li e aceito os {termos} e a {privacidade}.')
+    .replace('{termos}', `<a href="${url('/termos/')}">${t('termos e condições')}</a>`).replace('{privacidade}', `<a href="${url('/privacidade/')}">${t('política de privacidade')}</a>`)}</span></label>` : '';
+  const botoes = paga ? `
+    <p class="${classe}__motivo" data-pedido-motivo hidden></p>
+    <p class="${classe}__aviso" data-pedido-aviso role="alert" hidden></p>
+    <div class="${classe}__botoes">
+      <button class="botao botao--principal" type="submit" data-pagar>${icone('seta')}<span>${t(BOTAO_ENCOMENDA)}</span></button>
+      <button class="botao botao--principal" type="submit" data-enviar="email">${icone('email')}<span>${t('Enviar o pedido por email')}</span></button>
+      <button class="botao botao--secundario" type="button" data-enviar="instagram">${icone('instagram')}<span>${t('Enviar pelo Instagram')}</span></button>
+    </div>
+    <p class="${classe}__nota" data-so="mensagem">${t('O pedido segue já escrito. Respondo com o total, os portes e a forma de pagamento; a encomenda só fica feita quando a confirmar.')}</p>` : `
+    <div class="${classe}__botoes">
+      <button class="botao botao--principal" type="submit" data-enviar="email">${icone('email')}<span>${t('Enviar o pedido por email')}</span></button>
+      <button class="botao botao--secundario" type="button" data-enviar="instagram">${icone('instagram')}<span>${t('Enviar pelo Instagram')}</span></button>
+    </div>
+    <p class="${classe}__nota">${t('O pedido segue já escrito. Respondo com o total, os portes e a forma de pagamento; a encomenda só fica feita quando a confirmar.')}</p>`;
   return `<div class="${classe}" data-pedido>
   <div class="${classe}__lista" data-pedido-lista aria-live="polite"></div>
   <div class="${classe}__vazio" data-pedido-vazio hidden>
     <p>${t('O pedido está vazio.')}</p>
     <a class="botao botao--principal" href="${url('/loja/')}">${t('Ver as peças')}</a>
   </div>
-  <form class="${classe}__envio" data-pedido-form${tabela ? ` data-portes="${esc(JSON.stringify(tabela))}"` : ''} hidden>
+  <form class="${classe}__envio" data-pedido-form${paga ? ' data-pagamento' : ''}${tabela ? ` data-portes="${esc(JSON.stringify(tabela))}"` : ''} hidden>
     <h2>${t('Os seus dados')}</h2>
-    <label><span class="rotulo">${t('Nome')}</span> <input name="nome" autocomplete="name" required></label>
-    <label><span class="rotulo">${t('Localidade e país')}</span> <input name="local" autocomplete="address-level2" placeholder="${t('Ex.: Lisboa, Portugal')}" required></label>
+    <label><span class="rotulo">${t('Nome')}</span> <input name="nome" autocomplete="name" required></label>${contacto}
+    ${local}
     <fieldset>
       <legend>${t('Entrega')}</legend>
       <label class="escolha"><input type="radio" name="entrega" value="envio" checked> ${t('Envio para a minha morada')}</label>
@@ -97,14 +144,9 @@ export function miolosDoPedido({ classe = 'pedido' } = {}) {
     <fieldset data-pedido-zonas>
       <legend>${t('Para onde?')}</legend>
       ${zonas.map((z) => `<label class="escolha"><input type="radio" name="zona" value="${esc(z.id)}"${z === marcada ? ' checked' : ''}> ${esc(tx(z, 'nome'))}</label>`).join('\n      ')}
-    </fieldset>` : ''}
-    <label><span class="rotulo">${t('Notas')} <span class="opcional">${t('(opcional)')}</span></span> <textarea name="notas" rows="3" placeholder="${t('Uma dedicatória, uma data, uma pergunta…')}"></textarea></label>
-    <p class="${classe}__total" data-pedido-total></p>
-    <div class="${classe}__botoes">
-      <button class="botao botao--principal" type="submit" data-enviar="email">${icone('email')}<span>${t('Enviar o pedido por email')}</span></button>
-      <button class="botao botao--secundario" type="button" data-enviar="instagram">${icone('instagram')}<span>${t('Enviar pelo Instagram')}</span></button>
-    </div>
-    <p class="${classe}__nota">${t('O pedido segue já escrito. Respondo com o total, os portes e a forma de pagamento; a encomenda só fica feita quando a confirmar.')}</p>
+    </fieldset>` : ''}${morada}
+    <label><span class="rotulo">${t('Notas')} <span class="opcional">${t('(opcional)')}</span></span> <textarea name="notas" rows="3" placeholder="${t('Uma dedicatória, uma data, uma pergunta…')}"></textarea></label>${pagamento}
+    <p class="${classe}__total" data-pedido-total></p>${botoes}
   </form>
 </div>`;
 }

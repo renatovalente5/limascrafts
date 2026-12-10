@@ -110,7 +110,7 @@ export function preferidas(n = 5, excluir = []) {
 
 // ——— endereços nas duas línguas ———
 export const slug = (s) => String(s).normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '');
-const ROTAS_EN = { loja: 'shop', pecas: 'pieces', pedido: 'order', 'por-encomenda': 'custom-orders', sobre: 'about', 'como-encomendar': 'how-to-order', contactos: 'contact', termos: 'terms', privacidade: 'privacy' };
+const ROTAS_EN = { loja: 'shop', pecas: 'pieces', pedido: 'order', encomenda: 'order-status', 'por-encomenda': 'custom-orders', sobre: 'about', 'como-encomendar': 'how-to-order', contactos: 'contact', termos: 'terms', privacidade: 'privacy' };
 /** O slug inglês de uma peça (o slug_en que nasceu com ela) e de uma categoria (o slug_en do catálogo). */
 export const slugPecaEn = R.slugEnDe;
 const slugCategoriaEn = (c) => c.slug_en || c.id;
