@@ -12,11 +12,12 @@ import { readFileSync, existsSync, readdirSync, statSync } from 'node:fs';
 import { join, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import vm from 'node:vm';
-import { procurarFrasesProibidas } from '../legal-comum/index.mjs';
+import { procurarFrasesProibidas, BOTAO_ENCOMENDA } from '../legal-comum/index.mjs';
 import {
   traduzCaminho, HTML_LANG, PREFIXO, MARCA, pecas, pecasDe, aVenda, categorias, IMAGENS, esgotada, reencaminhamentosDasEscondidas, PORTES, esc,
 } from '../src/util.mjs';
 import * as Portes from '../src/lib/portes.mjs';
+import { PAISES_UE } from '../src/lib/paises.mjs';
 import * as R from '../src/lib/regras.mjs';
 import { PREFIXOS_ANTIGOS, CAMINHOS_ANTIGOS } from '../src/reencaminhar.mjs';
 
@@ -33,7 +34,7 @@ const falha = (f, m) => erros.push(`${f.replace(site, '')}: ${m}`);
 
 // ——— que páginas devem existir (o caminho português de cada uma, e o seu endereço em cada língua) ———
 const CAMINHOS = ['/', '/loja/', ...categorias.map((c) => `/loja/${c.id}/`), ...pecas.map((p) => `/pecas/${p.id}/`),
-  '/pedido/', '/por-encomenda/', '/sobre/', '/como-encomendar/', '/contactos/', '/termos/', '/privacidade/'];
+  '/pedido/', ...(apiEsperada ? ['/encomenda/'] : []), '/por-encomenda/', '/sobre/', '/como-encomendar/', '/contactos/', '/termos/', '/privacidade/'];
 const esperadas = new Map(); // endereço → { lingua, caminho }
 for (const c of CAMINHOS) for (const l of ['pt', 'en']) esperadas.set(traduzCaminho(c, l), { lingua: l, caminho: c });
 esperadas.set('/404.html', { lingua: 'pt', caminho: '/404.html' });
@@ -390,6 +391,44 @@ for (const l of ['pt', 'en']) {
     const devia = lingua === 'en' ? 'ue' : 'pt';
     if (marcadas.join() !== devia) falha(f, `devia vir marcada só a zona «${devia}» (está: ${marcadas.join() || 'nenhuma'})`);
     if (!/<fieldset data-pedido-zonas>/.test(h)) falha(f, 'sem o fieldset da zona (o site.js esconde-o quando se levanta no atelier)');
+  }
+}
+// ——— o pedido que paga no site (só com o Worker das encomendas): o formulário com os campos do pagamento e o botão da
+// lei (BOTAO_ENCOMENDA, na língua da página), e a página da encomenda (/encomenda/ e /en/order-status/), que não entra no
+// menu. Sem o Worker, o pedido é o de sempre (email e Instagram) e não há página da encomenda. ———
+{
+  const BOTAO = { pt: BOTAO_ENCOMENDA, en: 'Order and pay' };
+  const CAMPOS = ['email', 'telefone', 'morada', 'cp', 'localidade', 'pais', 'nif', 'termos'];
+  for (const l of ['pt', 'en']) {
+    const e = traduzCaminho('/pedido/', l);
+    const h = paginas.get(e)?.h || '';
+    const temForm = /<form class="pedido__envio" data-pedido-form data-pagamento\b/.test(h);
+    const campos = CAMPOS.filter((c) => new RegExp(`<(input|select)\\b[^>]*\\bname="${c}"`).test(h));
+    const botao = h.match(/<button [^>]*data-pagar>[\s\S]*?<span>([^<]*)<\/span>/);
+    if (!apiEsperada) {
+      if (temForm || campos.length || botao || /name="pagamento"|data-so=/.test(h)) falha(e, 'sem o Worker das encomendas o pedido devia ser o de sempre (email e Instagram)');
+      if (!/<input name="local"/.test(h)) falha(e, 'sem o Worker, o formulário devia ter a «Localidade e país»');
+      continue;
+    }
+    if (!temForm) falha(e, 'com o Worker, o formulário do pedido devia ter o data-pagamento');
+    if (campos.join() !== CAMPOS.join()) falha(e, `faltam campos do pagamento (tem: ${campos.join()})`);
+    if (!botao) falha(e, 'sem o botão de pagar (data-pagar)');
+    else if (botao[1] !== BOTAO[l]) falha(e, `o botão de pagar devia dizer «${BOTAO[l]}» (diz «${botao[1]}»)`);
+    const meios = [...h.matchAll(/<input type="radio" name="pagamento" value="([^"]+)"/g)].map((m) => m[1]).join();
+    if (meios !== 'cartao,mbway,multibanco') falha(e, `os meios de pagamento são ${meios}`);
+    const paises = [...h.matchAll(/<option value="([A-Z]{2})">/g)].map((m) => m[1]);
+    if (paises.length !== PAISES_UE.length || paises.includes('PT')) falha(e, 'a lista de países devia ser a da UE, sem Portugal');
+    if (!/<button [^>]*data-enviar="email"/.test(h) || !/<button [^>]*data-enviar="instagram"/.test(h)) falha(e, 'os botões do email e do Instagram ficam (para quando o pedido não se paga no site)');
+  }
+  for (const l of ['pt', 'en']) {
+    const e = traduzCaminho('/encomenda/', l);
+    if (!apiEsperada) { if (paginas.has(e) || stubs.has(e)) falha(e, 'sem o Worker não há página da encomenda'); continue; }
+    const h = paginas.get(e)?.h || '';
+    if (!/<section class="estado-encomenda" data-encomenda\b/.test(h)) falha(e, 'sem a secção da encomenda (data-encomenda)');
+    if (l === 'en' && e !== '/en/order-status/') falha(e, 'o endereço inglês devia ser /en/order-status/');
+    // fora do menu (o menu tem 4 páginas) e fora do Google
+    const menu = (h.match(/<nav class="capsula__menu"[\s\S]*?<\/nav>/) || [''])[0];
+    if (/href="[^"]*\/(encomenda|order-status)\/"/.test(menu)) falha(e, 'a página da encomenda não entra no menu');
   }
 }
 // os ficheiros que o CSS chama (url(…)) existem

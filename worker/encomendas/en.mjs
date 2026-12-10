@@ -75,7 +75,7 @@ export default {
   'A quantidade pedida de {nome} já não está disponível.': 'The quantity requested of {nome} is no longer available.',
   'A opção escolhida para {nome} não existe.': 'The option chosen for {nome} does not exist.',
   'Não consegui calcular os portes desta encomenda. Confirme a entrega e a morada.': 'I could not work out the shipping for this order. Please check the delivery choice and address.',
-  'Os preços mudaram entretanto. Confirme o total e carregue outra vez em «Encomendar e pagar».': 'Prices have changed in the meantime. Please check the total and press “Place order and pay” again.',
+  'Os preços mudaram entretanto. Confirme o total e carregue outra vez em «Encomendar e pagar».': 'Prices have changed in the meantime. Please check the total and press “Order and pay” again.',
   '{nome}: esta peça está reservada neste momento.': '{nome}: this item is reserved at the moment.',
   '{nome}: esta peça acabou de ser vendida.': '{nome}: this item has just been sold.',
   'Escolha uma opção para {nome}.': 'Choose an option for {nome}.',

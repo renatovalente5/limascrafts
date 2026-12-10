@@ -6,7 +6,7 @@
 // numa cápsula que flutua; na capa, as fotografias dela a passar por trás, no ecrã todo. Em português e em inglês (o
 // t() e o tx()).
 import {
-  MARCA, ANO, esc, url, urlNaLingua, foto, proporcao, preco, icone, logotipo, categorias, categoriaDa, pecasDe, preferidas, urlCategoria,
+  MARCA, CFG, ANO, esc, url, urlNaLingua, foto, proporcao, preco, icone, logotipo, categorias, categoriaDa, pecasDe, preferidas, urlCategoria,
   urlPeca, peca, altPeca, t, tx, emIngles, HTML_LANG, esgotada,
 } from './util.mjs';
 import {
@@ -308,8 +308,17 @@ function pecaPg(p) {
 // ——— pedido ———
 const pedido = () => `
 <div class="pagina pagina--estreita">
-  ${cabeca(t('O seu pedido'), t('Confirme as peças e envie-mo por email ou pelo Instagram; respondo com o total e os portes.'))}
+  ${cabeca(t('O seu pedido'), CFG.api
+    ? t('Confirme as peças e os seus dados. Pode pagar já, com cartão, MB WAY ou Multibanco.')
+    : t('Confirme as peças e envie-mo por email ou pelo Instagram; respondo com o total e os portes.'))}
   ${miolosDoPedido()}
+</div>`;
+
+// ——— a encomenda (só com o Worker das encomendas): para onde a Stripe devolve a pessoa; o site.js pergunta como está ———
+const encomenda = () => `
+<div class="pagina pagina--estreita">
+  ${cabeca(t('A encomenda'))}
+  <section class="estado-encomenda" data-encomenda aria-live="polite"><div data-encomenda-corpo></div></section>
 </div>`;
 
 // ——— por encomenda ———
@@ -390,6 +399,6 @@ export const variante = {
   nome: 'Limas’Crafts',
   tema: '#ffffff',
   fontes: ['alegreya.woff2', 'signika.woff2'],
-  cabecalho, rodape, inicio, loja, peca: pecaPg, pedido, porEncomenda, sobre, encomendar, contactos, legal, erro,
+  cabecalho, rodape, inicio, loja, peca: pecaPg, pedido, encomenda, porEncomenda, sobre, encomendar, contactos, legal, erro,
 };
 export { peca, urlPeca };
