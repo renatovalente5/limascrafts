@@ -73,7 +73,7 @@ test('os avisos da 1.ª entrega: paga (cliente e loja), multibanco (cliente), an
   for (const [parte, factos] of [
     [paga.cliente, ['Olá Ana,', 'Recebi o seu pagamento. Obrigada pela encomenda!', '1 × Prato', '12,50 €', '2 × Caneca', 'azul', '18,00 €', 'Portes', '5,00 €', 'Total', '35,50 €',
       'Envio: Rua das Flores, 10, 2.º Esq., 2735-000 Agualva-Cacém.', PRAZO.pt, 'Tem 14 dias, a contar da receção, para desistir da compra.',
-      "Vendido por Limas'Crafts, NIF 123456789.", 'Qualquer dúvida, responda a este email.']],
+      "Vendido por Limas'Crafts, NIF 123456789, Rua do Atelier, 1, 8200-000 Paderne.", 'Qualquer dúvida, responda a este email.']],
     [paga.loja, ['Encomenda paga LC-20261207-7K2Q9M — 35,50 €.', '1 × Prato', '2 × Caneca', 'azul', 'Ana Maria Sousa', '912 345 678', 'ana.sousa@exemplo.pt', NIF, 'Pagamento: MB WAY · Stripe: pi_1']],
   ]) {
     for (const f of factos) {
@@ -112,7 +112,7 @@ test('em inglês, o email ao cliente sai todo em inglês; o da loja sai em portu
   const paga = mensagens(env, 'paga', en(enc()), EXTRAS);
   const c = paga.cliente;
   assert.equal(c.assunto, 'Order paid — LC-20261207-7K2Q9M');
-  for (const f of ['Hello Ana,', 'I have received your payment. Thank you for your order!', '1 × Plate', '€12.50', '2 × Mug', 'Shipping', '€35.50', 'Total', 'You have 14 days from receipt to withdraw from the purchase.', "Sold by Limas'Crafts, tax number 123456789.", 'Shipped in 3 to 5 working days.', 'https://limascrafts.pt/en/terms/#livre-resolucao', 'https://limascrafts.pt/en/order-status/?e=LC-20261207-7K2Q9M']) {
+  for (const f of ['Hello Ana,', 'I have received your payment. Thank you for your order!', '1 × Plate', '€12.50', '2 × Mug', 'Shipping', '€35.50', 'Total', 'You have 14 days from receipt to withdraw from the purchase.', "Sold by Limas'Crafts, tax number 123456789, Rua do Atelier, 1, 8200-000 Paderne.", 'Shipped in 3 to 5 working days.', 'https://limascrafts.pt/en/terms/#livre-resolucao', 'https://limascrafts.pt/en/order-status/?e=LC-20261207-7K2Q9M']) {
     assert.ok(c.texto.includes(f), `o texto não diz «${f}»`);
   }
   assert.match(c.html, /<html lang="en-GB"/);

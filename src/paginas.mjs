@@ -85,12 +85,13 @@ export function listaDePaginas(v) {
   return L;
 }
 
-/** O /loja.json, que o Worker das encomendas lê: os dados da empresa para os emails e as faturas, o prazo, e uma
- * fotografia (endereço absoluto) por peça à venda. Não leva a morada. */
+/** O /loja.json, que o Worker das encomendas lê: os dados da empresa para os emails e as faturas (com a morada, a mesma
+ * dos Termos: o email «Encomenda paga» diz quem vende e onde), o prazo, e uma fotografia (endereço absoluto) por peça
+ * à venda. */
 export function lojaJson() {
   return {
     versao: 1,
-    empresa: { nome: MARCA.empresa.nome, nif: MARCA.empresa.nif, email: MARCA.email },
+    empresa: { nome: MARCA.empresa.nome, nif: MARCA.empresa.nif, morada: MARCA.empresa.morada, email: MARCA.email },
     prazo: { pt: MARCA.prazo, en: MARCA.prazo_en },
     fotos: Object.fromEntries(pecas.filter(aVenda).map((p) => [p.id, jpgDe(p.fotos[0])])),
   };

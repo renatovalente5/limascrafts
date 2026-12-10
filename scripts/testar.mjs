@@ -586,9 +586,9 @@ for (const p of pecas) for (const f of [...p.fotos, ...(p.opcoes?.valores || [])
     if (!loja.empresa?.nome) falha('/loja.json', 'falta o nome da empresa');
     for (const l of ['pt', 'en']) if (!String(loja.prazo?.[l] ?? '').trim()) falha('/loja.json', `falta o prazo em ${l}`);
     if (Object.keys(loja).sort().join() !== 'empresa,fotos,prazo,versao') falha('/loja.json', `as chaves de topo são ${Object.keys(loja).join(', ')}`);
+    // a morada (a mesma dos Termos): o email «Encomenda paga» tem de dizer quem vende e onde (auditoria de 10 dez 2026)
     const morada = String(MARCA.empresa?.morada ?? '').trim();
-    const valores = (v) => (v && typeof v === 'object' ? Object.values(v).flatMap(valores) : [String(v)]);
-    if (morada && valores(loja).some((v) => v.includes(morada))) falha('/loja.json', 'o loja.json tem a morada');
+    if (!morada || loja.empresa?.morada !== morada) falha('/loja.json', 'o loja.json devia ter a morada da empresa (a dos Termos)');
     const ids = pecas.filter(aVenda).map((p) => p.id).sort().join();
     if (Object.keys(loja.fotos || {}).sort().join() !== ids) falha('/loja.json', 'as fotos não são uma por peça à venda');
     for (const [id, u] of Object.entries(loja.fotos || {})) if (!/^https?:\/\/.+\.jpg$/.test(u)) falha('/loja.json', `a foto de ${id} não é um endereço absoluto de uma imagem`);

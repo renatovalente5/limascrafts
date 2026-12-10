@@ -61,6 +61,7 @@ export default {
   'Tem 14 dias, a contar da receção, para desistir da compra.': 'You have 14 days from receipt to withdraw from the purchase.',
   'Termos': 'Terms',
   'As condições estão nos {termos}.': 'The conditions are in the {termos}.',
+  'Vendido por {nome}, NIF {nif}, {morada}.': 'Sold by {nome}, tax number {nif}, {morada}.',
   'Vendido por {nome}, NIF {nif}.': 'Sold by {nome}, tax number {nif}.',
   'Vendido por {nome}.': 'Sold by {nome}.',
   'Qualquer dúvida, responda a este email.': 'If you have any questions, just reply to this email.',

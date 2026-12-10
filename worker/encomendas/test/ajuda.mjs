@@ -14,7 +14,7 @@ export const clone = (o) => JSON.parse(JSON.stringify(o));
 /* O loja.json de um cenário: a versão 1, uma empresa de ensaio, o prazo e as fotos. `sobre` muda chaves inteiras. */
 export const lojaDeEnsaio = (sobre = {}) => ({
   versao: 1,
-  empresa: { nome: "Limas'Crafts", nif: '123456789', email: 'limascrafts@gmail.com' },
+  empresa: { nome: "Limas'Crafts", nif: '123456789', morada: 'Rua do Atelier, 1, 8200-000 Paderne', email: 'limascrafts@gmail.com' },
   prazo: { pt: 'prazo', en: 'lead time' },
   fotos: {},
   ...sobre,

@@ -126,7 +126,11 @@ function entregaFrase(enc, t) {
 function condicoes(env, enc, t, loja) {
   const termos = `${siteUrl(env)}${PAGINA_DOS_TERMOS[linguaValida(enc.lingua)]}#livre-resolucao`;
   const e = (loja && loja.empresa) || {};
-  const vendido = e.nome ? (e.nif ? t('Vendido por {nome}, NIF {nif}.', { nome: e.nome, nif: e.nif }) : t('Vendido por {nome}.', { nome: e.nome })) : '';
+  // quem vende, com a morada (a confirmação por email tem de a dizer; vem do loja.json, como nos Termos)
+  const morada = typeof e.morada === 'string' ? e.morada.trim() : '';
+  const vendido = !e.nome ? ''
+    : e.nif && morada ? t('Vendido por {nome}, NIF {nif}, {morada}.', { nome: e.nome, nif: e.nif, morada })
+      : e.nif ? t('Vendido por {nome}, NIF {nif}.', { nome: e.nome, nif: e.nif }) : t('Vendido por {nome}.', { nome: e.nome });
   const frase = t('Tem 14 dias, a contar da receção, para desistir da compra.');
   const marca = '\u0001termos\u0001';
   const aCondicao = t('As condições estão nos {termos}.', { termos: marca });
