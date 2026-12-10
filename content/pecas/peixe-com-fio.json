@@ -3,7 +3,8 @@
   "nome": "Peixe com fio",
   "nome_en": "Fish with string",
   "categorias": [
-    "nauticas"
+    "nauticas",
+    "parede"
   ],
   "preco": 9.5,
   "unica": true,
