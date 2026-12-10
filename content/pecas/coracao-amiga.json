@@ -1,0 +1,23 @@
+{
+  "id": "coracao-amiga",
+  "nome": "Coração AMIGA",
+  "nome_en": "“AMIGA” heart",
+  "categorias": [
+    "parede",
+    "prendinhas"
+  ],
+  "preco": 10,
+  "unica": true,
+  "estado": "a-venda",
+  "frase": "Um coração com dedicação! \n\nMaterial: faiança vidrada a 1000º C. Peça feita e pintada à mão.",
+  "frase_en": "A heart made with dedication! \n\nMaterial: glazed earthenware fired at 1000ºC. Piece made and painted by hand.",
+  "medidas": "13cm x 13cm",
+  "medidas_en": "13cm x 13cm",
+  "peso": 150,
+  "fotos": [
+    "peca-60186f03"
+  ],
+  "data": "2026-12-10T11:28",
+  "slug_en": "amiga-heart",
+  "ingles": "automatico"
+}
