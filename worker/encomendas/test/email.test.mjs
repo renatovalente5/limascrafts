@@ -167,16 +167,28 @@ test('o «paga» à loja abre com o «Atenção» de cada peça que já não est
   assert.equal(sozinho.assunto, 'Atenção: encomenda LC-20261207-7K2Q9M');
 });
 
-test('porMarcar: «Não consegui marcar como esgotada: <peças>»', () => {
+test('porMarcar: «Venda por marcar no painel», sem pedir nada à loja', () => {
   const env = envFalso();
   const { cliente, loja } = mensagens(env, 'porMarcar', enc(), { ...EXTRAS, pecas: ['Prato', 'Caneca'] });
   assert.equal(cliente, null);
-  assert.ok(loja.texto.includes('Não consegui marcar como esgotada: Prato, Caneca.'));
-  assert.ok(so(textoDoHtml(loja.html)).includes('Não consegui marcar como esgotada: Prato, Caneca.'));
+  assert.equal(loja.assunto, 'Venda por marcar no painel: Prato, Caneca (LC-20261207-7K2Q9M)');
+  const frases = [
+    'Não consegui marcar no painel a venda de: Prato, Caneca.',
+    'Continuo a tentar e, até lá, o site não volta a vender o que foi pago.',
+    'Não é preciso mexer no painel: a venda fica marcada assim que der.',
+  ];
+  for (const f of frases) {
+    assert.ok(so(loja.texto).includes(f), `o texto não diz «${f}»`);
+    assert.ok(so(textoDoHtml(loja.html)).includes(f), `o HTML não diz «${f}»`);
+  }
+  assert.ok(so(textoDoHtml(loja.html)).includes('Venda por marcar no painel'), 'o título');
   assert.ok(loja.texto.includes('LC-20261207-7K2Q9M'));
-  assert.ok(loja.assunto.includes('Não consegui marcar como esgotada'));
+  for (const x of [loja.assunto, loja.texto, textoDoHtml(loja.html)]) {
+    assert.doesNotMatch(x, PLURAL, 'sem «nós»');
+    assert.doesNotMatch(x, /à mão|esgotada/, 'nada de marcar à mão nem de esgotada');
+  }
   // sem a lista, são as peças da encomenda
-  assert.ok(mensagens(env, 'porMarcar', enc(), EXTRAS).loja.texto.includes('Não consegui marcar como esgotada: Prato, Caneca.'));
+  assert.ok(mensagens(env, 'porMarcar', enc(), EXTRAS).loja.texto.includes('a venda de: Prato, Caneca.'));
 });
 
 test('o «paga» à loja leva o telefone, o NIF e as notas; o do cliente não leva as notas', () => {
@@ -271,6 +283,28 @@ test('no ensaio, a loja é o STORE_EMAIL', async () => {
   assert.equal(ensaio.EMAIL.enviados.length, 1);
   assert.equal(ensaio.EMAIL.enviados[0].replyTo, undefined, 'sem caixa da loja, sem Responder para');
   assert.ok(ensaio.EMAIL.enviados.every((m) => m.to !== 'limascrafts@gmail.com'));
+});
+
+test('o prazo no email da «paga» é uma frase: começa em maiúscula e acaba em ponto, tal como está no loja.json', () => {
+  const env = envFalso();
+  const prazos = {
+    pt: 'envio em 1 a 2 dias úteis depois do pagamento; nas encomendas personalizadas, digo o prazo na resposta',
+    en: 'dispatched within 1 to 2 working days of payment; for custom orders, I give the time in my reply',
+  };
+  const loja = lojaDeEnsaio({ prazo: prazos });
+  for (const lingua of ['pt', 'en']) {
+    const m = mensagens(env, 'paga', enc({ lingua }), { loja }).cliente;
+    const frase = prazos[lingua][0].toUpperCase() + prazos[lingua].slice(1) + '.';
+    assert.ok(m.texto.includes(`  ${frase}\n`), `texto ${lingua}`);
+    assert.ok(so(textoDoHtml(m.html)).includes(frase), `HTML ${lingua}`);
+    assert.ok(!m.texto.includes(prazos[lingua]), 'a versão em minúscula não vai');
+  }
+  // já com pontuação final: nada se acrescenta
+  for (const fim of ['.', '!', '?', '…']) {
+    const m = mensagens(env, 'paga', enc(), { loja: lojaDeEnsaio({ prazo: { pt: `Envio em 3 dias${fim}`, en: 'x' } }) }).cliente;
+    assert.ok(m.texto.includes(`  Envio em 3 dias${fim}\n`));
+    assert.ok(!m.texto.includes(`dias${fim}.`));
+  }
 });
 
 test('avisar: o loja.json lê-se uma vez por aviso; se falhar, os emails vão sem fotografias, sem prazo e sem «Vendido por»', async (t) => {

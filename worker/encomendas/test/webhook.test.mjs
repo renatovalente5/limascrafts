@@ -278,6 +278,91 @@ test('um email que falha: 500 para a Stripe reentregar, e a reentrega só o mand
   assert.equal(chamadas(env, 'lerStock').length, 2, 'a reentrega não lê o main outra vez');
 });
 
+/* ---------------------------------------------------------------- um aviso de cada vez (a marca a_enviar) */
+
+const MINUTO = 60e3;
+const aviso = async (env, encomenda, nome) => (await lerEncomenda(env, encomenda)).avisos[nome];
+/* Uma encomenda Multibanco por pagar, pronta para receber a referência (o PaymentIntent já a tem). */
+async function multibancoPorAvisar(env) {
+  const x = await encomendar(worker, env, { pagamento: 'multibanco' });
+  rede.stripe.completar(x.sessao, { paga: false, pi: 'pi_mb' });
+  rede.stripe.pis.set('pi_mb', piMultibanco());
+  return x;
+}
+const marcar = (env, encomenda, nome, valor) => alterarEncomenda(env, encomenda, (x) => { x.avisos = { ...(x.avisos || {}), [nome]: valor }; return {}; });
+
+test('os dois eventos do Multibanco ao mesmo tempo (requires_action e completed): um só «Falta pagar»', async (t) => {
+  relogio(t);
+  const env = cenario();
+  const x = await multibancoPorAvisar(env);
+  // o email demora um pouco, como o verdadeiro: as duas entregas estão a meio ao mesmo tempo
+  const enviar = env.EMAIL.send.bind(env.EMAIL);
+  env.EMAIL.send = async (m) => { await new Promise((ok) => setTimeout(ok, 20)); return enviar(m); };
+  const [r1, r2] = await Promise.all([
+    webhook(worker, env, eventoDaSessao('completed', x.encomenda, x.sessao, { pi: 'pi_mb', metodo: 'multibanco' })),
+    webhook(worker, env, eventoMultibanco(x.encomenda, { pi: 'pi_mb' })),
+  ]);
+  assert.deepEqual(assuntos(env), [`${CLIENTE} | Falta pagar — ${x.encomenda}`]);
+  assert.ok([r1.status, r2.status].includes(200));
+  const marca = await aviso(env, x.encomenda, 'multibanco');
+  assert.equal(marca.cliente, 'enviado');
+  assert.equal(marca.a_enviar, undefined, 'o registo substitui a marca');
+  // a que ficou a meio, se a Stripe a reentregar, já encontra o aviso feito
+  assert.equal((await webhook(worker, env, eventoMultibanco(x.encomenda, { pi: 'pi_mb' }))).status, 200);
+  assert.equal(env.EMAIL.enviados.length, 1);
+});
+
+test('uma marca a_enviar com menos de 10 min: o webhook responde 503 para a Stripe reentregar, e nada se envia', async (t) => {
+  relogio(t);
+  const erros = silenciar(t);
+  const env = cenario();
+  const x = await multibancoPorAvisar(env);
+  await marcar(env, x.encomenda, 'multibanco', { a_enviar: new Date(Date.now() - 9 * MINUTO).toISOString() });
+  const r = await webhook(worker, env, eventoMultibanco(x.encomenda, { pi: 'pi_mb' }));
+  assert.deepEqual([r.status, r.texto], [503, 'aviso em curso']);
+  assert.equal(env.EMAIL.tentativas, 0);
+  assert.ok(!erros.mock.calls.some((c) => c.arguments[0] === 'EMAIL NÃO ENVIADO'), 'não é um email falhado');
+  // a marca de uma entrega a meio (com um destinatário já falhado) também conta como uma entrega em curso
+  await marcar(env, x.encomenda, 'multibanco', { cliente: 'falhou', a_enviar: new Date(Date.now() - 1 * MINUTO).toISOString() });
+  assert.equal((await webhook(worker, env, eventoMultibanco(x.encomenda, { pi: 'pi_mb' }))).status, 503);
+  assert.equal(env.EMAIL.tentativas, 0);
+  // quando a outra entrega acabar (o registo substitui a marca), a reentrega responde 200 sem mandar nada
+  await marcar(env, x.encomenda, 'multibanco', { em: new Date().toISOString(), cliente: 'enviado', loja: 'não se aplica' });
+  assert.equal((await webhook(worker, env, eventoMultibanco(x.encomenda, { pi: 'pi_mb' }))).status, 200);
+  assert.equal(env.EMAIL.tentativas, 0);
+});
+
+test('uma marca a_enviar com mais de 10 min (a entrega morreu a meio): envia', async (t) => {
+  relogio(t);
+  const env = cenario();
+  const x = await multibancoPorAvisar(env);
+  await marcar(env, x.encomenda, 'multibanco', { a_enviar: new Date(Date.now() - 11 * MINUTO).toISOString() });
+  const r = await webhook(worker, env, eventoMultibanco(x.encomenda, { pi: 'pi_mb' }));
+  assert.equal(r.status, 200, r.texto);
+  assert.deepEqual(assuntos(env), [`${CLIENTE} | Falta pagar — ${x.encomenda}`]);
+  const marca = await aviso(env, x.encomenda, 'multibanco');
+  assert.equal(marca.cliente, 'enviado');
+  assert.equal(marca.a_enviar, undefined);
+});
+
+test('uma marca velha que guarda um «falhou»: só se reenvia a quem falhou; com a marca fresca, espera', async (t) => {
+  relogio(t);
+  const env = cenario();
+  const x = await encomendar(worker, env);
+  const antes = { em: new Date(AGORA - 30 * MINUTO).toISOString(), cliente: 'enviado', loja: 'falhou' };
+  await marcar(env, x.encomenda, 'paga', { ...antes, a_enviar: new Date(Date.now() - 1 * MINUTO).toISOString() });
+  const pago = eventoDaSessao('completed', x.encomenda, x.sessao, { paga: true });
+  const r1 = await webhook(worker, env, pago);
+  assert.deepEqual([r1.status, r1.texto], [503, 'aviso em curso'], 'a marca fresca ganha ao «falhou»');
+  assert.equal(env.EMAIL.tentativas, 0);
+  await marcar(env, x.encomenda, 'paga', { ...antes, a_enviar: new Date(Date.now() - 11 * MINUTO).toISOString() });
+  const r2 = await webhook(worker, env, pago);
+  assert.equal(r2.status, 200, r2.texto);
+  assert.deepEqual(assuntos(env), [`${LOJA_EMAIL} | Encomenda paga ${x.encomenda} — 17,00 €`], 'o cliente já tinha recebido');
+  const marca = await aviso(env, x.encomenda, 'paga');
+  assert.deepEqual([marca.cliente, marca.loja, marca.a_enviar], ['enviado', 'enviado', undefined]);
+});
+
 test('o reembolso (charge.refunded): a encomenda fica «reembolsada», sem emails, e o livro não mexe', async (t) => {
   relogio(t);
   const env = cenario();

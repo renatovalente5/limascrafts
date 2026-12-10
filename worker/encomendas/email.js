@@ -138,6 +138,16 @@ const referenciaDe = (r) => { const d = String(r ?? '').replace(/\s/g, ''); retu
 
 /* ---------------------------------------------------------------- o email ao cliente */
 
+/* O prazo do loja.json está escrito para entrar a meio de uma frase nos Termos (minúscula, sem ponto): no email vai
+   como frase própria. */
+function comoFrase(texto) {
+  const t = String(texto).trim();
+  if (!t) return '';
+  const frase = t[0].toLocaleUpperCase() + t.slice(1);
+  return /[.!?…]$/.test(frase) ? frase : `${frase}.`;
+}
+
+
 /* Inteiro: a saudação, a frase do aviso, a nota (se a houver), as peças, a entrega e o prazo (no «paga»), a referência
    Multibanco, o botão, as condições e o contacto. Nunca as notas nem o NIF do cliente. */
 function emailCliente(env, enc, loja, { assunto, titulo, frase, nota = '', comEntrega = false, comCondicoes = false, multibanco = null }) {
@@ -150,7 +160,7 @@ function emailCliente(env, enc, loja, { assunto, titulo, frase, nota = '', comEn
   const filas = filasDe(enc, lingua);
   const totais = totaisDe(enc, t, lingua);
   const entrega = comEntrega ? entregaFrase(enc, t) : '';
-  const prazo = comEntrega && loja && loja.prazo && typeof loja.prazo[lingua] === 'string' ? loja.prazo[lingua].trim() : '';
+  const prazo = comEntrega && loja && loja.prazo && typeof loja.prazo[lingua] === 'string' ? comoFrase(loja.prazo[lingua]) : '';
   const cond = comCondicoes ? condicoes(env, enc, t, loja) : null;
   const mb = multibanco ? [
     [t('Entidade'), multibanco.entidade, true],
@@ -337,16 +347,21 @@ export const AVISOS = {
       cabecalho: `O pagamento da encomenda ${enc.id} (${eur(enc.total, 'pt')}) entrou depois de a encomenda ser anulada. É preciso devolvê-lo: reembolsa-o na Stripe.`,
     }),
   }),
-  // O painel não deixou marcar a peça como esgotada (extras.pecas: os nomes; sem eles, as da encomenda).
+  // O painel não deixou gravar a venda há 1 hora (extras.pecas: os nomes; sem eles, as da encomenda). Não pede nada à
+  // loja: enquanto a venda espera, o livro já bloqueia no site as peças pagas.
   porMarcar: (env, enc, extras) => {
     const nomes = nomesDe(extras.pecas);
     const pecas = (nomes.length ? nomes : nomesDe(enc.linhas)).join(', ');
     return {
       cliente: null,
       loja: emailLojaCurto(env, enc, {
-        assunto: `Não consegui marcar como esgotada: ${pecas} (${enc.id})`,
-        titulo: 'Por marcar como esgotada',
-        frases: [`Não consegui marcar como esgotada: ${pecas}.`, 'Marca-a à mão no painel, para não vender outra vez.'],
+        assunto: `Venda por marcar no painel: ${pecas} (${enc.id})`,
+        titulo: 'Venda por marcar no painel',
+        frases: [
+          `Não consegui marcar no painel a venda de: ${pecas}.`,
+          'Continuo a tentar e, até lá, o site não volta a vender o que foi pago.',
+          'Não é preciso mexer no painel: a venda fica marcada assim que der.',
+        ],
       }),
     };
   },

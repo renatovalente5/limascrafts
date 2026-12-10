@@ -170,7 +170,7 @@ test('a Stripe não responde: a reserva fica, e o alarme volta daqui a 15 min', 
   assert.deepEqual(Object.keys((await lerLivro(env)).vendidas), [x.encomenda]);
 });
 
-test('o commit falhado tenta outra vez e continua a bloquear; ao fim de 1 hora, a loja recebe «Não consegui marcar como esgotada: …» uma só vez', async (t) => {
+test('o commit falhado tenta outra vez e continua a bloquear; ao fim de 1 hora, a loja recebe «Venda por marcar no painel: …» uma só vez', async (t) => {
   relogio(t);
   const erros = silenciar(t);
   const env = cenario();
@@ -178,7 +178,7 @@ test('o commit falhado tenta outra vez e continua a bloquear; ao fim de 1 hora, 
   env.PAINEL.falhas.marcarVendidas = true;
   await webhook(worker, env, eventoDaSessao('completed', x.encomenda, x.sessao, { paga: true }));
   const venda = async () => (await lerLivro(env)).vendidas[x.encomenda];
-  const porMarcar = () => assuntos(env).filter((a) => a.includes('Não consegui marcar como esgotada'));
+  const porMarcar = () => assuntos(env).filter((a) => a.includes('Venda por marcar no painel'));
   await aHoraDoAlarme(t, env);   // a 1.ª tentativa, logo a seguir ao pagamento
   assert.equal((await venda()).tentativas, 1);
   assert.equal(await alarmeDoLivro(env), Date.now() + 10 * MIN, 'tenta outra vez daqui a 10 min');
@@ -195,12 +195,46 @@ test('o commit falhado tenta outra vez e continua a bloquear; ao fim de 1 hora, 
   assert.deepEqual(porMarcar(), []);
   await aHoraDoAlarme(t, env);
   assert.equal(Date.now() - AGORA, 60 * MIN);
-  assert.deepEqual(porMarcar(), [`${LOJA_EMAIL} | Não consegui marcar como esgotada: Prato (${x.encomenda})`]);
+  assert.deepEqual(porMarcar(), [`${LOJA_EMAIL} | Venda por marcar no painel: Prato (${x.encomenda})`]);
   assert.equal((await venda()).avisada, true);
   for (let n = 0; n < 3; n++) await aHoraDoAlarme(t, env);
   assert.equal(porMarcar().length, 1, 'uma só vez');
   assert.equal((await venda()).tentativas, 10);
   assert.equal(chamadas(env, 'marcarVendidas').length, 10);
+});
+
+/* O commit falha `voltas` vezes (10 min cada); depois entra, e o painel devolve o prato como fora de venda. */
+async function commitFalhadoEDepoisSaltado(t, voltas) {
+  relogio(t);
+  silenciar(t);
+  rede = redeFalsa({ loja: lojaDeEnsaio() });
+  const env = envFalso({ PAINEL: painelFalso({ pecas: { prato: peca() }, portes: PORTES, saltadas: [{ peca: 'prato', nome: 'Prato', qtd: 1, motivo: 'fora-de-venda' }] }) });
+  const x = await encomendar(worker, env);
+  env.PAINEL.falhas.marcarVendidas = true;
+  await webhook(worker, env, eventoDaSessao('completed', x.encomenda, x.sessao, { paga: true }));
+  for (let n = 0; n < voltas; n++) await aHoraDoAlarme(t, env);
+  env.PAINEL.falhas.marcarVendidas = false;   // o GitHub voltou
+  await aHoraDoAlarme(t, env);
+  return { env, x };
+}
+
+test('depois do «Venda por marcar no painel», a peça que a Clarisa marcou à mão não dá um «Atenção» falso: a venda grava-se em silêncio', async (t) => {
+  const { env, x } = await commitFalhadoEDepoisSaltado(t, 7);   // 1 h de commits falhados
+  const lista = assuntos(env);
+  assert.equal(lista.filter((a) => a.includes('Venda por marcar no painel')).length, 1);
+  assert.deepEqual(lista.filter((a) => a.includes('Atenção')), []);
+  const livro = await lerLivro(env);
+  assert.deepEqual(livro.vendidas, {}, 'a venda ficou gravada');
+  assert.deepEqual(Object.keys(livro.gravadas), [x.encomenda]);
+  assert.equal((await lerEncomenda(env, x.encomenda)).avisos.atencao, undefined);
+});
+
+test('o mesmo commit saltado, sem o aviso «por marcar» ter ido, ainda manda o «Atenção»', async (t) => {
+  const { env, x } = await commitFalhadoEDepoisSaltado(t, 2);   // menos de 1 h
+  const lista = assuntos(env);
+  assert.deepEqual(lista.filter((a) => a.includes('Venda por marcar no painel')), []);
+  assert.deepEqual(lista.filter((a) => a.includes('Atenção')), [`${LOJA_EMAIL} | Atenção: encomenda ${x.encomenda}`]);
+  assert.equal((await lerEncomenda(env, x.encomenda)).avisos.atencao.loja, 'enviado');
 });
 
 test('quando o commit entra, a peça deixa de bloquear', async (t) => {

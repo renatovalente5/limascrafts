@@ -324,8 +324,9 @@ export class LivroDasReservas extends DurableObject {
 
   /* Uma venda por gravar no main, pelo painel (que a grava uma vez só, mesmo repetida). Entrou → gravada, e as peças
      que o painel saltou e a verificação do pagamento não tinha visto vão num «Atenção» à loja. Falhou (ou não
-     respondeu em 60 s) → conta a tentativa, e ao fim de 1 hora a loja recebe «Não consegui marcar como esgotada» (uma
-     vez; se o email falhar, tenta na volta seguinte). */
+     respondeu em 60 s) → conta a tentativa, e ao fim de 1 hora a loja recebe «Venda por marcar no painel» (uma vez; se
+     o email falhar, tenta na volta seguinte). Esse email diz que não é preciso mexer no painel; se mesmo assim a peça
+     for marcada à mão, a venda grava-se sem «Atenção» pela peça fora de venda (a `faltam` continua a avisar). */
   async #gravarVenda(id) {
     const venda = (await this.#ler()).vendidas[id];
     if (!venda) return;
@@ -337,7 +338,8 @@ export class LivroDasReservas extends DurableObject {
     }
     if (r && r.ok) {
       await this.gravada(id);
-      await this.#avisarDasSaltadas(id, r.saltadas);
+      const saltadas = venda.avisada ? (r.saltadas || []).filter((s) => s && s.motivo !== 'fora-de-venda') : r.saltadas;
+      await this.#avisarDasSaltadas(id, saltadas);
       return;
     }
     console.error('COMMIT POR FAZER', id, r && r.motivo);
@@ -349,7 +351,7 @@ export class LivroDasReservas extends DurableObject {
     });
     if (!avisar) return;
     const enc = await lerEncomenda(this.env, id);
-    if (enc && (await avisarUmaVez(this.env, id, 'porMarcar', enc)) === 'falhou') return;
+    if (enc && ['falhou', 'em-curso'].includes(await avisarUmaVez(this.env, id, 'porMarcar', enc))) return;   // na volta seguinte tenta outra vez
     await this.#mudar(({ vendidas }) => {
       if (!vendidas[id]) return { resposta: null };
       vendidas[id].avisada = true;

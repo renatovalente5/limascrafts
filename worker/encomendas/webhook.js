@@ -58,15 +58,39 @@ async function verificar(env, enc, em) {
   }
 }
 
-/* Um aviso (os emails dele) uma vez só: a marca enc.avisos[aviso], lida da encomenda de agora. O resultado grava-se
-   mesmo quando um email falha: da vez seguinte só se repete o destinatário que falhou. → 'já' | 'enviado' | 'falhou'. */
+/* Quanto tempo uma entrega a meio (a marca a_enviar) vale: passado isto, a que a escreveu morreu e outra pode enviar. */
+export const ENVIO_EM_CURSO_MS = 10 * 60000;
+
+/* Um aviso (os emails dele) uma vez só: a marca enc.avisos[aviso], lida da encomenda de agora. Quem envia primeiro
+   reclama o aviso DENTRO do alterarEncomenda (a marca a_enviar, que guarda o resultado anterior, para só se repetir o
+   destinatário que falhou), e só envia se ganhou a reclamação: duas entregas ao mesmo tempo (o requires_action e o
+   completed do Multibanco) não mandam o mesmo email duas vezes. O resultado grava-se mesmo quando um email falha, e
+   substitui a marca. Se o envio rebentar, grava-se como falhado: a marca não bloqueia as reentregas durante 10 min.
+   Sem poder ler a encomenda, envia-se sobre a `recente` (como antes), sem marca.
+   → 'já' | 'enviado' | 'falhou' | 'em-curso' (outra entrega está a enviar: quem chama pede reentrega ou volta a tentar). */
 export async function avisarUmaVez(env, id, aviso, recente, extras = {}) {
-  const actual = (await lerEncomenda(env, id)) || recente;
-  const anterior = actual.avisos && actual.avisos[aviso];
-  if (anterior && !falhou(anterior)) return 'já';
+  let anterior = null;
+  const reclamacao = await alterarEncomenda(env, id, (x) => {
+    const marca = x.avisos && x.avisos[aviso];
+    if (marca && marca.a_enviar && Date.now() - Date.parse(marca.a_enviar) < ENVIO_EM_CURSO_MS) return { parar: true, estado: 'em-curso' };
+    if (marca && !marca.a_enviar && !falhou(marca)) return { parar: true, estado: 'já' };
+    const { a_enviar, ...antes } = marca || {};
+    anterior = Object.keys(antes).length ? antes : null;
+    x.avisos = { ...(x.avisos || {}), [aviso]: { ...antes, a_enviar: new Date().toISOString() } };
+    return { estado: 'a-enviar' };
+  });
+  if (reclamacao.estado === 'já' || reclamacao.estado === 'em-curso') return reclamacao.estado;
+  const actual = reclamacao.enc || recente;
   const mais = { ...extras };
   if (anterior) mais.so = { cliente: anterior.cliente === 'falhou', loja: anterior.loja === 'falhou' };
-  const resultado = juntarAvisos(anterior, await avisar(env, aviso, actual, mais));
+  let resultado;
+  try {
+    resultado = juntarAvisos(anterior, await avisar(env, aviso, actual, mais));
+  } catch (e) {
+    console.error('o envio rebentou', aviso, id, e && e.message);
+    const devido = (quem) => (!mais.so || mais.so[quem] ? 'falhou' : 'não se aplica');
+    resultado = juntarAvisos(anterior, { em: new Date().toISOString(), cliente: devido('cliente'), loja: devido('loja') });
+  }
   await alterarEncomenda(env, id, (x) => { x.avisos = { ...(x.avisos || {}), [aviso]: resultado }; return {}; });
   if (falhou(resultado)) {
     console.error('EMAIL NÃO ENVIADO', aviso, id, JSON.stringify(resultado));
@@ -158,6 +182,7 @@ export async function tratarEvento(env, evento, { livro } = {}) {
   for (const aviso of r.avisos) {
     const feito = await avisarUmaVez(env, id, aviso, r.enc);
     if (feito === 'falhou') return resposta(500, 'emails por enviar');
+    if (feito === 'em-curso') return resposta(503, 'aviso em curso');   // outra entrega está a enviar: a Stripe reentrega
     if (feito === 'enviado') enviou = true;
   }
   if (!livroCerto) return resposta(500, 'reserva por acertar');
