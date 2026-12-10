@@ -74,23 +74,24 @@ ${identificacao()}
 ${paga ? `<li>Choose the pieces and add them to your order.</li>
 <li>Before confirming, you see a summary with the items, the quantities, the total price including VAT and the delivery costs, and you can correct any error.</li>
 <li>The order is placed when you click “Order and pay” and the payment is confirmed. You can pay by ${pagamentosHtml()}.</li>
-<li>As soon as the payment is confirmed, you receive by email the order confirmation, with the summary, the withdrawal conditions and a link to these terms and conditions.</li>` : `<li>Tell me by email the items you want (name, quantity and, where applicable, the options) — the site writes the message for you from your order.</li>
+<li>As soon as the payment is confirmed, you receive the order confirmation by email, with the summary, the withdrawal period and a link to these terms and conditions.</li>` : `<li>Tell me by email the items you want (name, quantity and, where applicable, the options) — the site writes the message for you from your order.</li>
 <li>Before confirming, you see a summary with the items, the quantities, the total price including VAT and the delivery costs, and you can correct any error.</li>
 <li>The order is placed when you confirm, by email, the summary I send you with the items, the total including VAT and the payment method.</li>
 <li>You immediately receive an acknowledgement of receipt by email and, within 5 days and always before delivery, the order confirmation with the full conditions attached.</li>`}
 <li>The contract is concluded in Portuguese or English. I keep the order and the confirmation for 10 years, and you can ask me for a copy at any time.</li>
 <li>The general terms and conditions can be saved and printed: <a href="${esc(urlTermos)}">general terms and conditions</a>.</li>
 </ol>
-<h2>3. Prices and payment</h2>
+${paga ? `<p>When an order can’t be paid on the site (for example, a piece that has no weight yet) or is a personalised order, it goes by email or Instagram: I reply with the total, the shipping and how to pay, and the order is only made once I confirm it.</p>
+` : ''}<h2>3. Prices and payment</h2>
 ${paga
-    ? `<p>Prices include VAT. The total, with the delivery costs, appears in your order before you pay. Payment methods: ${pagamentosHtml()}. Payment is made on Stripe’s secure page. The contract is concluded when the payment is confirmed, and the confirmation reaches you by email.</p>`
+    ? `<p>Prices include VAT. On the site, the total, with the delivery costs, appears in your order before you pay, and the contract is concluded when the payment is confirmed; the confirmation reaches you by email. Payment methods: ${pagamentosHtml()}. Payment is made on Stripe’s secure page.</p>`
     : `<p>Prices include VAT. The total, with the delivery costs, comes in the summary I send you before you confirm. Payment methods: ${pagamentosHtml()}.</p>`}
 <h2>4. Delivery</h2>
 <p>${esc(envios)} Delivery costs: ${portesHtml()}. Delivery time: ${prazoHtml()}. You can also collect your order at the studio in Paderne, by arrangement.</p>
 <h2 id="livre-resolucao">5. Right of withdrawal</h2>
 <p>${LIVRE_RESOLUCAO}</p>
 <p>${SEM_LIVRE_RESOLUCAO}</p>
-${paga ? `<p>The pieces in the shop aren’t personalised: they have the 14 days. The exclusion applies to pieces made to your own ideas, on the <a href="${esc(urlPorEncomenda)}">Custom orders</a> page.</p>
+${paga ? `<p>The pieces in the shop aren’t personalised, so the 14 days apply to them. The exclusion applies to pieces made from your own ideas, on the <a href="${esc(urlPorEncomenda)}">Custom orders</a> page.</p>
 ` : ''}<p>You can tell me by email to ${emailHtml} or use this form:</p>
 <pre>${esc(FORMULARIO(vendedor))}</pre>
 <h2>6. Guarantee</h2>
@@ -119,6 +120,7 @@ ${paga ? `  <li><strong>Orders:</strong> name, email, phone number, delivery add
 </ul>
 <h2>Who I share it with</h2>
 ${DESTINATARIOS(paga)}
+<p>For deliveries, your name and address go to the carrier or to CTT — Correios de Portugal.</p>
 <h2>Your rights</h2>
 ${direitos(email || porConfirmar('email'))}`,
   };

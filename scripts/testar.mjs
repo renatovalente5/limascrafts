@@ -439,38 +439,48 @@ for (const l of ['pt', 'en']) {
   const secao = (h, titulo) => { const m = h.match(new RegExp(`<h2[^>]*>\\s*(?:\\d+\\. )?${titulo}\\s*</h2>([\\s\\S]*?)(?=<h2|</article|</main|$)`)); return m ? m[1] : ''; };
   const quer = (e, h, frases) => { const x = textoDe(h); for (const f of frases) if (!x.includes(f)) falha(e, `falta «${f}»`); };
   const nao = (e, h, frases) => { const x = textoDe(h); for (const f of frases) if (x.includes(f)) falha(e, `não devia ter «${f}»`); };
-  const MEIOS = { pt: 'cartão (com Apple Pay e Google Pay), MB WAY, Multibanco', en: 'card (with Apple Pay and Google Pay), MB WAY, Multibanco' };
+  const MEIOS = { pt: 'cartão (com Apple Pay e Google Pay), MB WAY ou Multibanco', en: 'card (with Apple Pay and Google Pay), MB WAY or Multibanco' };
+  const R49 = { pt: 'Quando um pedido não se pode pagar no site (por exemplo, uma peça ainda sem peso) ou é uma encomenda personalizada, segue por email ou pelo Instagram: respondo com o total, os portes e a forma de pagamento, e a encomenda só fica feita quando a confirmar.',
+    en: 'When an order can’t be paid on the site (for example, a piece that has no weight yet) or is a personalised order, it goes by email or Instagram: I reply with the total, the shipping and how to pay, and the order is only made once I confirm it.' };
+  const CTT = { pt: 'Para as entregas, o nome e a morada seguem para a transportadora ou para os CTT — Correios de Portugal.', en: 'For deliveries, your name and address go to the carrier or to CTT — Correios de Portugal.' };
   const html = (c, l) => [traduzCaminho(c, l), paginas.get(traduzCaminho(c, l))?.h || ''];
   if (apiEsperada) {
     prova('/termos/: «Encomendar e pagar», os três meios, a Stripe, o contrato feito quando o pagamento é confirmado, os 14 dias da livre resolução, e a exclusão do personalizado em «Por encomenda»', () => {
       const [e, h] = html('/termos/', 'pt');
-      quer(e, h, ['Escolha as peças e junte-as ao pedido.', 'carrega em «Encomendar e pagar»', `Pode pagar por ${MEIOS.pt}.`, 'Stripe',
-        'O contrato fica feito quando o pagamento é confirmado', 'a confirmação chega-lhe por email', 'Tem 14 dias para desistir',
-        'As peças da loja não são personalizadas', 'Não há livre resolução nos artigos feitos segundo as suas especificações']);
+      quer(e, h, ['Escolha as peças e junte-as ao pedido.', `A encomenda fica feita quando carrega em «Encomendar e pagar» e o pagamento é confirmado. Pode pagar por ${MEIOS.pt}.`, 'Stripe', R49.pt,
+        'o prazo de desistência', 'o contrato fica feito quando o pagamento é confirmado', 'a confirmação chega-lhe por email', 'Tem 14 dias para desistir',
+        'As peças da loja não são personalizadas, por isso tem os 14 dias.', 'Não há livre resolução nos artigos feitos segundo as suas especificações']);
       if (!/<a href="[^"]*\/por-encomenda\/">Por encomenda<\/a>/.test(secao(h, 'Direito de livre resolução'))) falha(e, 'a livre resolução devia ligar a «Por encomenda»');
       if (!textoDe(secao(h, 'Preços e pagamento')).includes(`Formas de pagamento: ${MEIOS.pt}.`)) falha(e, 'o «Preços e pagamento» devia dizer os três meios');
-      if (!textoDe(secao(h, 'Preços e pagamento')).includes('antes de pagar')) falha(e, 'o «Preços e pagamento» devia dizer que o total se vê antes de pagar');
-      nao(e, h, ['carrinho', 'Escolhe os artigos', 'Diga-me por email os artigos', 'resumo que lhe envio', 'em anexo', 'pedir-nos', 'Guardamos']);
+      if (!textoDe(secao(h, 'Preços e pagamento')).includes('No site, o total, com os portes, aparece no pedido antes de pagar')) falha(e, 'o «Preços e pagamento» devia dizer que, no site, o total se vê antes de pagar');
+      if (textoDe(secao(h, 'Preços e pagamento')).includes(R49.pt)) falha(e, 'a frase dos pedidos por mensagem é do §2, não do §3');
+      nao(e, h, ['carrinho', 'Escolhe os artigos', 'Diga-me por email os artigos', 'resumo que lhe envio', 'em anexo', 'pedir-nos', 'Guardamos', 'condições de desistência', 'têm os 14 dias']);
     });
     prova('/privacidade/: a Stripe nos destinatários, e os dados da encomenda (morada, email, telefone)', () => {
       const [e, h] = html('/privacidade/', 'pt');
       quer(e, h, ['Stripe Payments Europe, Ltd. (Irlanda) e Stripe, LLC (EUA)', 'pagamentos online', 'Cloudflare, Inc.', 'guardar as encomendas feitas no site e enviar os emails delas',
-        'nome, email, telemóvel, morada de entrega e NIF (se o der), guardados para a encomenda', 'Mensagens e pedidos']);
+        'nome, email, telefone, morada de entrega e NIF (se o der), guardados para a encomenda', 'Mensagens e pedidos']);
+      nao(e, h, ['telemóvel']);
       nao(e, h, ['não me chega nada até o enviar']);
+      quer(e, h, [CTT.pt]);
     });
     prova('/en/terms/ e /en/privacy/: o mesmo em inglês', () => {
       const [e, h] = html('/termos/', 'en');
       quer(e, h, ['Choose the pieces and add them to your order.', 'when you click “Order and pay”', `You can pay by ${MEIOS.en}.`, 'Stripe',
-        'The contract is concluded when the payment is confirmed', 'the confirmation reaches you by email', 'You have 14 days to withdraw',
-        'The pieces in the shop aren’t personalised', 'There is no right of withdrawal for items made to your specifications']);
+        `The order is placed when you click “Order and pay” and the payment is confirmed. You can pay by ${MEIOS.en}.`, R49.en,
+        'you receive the order confirmation by email, with the summary, the withdrawal period and a link', 'the contract is concluded when the payment is confirmed', 'the confirmation reaches you by email', 'You have 14 days to withdraw',
+        'The pieces in the shop aren’t personalised, so the 14 days apply to them.', 'made from your own ideas', 'There is no right of withdrawal for items made to your specifications']);
       if (!/<a href="[^"]*\/en\/custom-orders\/">Custom orders<\/a>/.test(secao(h, 'Right of withdrawal'))) falha(e, 'o direito de livre resolução devia ligar a «Custom orders»');
       if (!textoDe(secao(h, 'Prices and payment')).includes(`Payment methods: ${MEIOS.en}.`)) falha(e, 'o «Prices and payment» devia dizer os três meios');
-      if (!textoDe(secao(h, 'Prices and payment')).includes('before you pay')) falha(e, 'o «Prices and payment» devia dizer que o total se vê antes de pagar');
-      nao(e, h, ['basket', 'cart', 'Tell me by email the items', 'summary I send you', 'attached']);
+      if (!textoDe(secao(h, 'Prices and payment')).includes('On the site, the total, with the delivery costs, appears in your order before you pay')) falha(e, 'o «Prices and payment» devia dizer que, no site, o total se vê antes de pagar');
+      if (textoDe(secao(h, 'Prices and payment')).includes(R49.en)) falha(e, 'a frase dos pedidos por mensagem é do §2, não do §3');
+      if (/\b(basket|cart)\b/i.test(textoDe(h))) falha(e, 'não devia falar de cesto nem carrinho');
+      nao(e, h, ['Tell me by email the items', 'summary I send you', 'attached', 'withdrawal conditions', 'they have the 14 days', 'made to your own ideas']);
       const [ep, hp] = html('/privacidade/', 'en');
       quer(ep, hp, ['Stripe Payments Europe, Ltd. (Ireland) and Stripe, LLC (USA)', 'online payments', 'Cloudflare, Inc.', 'storing the orders made on the site and sending their emails',
         'name, email, phone number, delivery address and tax number (NIF, if you give it), kept for the order', 'Messages and orders']);
       nao(ep, hp, ['nothing reaches me until you send it']);
+      quer(ep, hp, [CTT.en]);
     });
     prova('R44: com api, o rodapé, a descrição da loja e o «Como encomendar» dizem que se paga no site', () => {
       for (const l of ['pt', 'en']) {
@@ -495,10 +505,12 @@ for (const l of ['pt', 'en']) {
         if (d.includes('email')) falha(el, 'a descrição ainda fala do email');
         const [ec, hc] = html('/como-encomendar/', l);
         const lista = hc.match(/<ol class="passos">[\s\S]*?<\/ol>/)?.[0] || '';
-        const feitos = [...lista.matchAll(/<strong>([^<]*)<\/strong><p>([^<]*)<\/p>/g)].map((m) => [m[1].replace(/&#39;/g, '’'), m[2].replace(/&#39;/g, '’')]);
+        const feitos = [...lista.matchAll(/<strong>([^<]*)<\/strong><p>([^<]*)<\/p>/g)].map((m) => [m[1], m[2]]);
         if (JSON.stringify(feitos) !== JSON.stringify(passos)) falha(ec, `os passos não são os de R44: ${JSON.stringify(feitos)}`);
         if (!hc.includes(esc(frase))) falha(ec, `falta a frase «${frase}»`);
         nao(ec, hc, ['por email ou pelo Instagram', 'by email or on Instagram']);
+        const linhaPag = `<dt>${l === 'pt' ? 'Pagamento' : 'Payment'}</dt><dd>${MEIOS[l][0].toUpperCase()}${MEIOS[l].slice(1)}</dd>`;
+        if (!hc.includes(linhaPag)) falha(ec, `a linha do pagamento devia ser ${linhaPag}`);
       }
     });
   } else {
@@ -527,6 +539,14 @@ for (const l of ['pt', 'en']) {
       }
     });
   }
+  prova('/privacidade/ (as duas construções): a voz dela nos direitos e a transportadora', () => {
+    const [e, h] = html('/privacidade/', 'pt');
+    nao(e, h, ['temos', 'apaguemos', 'deixemos']);
+    quer(e, h, ['saber que dados seus tenho', 'pedir que apague os dados', 'pedir que deixe de os usar', CTT.pt]);
+    const [ee, he] = html('/privacidade/', 'en');
+    quer(ee, he, [CTT.en]);
+    nao(ee, he, [' we ', ' our ', ' us ']);
+  });
 }
 // os ficheiros que o CSS chama (url(…)) existem
 for (const pasta of ['assets/css', 'assets/fontes']) {
