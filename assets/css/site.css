@@ -364,6 +364,9 @@ a { text-underline-offset: .18em; text-decoration-thickness: 1.5px; }
 .pedido__envio h2 { font-size: 1.6rem; }
 .pedido__dados > label, .pedido__fecho > label, .encomenda label { display: grid; gap: 6px; font-weight: 600; font-size: 15.5px; }
 .pedido__envio input:not([type=radio]):not([type=checkbox]), .pedido__envio select, .pedido__envio textarea, .encomenda input, .encomenda textarea { width: 100%; padding: 13px 16px; border: 2px solid var(--campo); border-radius: 16px; background: #fff; color: var(--tinta); font-weight: 400; font-size: 16.5px; }
+/* O campo que falta, ao «Encomendar e pagar», vem para a vista com o nome por cima: o scroll-padding do html deixa o
+   campo abaixo do topo, e esta margem deixa também o nome (no telemóvel, ficava atrás da cápsula). */
+label > .rotulo ~ :is(input, select, textarea) { scroll-margin-top: 36px; }
 .pedido__envio input:focus, .pedido__envio select:focus, .pedido__envio textarea:focus, .encomenda input:focus, .encomenda textarea:focus { outline: none; border-color: var(--turquesa-forte); box-shadow: 0 0 0 4px rgba(23, 162, 180, .22); }
 /* Com o telemóvel em modo escuro, o browser pintaria de escuro o preenchimento automático: fica como no modo claro.
    A pega da caixa de texto só se desenha no Safari, que a põe clara (quase invisível) no escuro; o Chromium mantém a

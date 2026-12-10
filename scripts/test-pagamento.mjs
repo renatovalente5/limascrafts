@@ -256,6 +256,22 @@ await prova('no telemóvel, as peças em cima, depois os dados, e o pagamento e 
   assert.equal(await page.evaluate(() => document.documentElement.scrollWidth), 390, 'nada sai para o lado');
 });
 
+await prova('no telemóvel, «Encomendar e pagar» com os dados por preencher: o nome do campo que falta fica à vista, abaixo do topo', async ({ page, ctx }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await semear(ctx, CESTO);
+  await abrir(page);
+  await page.locator(BOTAO).click();
+  await page.waitForFunction(() => document.activeElement?.matches('[data-pedido-form] input, [data-pedido-form] select'));
+  await page.waitForTimeout(150);
+  const r = await page.evaluate(() => {
+    const campo = document.activeElement;
+    const rotulo = campo.closest('label');
+    return { nome: campo.name, rotulo: rotulo ? Math.round(rotulo.getBoundingClientRect().top) : null, topo: Math.round(document.querySelector('.topo').getBoundingClientRect().bottom) };
+  });
+  assert.equal(r.nome, 'nome', 'o primeiro campo que falta é o nome');
+  assert.ok(r.rotulo !== null && r.rotulo >= r.topo, `o nome do campo devia ficar abaixo do topo (${JSON.stringify(r)})`);
+});
+
 await prova('as marcas do pagamento: Visa, Mastercard, Apple Pay e Google Pay no cartão; os logótipos do MB WAY e do Multibanco', async ({ page, ctx }) => {
   await semear(ctx, CESTO);
   await abrir(page);
