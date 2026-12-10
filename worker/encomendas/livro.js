@@ -83,6 +83,20 @@ function marcarComLimite(env, encomenda, linhas) {
   return Promise.race([pedido, limite]).finally(() => clearTimeout(temporizador));
 }
 
+/* O travão de quem guarda peças sem pagar (#74): sem ele, um programa reservava todas as peças únicas (e com o
+   Multibanco, por 7 dias). Por rede, entre as reservas por pagar, com a nova: até 3 encomendas, 2 delas de Multibanco, e
+   20 peças diferentes. Quem compra a sério fica muito abaixo disto; quem passa escreve à loja.
+   → null (passa), 'encomendas' ou 'pecas'. */
+export const LIMITES_POR_REDE = Object.freeze({ encomendas: 3, multibanco: 2, pecas: 20 });
+function passaDoLimite(reservas, quem, linhas, metodo) {
+  const dela = Object.values(reservas).filter((r) => r.quem === quem);
+  if (dela.length + 1 > LIMITES_POR_REDE.encomendas) return 'encomendas';
+  if (metodo === 'multibanco' && dela.filter((r) => r.metodo === 'multibanco').length + 1 > LIMITES_POR_REDE.multibanco) return 'encomendas';
+  const pecas = new Set(linhas.map((l) => l.peca));
+  for (const r of dela) for (const l of r.linhas) pecas.add(l.peca);
+  return pecas.size > LIMITES_POR_REDE.pecas ? 'pecas' : null;
+}
+
 export class LivroDasReservas extends DurableObject {
   async #ler() {
     const l = (await this.ctx.storage.get(CHAVE)) || {};
@@ -114,8 +128,9 @@ export class LivroDasReservas extends DurableObject {
     if (marcado === null || proximo < marcado) await s.setAlarm(proximo);
   }
 
-  /* `lidoEm`: a hora (ms) a que quem pede começou a ler o main; sem ela (ou se não for um número), 0. */
-  async reservar({ encomenda, linhas, noMain, ate, metodo, email, lidoEm }) {
+  /* `lidoEm`: a hora (ms) a que quem pede começou a ler o main; sem ela (ou se não for um número), 0.
+     `quem`: o resumo da rede de quem pede (validar.js, chaveDaRede); sem ele, a reserva não conta para os limites. */
+  async reservar({ encomenda, linhas, noMain, ate, metodo, email, quem, lidoEm }) {
     /* Tudo se confere antes do bloco: um erro lá dentro reinicia o objeto. */
     if (!linhasValidas(linhas)) throw new Error('linhas');
     if (!noMain || typeof noMain !== 'object' || Array.isArray(noMain)) throw new Error('noMain');
@@ -131,6 +146,9 @@ export class LivroDasReservas extends DurableObject {
         if (aberta) return { resposta: { ok: false, motivo: 'multibanco-aberto', encomenda: aberta[0], referencia: !!aberta[1].referencia } };
       }
 
+      const limite = typeof quem === 'string' && quem ? passaDoLimite(reservas, quem, linhas, metodo) : null;
+      if (limite) return { resposta: { ok: false, motivo: 'limite', por: limite } };
+
       for (const [peca, qtd] of porPeca(linhas)) {
         const main = noMain[peca] || 0;
         const reservadas = somar(reservas, peca);
@@ -141,7 +159,7 @@ export class LivroDasReservas extends DurableObject {
         return { resposta: { ok: false, motivo: 'reservada', peca, ate: this.#ateDaPeca(reservas, peca) } };
       }
 
-      reservas[encomenda] = { linhas, ate, validade: null, metodo, email, referencia: false, criada: Date.now() };
+      reservas[encomenda] = { linhas, ate, validade: null, metodo, email, referencia: false, criada: Date.now(), ...(typeof quem === 'string' && quem ? { quem } : {}) };
       return { resposta: { ok: true }, gravar: true };
     });
   }

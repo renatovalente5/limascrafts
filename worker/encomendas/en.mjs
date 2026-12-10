@@ -79,6 +79,8 @@ export default {
   '{nome}: esta peça está reservada neste momento.': '{nome}: this item is reserved at the moment.',
   '{nome}: esta peça acabou de ser vendida.': '{nome}: this item has just been sold.',
   'Escolha uma opção para {nome}.': 'Choose an option for {nome}.',
+  'Já tem várias encomendas por pagar. Pague uma delas primeiro, ou escreva-me.': 'You already have several orders waiting to be paid. Please pay one of them first, or write to me.',
+  'São peças a mais para pagar no site de uma só vez. Escreva-me e eu ajudo.': 'That’s too many pieces to pay for on the site at once. Write to me and I’ll help.',
   'Já tem uma referência Multibanco por pagar. Pague essa primeiro, ou escolha outro meio.': 'You already have a Multibanco reference waiting to be paid. Pay that one first, or choose another payment method.',
   'Não consegui abrir o pagamento. Tente outra vez daqui a pouco.': 'I could not open the payment page. Please try again shortly.',
   'Não consegui registar a encomenda agora. Tente daqui a pouco.': 'I could not record the order just now. Please try again shortly.',

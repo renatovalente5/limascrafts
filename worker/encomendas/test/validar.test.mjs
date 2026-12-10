@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { MEIOS_DE_PAGAMENTO } from '../../../src/lib/pagamentos.mjs';
-import { validarPedido, ErroDoPedido, emailCanonico, chaveDoEmail, telefonePortugues, METODO_STRIPE } from '../validar.js';
+import { validarPedido, ErroDoPedido, emailCanonico, chaveDoEmail, telefonePortugues, METODO_STRIPE, redeDoIp, chaveDaRede } from '../validar.js';
 import { pedidoValido, clienteValido } from './ajuda.mjs';
 
 /* O erro (campo, linha) que a validação lança, ou falha se passar. */
@@ -197,4 +197,24 @@ test('emailCanonico e chaveDoEmail: o mesmo para Ana.Silva+loja@gmail.com e anas
   assert.match(a, /^[0-9a-f]{64}$/);
   assert.equal(a, await chaveDoEmail('anasilva@gmail.com'));
   assert.notEqual(a, await chaveDoEmail('ana.silva@exemplo.pt'));
+});
+
+test('redeDoIp: o IPv4 inteiro; o IPv6 pela rede /64, escrito de qualquer forma; o resto, null', () => {
+  assert.equal(redeDoIp('198.51.100.7'), '198.51.100.7');
+  assert.equal(redeDoIp('::ffff:198.51.100.7'), '198.51.100.7');
+  assert.equal(redeDoIp('2001:DB8:1:2:3:4:5:6'), '2001:db8:1:2::/64');
+  // a mesma rede com os zeros encolhidos («::») de formas diferentes
+  assert.equal(redeDoIp('2001:db8::1'), '2001:db8:0:0::/64');
+  assert.equal(redeDoIp('2001:0db8:0000:0000:ffff::2'), '2001:db8:0:0::/64');
+  assert.equal(redeDoIp('2001:db8:0:0:1::'), '2001:db8:0:0::/64');
+  for (const mau of ['desconhecido', '', null, '1:2:3::4::5', '1:2:3:4:5:6:7:8:9', '2001:db8::zz']) assert.equal(redeDoIp(mau), null, String(mau));
+});
+
+test('chaveDaRede: um resumo da rede (o IP não se guarda); a mesma rede, a mesma chave; sem rede, null', async () => {
+  const a = await chaveDaRede('2001:db8:5:6::1');
+  assert.match(a, /^[0-9a-f]{64}$/);
+  assert.equal(await chaveDaRede('2001:db8:5:6:ffff::9'), a);
+  assert.notEqual(await chaveDaRede('2001:db8:5:7::1'), a);
+  assert.notEqual(await chaveDaRede('198.51.100.7'), await chaveDaRede('198.51.100.8'));
+  assert.equal(await chaveDaRede('desconhecido'), null);
 });

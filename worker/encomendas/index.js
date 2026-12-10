@@ -17,7 +17,7 @@ import { json, lerCorpoJson } from './http.js';
 import { LivroDasReservas } from './livro.js';
 import { Encomenda, livroDe } from './objecto.js';
 import { lerLoja, lerStockComLimite } from './catalogo.js';
-import { validarPedido, ErroDoPedido, chaveDoEmail, RE_PECA } from './validar.js';
+import { validarPedido, ErroDoPedido, chaveDoEmail, chaveDaRede, redeDoIp, RE_PECA } from './validar.js';
 import { contasDoPedido } from '../../src/lib/portes.mjs';
 import { criarEncomenda, idLivre, novaChave, lerEncomenda, gravarEncomenda, alterarEncomenda, mudarEstado, vistaPublica, iguais, RE_ID, RE_CHAVE, TTL_ENCOMENDA, TTL_EVENTO } from './encomenda.js';
 import { criarSessao, expiraEmDaSessao, expirarSessao, lerSessao, multibancoDe, verificarAssinatura, fecharPagamento } from './stripe.js';
@@ -76,7 +76,7 @@ function travadoEmMemoria(chave, agora = Date.now()) {
   if (batidas.size > 5000) batidas.clear();
   return r.n > 10;
 }
-const chaveDoIp = (ip) => (String(ip).includes(':') ? String(ip).toLowerCase().split(':').slice(0, 4).join(':') + '::/64' : String(ip));
+const chaveDoIp = (ip) => redeDoIp(ip) || String(ip);
 async function travado(env, ip) {
   const chave = `checkout:${chaveDoIp(ip)}`;
   if (env.TRAVAO_CHECKOUT && typeof env.TRAVAO_CHECKOUT.limit === 'function') {
@@ -295,6 +295,7 @@ async function checkout(request, env, cors) {
 
   const livro = livroDe(env);
   const email = await chaveDoEmail(enc.cliente.email);
+  const quem = await chaveDaRede(ip);
   const ateDaReserva = (expiraEmDaSessao(enc) + MARGEM_DA_RESERVA_SEGUNDOS) * 1000;
   // Se o reservar atira (a resposta perdeu-se, o objeto reiniciou) a reserva pode já estar guardada: sai, e o erro segue.
   const reservar = async () => { try { return await reservarNoLivro(); } catch (e) { await soltar(env, id); throw e; } };
@@ -305,6 +306,7 @@ async function checkout(request, env, cors) {
     ate: ateDaReserva,
     metodo: pedido.pagamento,
     email,
+    quem,
     lidoEm,
   });
   let r = await reservar();
@@ -321,6 +323,8 @@ async function checkout(request, env, cors) {
       case 'reservada': return json({ erro: t('{nome}: esta peça está reservada neste momento.', { nome }), motivo: 'reservada', linha, ate: iso(r.ate) }, 409, cors);
       case 'vendida': return json({ erro: t('{nome}: esta peça acabou de ser vendida.', { nome }), motivo: 'vendida', linha, ate: null }, 409, cors);
       case 'esgotada': return json({ erro: t('A quantidade pedida de {nome} já não está disponível.', { nome }), motivo: 'quantidade', linha }, 409, cors);
+      // o travão de quem guarda peças a mais (livro.js, LIMITES_POR_REDE)
+      case 'limite': return json({ erro: r.por === 'pecas' ? t('São peças a mais para pagar no site de uma só vez. Escreva-me e eu ajudo.') : t('Já tem várias encomendas por pagar. Pague uma delas primeiro, ou escreva-me.'), motivo: 'limite' }, 409, cors);
       default: return json({ erro: t('Já tem uma referência Multibanco por pagar. Pague essa primeiro, ou escolha outro meio.'), motivo: 'multibanco' }, 409, cors);
     }
   }

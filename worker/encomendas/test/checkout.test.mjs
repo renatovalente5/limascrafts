@@ -450,3 +450,29 @@ test('em inglês: as frases dos erros em inglês', async (t) => {
   r = await enviar(env, dePeca({ linhas: [] }));
   assert.equal(r.json.erro, 'Your basket is empty.');
 });
+
+test('a mesma rede com 3 encomendas por pagar: a 4.ª leva 409 limite, sem abrir página na Stripe; o mesmo /64 conta junto; outra rede passa', async () => {
+  const env = cenario({ a: peca(), b: peca(), c: peca(), d: peca() });
+  const de = (ip, id, sobre = {}) => enviar(env, { linhas: [{ id, qtd: 1, opcao: null }], ...sobre }, { 'CF-Connecting-IP': ip });
+  assert.equal((await de('2001:db8:5:6::1', 'a')).status, 200);
+  assert.equal((await de('2001:db8:5:6::2', 'b')).status, 200);
+  assert.equal((await de('2001:db8:5:6:ffff::3', 'c')).status, 200);
+  const r = await de('2001:db8:5:6::4', 'd');
+  assert.equal(r.status, 409);
+  assert.deepEqual(r.json, { erro: 'Já tem várias encomendas por pagar. Pague uma delas primeiro, ou escreva-me.', motivo: 'limite' });
+  assert.equal(rede.stripe.sessoes.size, 3, 'a 4.ª nem abre página na Stripe');
+  assert.equal((await de('2001:db8:5:6::4', 'd', { lingua: 'en' })).json.erro, 'You already have several orders waiting to be paid. Please pay one of them first, or write to me.');
+  assert.equal((await de('198.51.100.9', 'd')).status, 200, 'outra rede');
+});
+
+test('21 peças diferentes de uma vez: 409 limite com a frase das peças a mais (PT e EN)', async () => {
+  const pecas = Object.fromEntries(Array.from({ length: 21 }, (_, i) => [`p${i}`, peca()]));
+  const env = cenario(pecas);
+  const pedido = (lingua) => ({ lingua, entrega: 'atelier', zona: null, linhas: Object.keys(pecas).map((id) => ({ id, qtd: 1, opcao: null })), total_cents: 21 * 1200 });
+  let r = await enviar(env, pedido('pt'), { 'CF-Connecting-IP': '198.51.100.20' });
+  assert.equal(r.status, 409, r.texto);
+  assert.deepEqual(r.json, { erro: 'São peças a mais para pagar no site de uma só vez. Escreva-me e eu ajudo.', motivo: 'limite' });
+  r = await enviar(env, pedido('en'), { 'CF-Connecting-IP': '198.51.100.21' });
+  assert.equal(r.json.erro, 'That’s too many pieces to pay for on the site at once. Write to me and I’ll help.');
+  assert.equal(rede.stripe.sessoes.size, 0);
+});

@@ -357,3 +357,41 @@ test('a limpeza só toca nas gravadas: uma vendida com mais de 24 h sobrevive a 
   assert.deepEqual(Object.keys(l.vendidas), [A]);
   assert.deepEqual(Object.keys(l.reservas), [B]);
 });
+
+/* O travão de quem guarda tudo (#74): um programa podia reservar todas as peças únicas, e com o Multibanco por 7 dias.
+   Por rede (o resumo do IP, `quem`): até 3 encomendas por pagar, 2 delas de Multibanco, e 20 peças diferentes. */
+const LIMITE = (por) => ({ ok: false, motivo: 'limite', por });
+const daRede = (enc, pecas, extra = {}) =>
+  r(enc, pecas.map((peca) => ({ peca, qtd: 1 })), Object.fromEntries(pecas.map((p) => [p, 5])), { quem: 'rede1', ...extra });
+
+test('a mesma rede: até 3 encomendas por pagar; outra rede e as reservas sem rede não contam; ao sair ou vender, abre-se lugar', async () => {
+  const livro = livroDeEnsaio();
+  for (const [i, enc] of [A, B, C].entries()) assert.equal((await livro.reservar(daRede(enc, [`p${i}`]))).ok, true, enc);
+  assert.deepEqual(await livro.reservar(daRede('LC-20261210-DDDDDD', ['p3'])), LIMITE('encomendas'));
+  assert.equal((await livro.estado(['p3'])).p3, undefined, 'a recusada não reserva nada');
+  assert.equal((await livro.reservar(daRede('LC-20261210-EEEEEE', ['p4'], { quem: 'rede2' }))).ok, true, 'outra rede');
+  assert.equal((await livro.reservar(daRede('LC-20261210-FFFFFF', ['p5'], { quem: undefined }))).ok, true, 'sem rede (um pedido sem IP)');
+  await livro.libertar(A);
+  assert.equal((await livro.reservar(daRede('LC-20261210-DDDDDD', ['p3']))).ok, true, 'a que saiu abre lugar');
+  await livro.vender(B, null);
+  assert.equal((await livro.reservar(daRede('LC-20261210-GGGGGG', ['p6']))).ok, true, 'a vendida já não conta');
+});
+
+test('a mesma rede: só 2 Multibanco por pagar (emails diferentes não contornam); com cartão ainda passa', async () => {
+  const livro = livroDeEnsaio();
+  const mb = (enc, peca, email) => daRede(enc, [peca], { metodo: 'multibanco', email });
+  assert.equal((await livro.reservar(mb(A, 'p1', 'e1'))).ok, true);
+  assert.equal((await livro.reservar(mb(B, 'p2', 'e2'))).ok, true);
+  assert.deepEqual(await livro.reservar(mb(C, 'p3', 'e3')), LIMITE('encomendas'));
+  assert.equal((await livro.reservar(daRede(C, ['p3']))).ok, true, 'a 3.ª, com cartão');
+});
+
+test('a mesma rede: até 20 peças diferentes entre as encomendas por pagar; mais unidades da mesma peça não contam', async () => {
+  const livro = livroDeEnsaio();
+  const vinte = Array.from({ length: 20 }, (_, i) => `p${i}`);
+  assert.deepEqual(await livro.reservar(daRede(A, [...vinte, 'p20'])), LIMITE('pecas'), '21 numa só encomenda');
+  assert.equal((await livro.reservar(daRede(A, vinte))).ok, true);
+  assert.deepEqual(await livro.reservar(daRede(B, ['p20'])), LIMITE('pecas'));
+  assert.equal((await livro.reservar(daRede(B, ['p0']))).ok, true, 'uma peça que já tem reservada não soma');
+  assert.equal((await livro.reservar(r(C, [{ peca: 'muitas', qtd: 1 }], { muitas: 9 }, { quem: 'rede2' }))).ok, true);
+});

@@ -90,6 +90,33 @@ export function emailCanonico(email) {
 }
 
 /* O SHA-256, em hex, do email canónico (o mesmo email escrito de outra maneira dá a mesma chave). */
+/* A rede de quem pede, para contar as reservas de uma mesma ligação: o IPv4 inteiro; no IPv6, cada ligação tem uma rede
+   /64 inteira, por isso conta-se a rede (os 4 primeiros grupos, por extenso, seja qual for a forma do endereço).
+   Um endereço que não se percebe → null. */
+export function redeDoIp(ip) {
+  if (typeof ip !== 'string' || !ip) return null;
+  const v4 = /^(?:::ffff:)?(\d{1,3}(?:\.\d{1,3}){3})$/i.exec(ip);
+  if (v4) return v4[1];
+  if (!ip.includes(':')) return null;
+  const partes = ip.toLowerCase().split('::');
+  if (partes.length > 2) return null;
+  const grupos = (x) => (x ? x.split(':') : []);
+  const [cabeca, cauda] = [grupos(partes[0]), partes.length === 2 ? grupos(partes[1]) : []];
+  const zeros = partes.length === 2 ? 8 - cabeca.length - cauda.length : 0;
+  if (zeros < 0 || (partes.length === 2 && zeros < 1)) return null;
+  const todos = [...cabeca, ...Array(zeros).fill('0'), ...cauda];
+  if (todos.length !== 8 || !todos.every((g) => /^[0-9a-f]{1,4}$/.test(g))) return null;
+  return todos.slice(0, 4).map((g) => parseInt(g, 16).toString(16)).join(':') + '::/64';
+}
+
+/* O que o livro guarda da rede: um resumo, nunca o IP. Sem rede → null (essa reserva não conta para os limites). */
+export async function chaveDaRede(ip) {
+  const rede = redeDoIp(ip);
+  if (!rede) return null;
+  const resumo = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(`rede:${rede}`));
+  return [...new Uint8Array(resumo)].map((b) => b.toString(16).padStart(2, '0')).join('');
+}
+
 export async function chaveDoEmail(email) {
   const bytes = new TextEncoder().encode(emailCanonico(email));
   const resumo = await crypto.subtle.digest('SHA-256', bytes);
