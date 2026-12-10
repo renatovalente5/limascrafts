@@ -21,6 +21,7 @@
   "portes": null,
   "prazo": "envio em 1 a 2 dias úteis depois do pagamento; nas encomendas personalizadas, digo o prazo na resposta",
   "pagamentos": [],
+  "encomendas": "https://encomendas.limascrafts.pt",
   "facebookRecomendacoes": 43,
   "empresa": {
     "nome": "Clarisa Violeta Lima",
