@@ -309,7 +309,7 @@ function pecaPg(p) {
 const pedido = () => `
 <div class="pagina pagina--estreita">
   ${cabeca(t('O seu pedido'), CFG.api
-    ? t('Confirme as peças e os seus dados. Pode pagar já, com cartão, MB WAY ou Multibanco.')
+    ? t('Confirme as peças e os seus dados.')
     : t('Confirme as peças e envie-mo por email ou pelo Instagram; respondo com o total e os portes.'))}
   ${miolosDoPedido()}
 </div>`;

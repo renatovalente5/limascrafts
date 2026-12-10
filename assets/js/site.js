@@ -75,22 +75,22 @@
       'sem-preco': 'I don’t have the shipping for this weight yet. Send me the order and I’ll reply with the shipping.',
       'peca-sem-preco': 'One of the pieces has no price on the site. Send me the order and I’ll reply with the total.',
     },
-    abrindo: 'Opening the payment…',
-    semRede: 'I could not open the payment (no internet connection?). Please try again shortly.',
-    semResposta: 'I could not open the payment page. Please try again shortly.',
+    abrindo: 'Opening the payment page…',
+    semRede: 'I couldn’t open the payment page (no internet connection?). Please try again shortly.',
+    semResposta: 'I couldn’t open the payment page. Please try again shortly.',
     // ——— a página da encomenda ———
     verPedido: 'View order',
     verPecas: 'See the pieces',
     paga: function (id) { return 'Thank you! Order ' + id + ' is paid. I’ve emailed you a summary.'; },
     mbPague: 'Pay at a Multibanco machine or in your banking app.',
     mbEmail: 'I’ve also emailed you these details.',
-    mbGuardada: function (dia) { return 'The piece is held for you until ' + dia + '.'; },
+    mbGuardada: function (dia, varias) { return (varias ? 'The pieces are' : 'The piece is') + ' held for you until ' + dia + '.'; },
     entidade: 'Entity',
     referencia: 'Reference',
     valor: 'Amount',
     validade: 'Valid until',
-    naoFeito: 'The payment didn’t go through. The pieces are still in your order.',
-    cancelou: 'You cancelled the payment. The pieces are still in your order.',
+    naoFeito: function (um) { return 'The payment didn’t go through. ' + (um ? 'The piece is' : 'The pieces are') + ' still in your order.'; },
+    cancelou: function (um) { return 'You cancelled the payment. ' + (um ? 'The piece is' : 'The pieces are') + ' still in your order.'; },
     aConfirmar: 'Confirming the payment…',
     semConfirmacao: 'I haven’t had confirmation of the payment yet. As soon as it arrives, I’ll email you a summary.',
     naoEncontrei: 'I couldn’t find this order.',
@@ -161,13 +161,13 @@
     paga: function (id) { return 'Obrigada! A encomenda ' + id + ' está paga. Mandei-lhe um email com o resumo.'; },
     mbPague: 'Pague num multibanco ou na app do seu banco.',
     mbEmail: 'Mandei-lhe também estes dados por email.',
-    mbGuardada: function (dia) { return 'A peça fica guardada até ' + dia + '.'; },
+    mbGuardada: function (dia, varias) { return (varias ? 'As peças ficam guardadas' : 'A peça fica guardada') + ' até ' + dia + '.'; },
     entidade: 'Entidade',
     referencia: 'Referência',
     valor: 'Valor',
     validade: 'Validade',
-    naoFeito: 'O pagamento não chegou a ser feito. As peças continuam no seu pedido.',
-    cancelou: 'Cancelou o pagamento. As peças continuam no seu pedido.',
+    naoFeito: function (um) { return 'O pagamento não chegou a ser feito. ' + (um ? 'A peça continua' : 'As peças continuam') + ' no seu pedido.'; },
+    cancelou: function (um) { return 'Cancelou o pagamento. ' + (um ? 'A peça continua' : 'As peças continuam') + ' no seu pedido.'; },
     aConfirmar: 'A confirmar o pagamento…',
     semConfirmacao: 'Ainda não recebi a confirmação do pagamento. Quando chegar, mando-lhe um email com o resumo.',
     naoEncontrei: 'Não encontrei esta encomenda.',
@@ -295,14 +295,16 @@
       };
     };
     // ——— pagar no site: a conta em cêntimos (a do Worker, que cobra), e o que o formulário pede a cada conta ———
-    // `ajuste`: os portes e o total que o /checkout deu (409 «preços»), para esta entrega e esta zona; mudar uma delas ou o
-    // pedido volta à conta da página.
+    // `ajuste`: os portes e o total que o /checkout deu (409 «preços»), para esta entrega, esta zona e ESTAS linhas
+    // (`linhasChave`); mudar uma delas, ou as linhas que contam (uma que sai), volta à conta da página, com os preços de
+    // cada peça que o Worker deu.
     var ajuste = null;
+    var linhasChave = function (d) { return d.map(function (i) { return i.id + '|' + (i.opcao || '') + '|' + i.qtd; }).join(','); };
     var contaPagar = function (d) {
       if (!window.LimasPortes || !TABELA) return null;
       var entrega = escolha('entrega'), zona = escolha('zona');
       var r = window.LimasPortes.contasDoPedido(TABELA, d.map(function (i) { var p = catalogo[i.id]; return { preco: p.preco, peso: p.peso, qtd: i.qtd }; }), entrega, zona);
-      if (r.pagavel && ajuste && ajuste.entrega === entrega && ajuste.zona === zona) {
+      if (r.pagavel && ajuste && ajuste.entrega === entrega && ajuste.zona === zona && ajuste.linhas === linhasChave(d)) {
         r.total = ajuste.total; r.portes = ajuste.portes; r.subtotal = ajuste.total - ajuste.portes;
       }
       return r;
@@ -429,7 +431,7 @@
       var ids = [];
       ler().forEach(function (i) { if (catalogo[i.id] && !catalogo[i.id].esgotada && ids.indexOf(i.id) < 0) ids.push(i.id); });
       if (!ids.length) return;
-      fetch(API + '/disponivel?ids=' + ids.map(encodeURIComponent).join(','))
+      Promise.resolve(desistindo).then(function () { return fetch(API + '/disponivel?ids=' + ids.map(encodeURIComponent).join(',')); })
         .then(function (r) { return r.ok ? r.json() : null; })
         .then(function (j) { if (j && j.pecas && typeof j.pecas === 'object') { disp = j.pecas; desenhar(); } })
         .catch(function () { /* sem avisos */ });
@@ -485,7 +487,7 @@
     var recusado = function (j, enviadas, entrega, zona) {
       if (j.motivo === 'precos' && Array.isArray(j.linhas) && Number.isInteger(j.total_cents)) {
         j.linhas.forEach(function (x) { if (x && catalogo[x.id] && typeof x.preco === 'number') catalogo[x.id].preco = x.preco; });
-        ajuste = { entrega: entrega, zona: zona, total: j.total_cents, portes: Number.isInteger(j.portes_cents) ? j.portes_cents : 0 };
+        ajuste = { entrega: entrega, zona: zona, linhas: linhasChave(enviadas), total: j.total_cents, portes: Number.isInteger(j.portes_cents) ? j.portes_cents : 0 };
         desenhar();
       } else if (Number.isInteger(j.linha) && enviadas[j.linha]) {
         forcadas[enviadas[j.linha].id] = j.motivo === 'reservada' ? T.reservada : T.esgotadaLinha;
@@ -501,6 +503,20 @@
       if (!x || !x.setCustomValidity || x.disabled || x.type === 'hidden' || x.offsetParent === null) { dizer(j.erro); return; }
       x.setCustomValidity(j.erro);
       x.reportValidity();
+    };
+    // ——— o «Voltar» do browser a partir da Stripe: fecha a página dela como o «Voltar» da própria Stripe (cancel_url). O
+    // pedido /checkout fica no separador (sem dados pessoais) até a pessoa chegar à página da encomenda. ———
+    var CHAVE_PAGAMENTO = 'limascrafts:checkout';
+    var desistindo = null;
+    var voltouDaStripe = function () {
+      var g = null;
+      try { g = JSON.parse(sessionStorage.getItem(CHAVE_PAGAMENTO) || 'null'); sessionStorage.removeItem(CHAVE_PAGAMENTO); } catch (e) { g = null; }
+      if (!g || !g.e || !g.c) return;
+      desistindo = desistir(g.e, g.c).then(function (j) {
+        // afinal ficou feita (pagou nesse instante, ou o Multibanco já tinha a referência): vai-se para a encomenda
+        if (j && j.feita === true && typeof j.s === 'string') location.replace(BASE + (EN ? '/order-status/' : '/encomenda/') + '?s=' + encodeURIComponent(j.s));
+        else carregarDisponivel();
+      });
     };
     var pagar = function () {
       avisoP.hidden = true;
@@ -522,11 +538,16 @@
       if (valor('notas')) corpo.notas = valor('notas');
       bPagar.disabled = true;
       rotuloPagar.textContent = T.abrindo;
-      fetch(API + '/checkout', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(corpo) })
+      // se a pessoa acabou de voltar da Stripe, o /checkout espera que o desistir acabe (senão a reserva dela travava a peça)
+      Promise.resolve(desistindo).then(function () { return fetch(API + '/checkout', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(corpo) }); })
         .then(function (r) { return r.json().catch(function () { return {}; }).then(function (j) { return { estado: r.status, j: j || {} }; }); })
         .then(function (x) {
           var j = x.j;
-          if (x.estado === 200 && typeof j.url === 'string' && /^https?:\/\//.test(j.url)) { location.href = j.url; return; }
+          if (x.estado === 200 && typeof j.url === 'string' && /^https?:\/\//.test(j.url)) {
+            try { if (j.encomenda && j.chave) sessionStorage.setItem(CHAVE_PAGAMENTO, JSON.stringify({ e: j.encomenda, c: j.chave })); } catch (e) { /* sem armazenamento */ }
+            location.href = j.url;
+            return;
+          }
           prontoPagar();
           if (x.estado === 409) recusado(j, l, entrega, zona);
           else if (x.estado === 400 && j.campo) marcarCampo(j);
@@ -535,7 +556,11 @@
         .catch(function () { prontoPagar(); dizer(T.semRede); });
     };
     // ao voltar atrás para esta página (a memória do browser), o botão não fica em «A abrir o pagamento…»
-    window.addEventListener('pageshow', function (e) { if (PAGAR && e.persisted) prontoPagar(); });
+    window.addEventListener('pageshow', function (e) {
+      if (!PAGAR) return;
+      if (e.persisted) prontoPagar();
+      voltouDaStripe();
+    });
     form.addEventListener('submit', function (e) {
       e.preventDefault();
       if (PAGAR && form.dataset.modo === 'pagar') { pagar(); return; }
@@ -561,53 +586,82 @@
     var ligacaoLoja = '<p><a class="botao botao--secundario" href="' + BASE + (EN ? '/shop/' : '/loja/') + '">' + T.verPecas + '</a></p>';
     var mostrar = function (html) { corpoQ.innerHTML = html; };
     var visto = false;
-    var desenharQ = function (e, tentativa) {
+    try { sessionStorage.removeItem('limascrafts:checkout'); } catch (err) { /* sem armazenamento */ }   // chegou: o «Voltar» já não desiste
+    // O cesto esvazia-se só no regresso da Stripe (o endereço leva a sessão, `s`; o do email não), numa encomenda paga ou
+    // com a referência Multibanco, e uma só vez por encomenda: o email abre-se meses depois, com outro cesto à espera.
+    var VISTAS = 'limascrafts:encomendas-vistas';
+    var esvaziarUmaVez = function (id) {
+      var l = [];
+      try { l = JSON.parse(localStorage.getItem(VISTAS) || '[]'); } catch (err) { l = []; }
+      if (!Array.isArray(l)) l = [];
+      if (l.indexOf(id) >= 0) return;
+      l.push(id);
+      try { localStorage.setItem(VISTAS, JSON.stringify(l.slice(-20))); } catch (err) { /* sem armazenamento */ }
+      gravar([]);
+    };
+    var umaPeca = function () { return ler().reduce(function (n, i) { return n + (i.qtd || 1); }, 0) === 1; };
+    var desenharQ = function (e, tentativa, devolvida) {
       visto = true;
       var id = '<strong class="encomenda__numero">' + escapar(e.id) + '</strong>';
       var mb = e.estado === 'pendente' && e.multibanco;
-      if (PAGAS.indexOf(e.estado) >= 0) { gravar([]); mostrar('<p>' + T.paga(id) + '</p>' + ligacaoLoja); }
+      if (PAGAS.indexOf(e.estado) >= 0) { if (devolvida && e.estado === 'paga') esvaziarUmaVez(e.id); mostrar('<p>' + T.paga(id) + '</p>' + ligacaoLoja); }
       else if (mb) {
-        gravar([]);
+        if (devolvida) esvaziarUmaVez(e.id);
+        // várias peças (a regra do email do Worker): mais de uma linha, ou uma linha com mais de uma unidade
+        var varias = (e.linhas || []).length > 1 || (e.linhas || []).some(function (x) { return x.qtd > 1; });
         var dia = mb.validade ? diaQ(mb.validade) : '';
         // a referência como nos multibancos e no email: 123 456 789
         var ref = String(mb.referencia).replace(/\s/g, '').replace(/^(\d{3})(\d{3})(\d{3})$/, '$1 $2 $3');
         var linhaMb = function (rotulo, valor) { return '<div><dt>' + rotulo + '</dt><dd>' + escapar(valor) + '</dd></div>'; };
         mostrar('<p>' + T.mbPague + '</p><dl class="multibanco">' + linhaMb(T.entidade, mb.entidade) + linhaMb(T.referencia, ref) +
           (Number.isInteger(mb.valor) ? linhaMb(T.valor, euros(mb.valor / 100)) : '') + (dia ? linhaMb(T.validade, dia) : '') + '</dl>' +
-          '<p>' + T.mbEmail + (dia ? ' ' + T.mbGuardada(dia) : '') + '</p>' + ligacaoLoja);
+          '<p>' + T.mbEmail + (dia ? ' ' + T.mbGuardada(dia, varias) : '') + '</p>' + ligacaoLoja);
       }
-      else if (e.estado === 'expirou' || e.estado === 'falhou') mostrar('<p>' + T.naoFeito + '</p>' + ligacaoPedido);
+      else if (e.estado === 'expirou' || e.estado === 'falhou') mostrar('<p>' + T.naoFeito(umaPeca()) + '</p>' + ligacaoPedido);
       else if (e.estado === 'anulada') mostrar('<p>' + T.anulada + '</p>');
       else if (e.estado === 'reembolsada') mostrar('<p>' + T.reembolsada + '</p>');
       else mostrar('<p>' + (tentativa < 8 ? T.aConfirmar : T.semConfirmacao) + '</p>');
     };
     var diaQ = function (segundos) { return diaDeData(new Date(segundos * 1000)); };
     // o webhook da Stripe chega em segundos: enquanto não chega, pergunta-se outra vez, até 8 vezes
+    // Uma pergunta que falha (sem rede, ou um 5xx) conta como uma tentativa e volta-se a perguntar; ao fim das 8 a página
+    // fecha com uma frase: «ainda não recebi» (se viu a encomenda pendente) ou o erro (se nunca teve resposta).
     var ver = function (consulta, tentativa) {
+      var devolvida = /(^|&)s=/.test(consulta);
+      var outraVez = function () { setTimeout(function () { ver(consulta, tentativa + 1); }, 2500 + tentativa * 1000); };
       fetch(API + '/encomenda?' + consulta)
         .then(function (r) { return r.ok ? r.json() : Promise.reject(r.status); })
         .then(function (e) {
-          desenharQ(e, tentativa);
-          if (e.estado === 'pendente' && !e.multibanco && tentativa < 8) setTimeout(function () { ver(consulta, tentativa + 1); }, 2500 + tentativa * 1000);
+          desenharQ(e, tentativa, devolvida);
+          if (e.estado === 'pendente' && !e.multibanco && tentativa < 8) outraVez();
         })
-        .catch(function (estado) { if (!visto) mostrar('<p>' + (estado === 404 ? T.naoEncontrei : T.semLigacao) + '</p>'); });
+        .catch(function (estado) {
+          if (estado === 404 && !visto) { mostrar('<p>' + T.naoEncontrei + '</p>'); return; }
+          if (tentativa < 8) outraVez();
+          else mostrar('<p>' + (visto ? T.semConfirmacao : T.semLigacao) + '</p>');
+        });
     };
     var e0 = qs.get('e'), c0 = qs.get('c'), s0 = qs.get('s'), cancelado = qs.get('cancelado');
     var enc = encodeURIComponent;
     if (cancelado && c0) {
       // a pessoa voltou da Stripe sem pagar: a página dela fecha-se e a encomenda fica sem efeito (sem emails)
-      var cancelou = function () { mostrar('<p>' + T.cancelou + '</p>' + ligacaoPedido); };
-      fetch(API + '/encomenda/desistir', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ e: cancelado, c: c0 }), keepalive: true })
-        .then(function (r) { return r.ok ? r.json() : null; })
+      var cancelou = function () { mostrar('<p>' + T.cancelou(umaPeca()) + '</p>' + ligacaoPedido); };
+      desistir(cancelado, c0)
         .then(function (j) {
           // afinal ficou feita (pagou nesse instante, ou o Multibanco já tinha a referência): mostra-se a encomenda
           if (j && j.feita === true) ver('e=' + enc(cancelado) + '&c=' + enc(c0) + (typeof j.s === 'string' ? '&s=' + enc(j.s) : ''), 1);
           else cancelou();
-        })
-        .catch(cancelou);
+        });
     } else if (e0 && c0) ver('e=' + enc(e0) + '&c=' + enc(c0) + (s0 ? '&s=' + enc(s0) : ''), 1);
     else if (s0) ver('s=' + enc(s0), 1);
     else mostrar('<p>' + T.semDados + '</p>');
+  }
+  // POST /encomenda/desistir: texto simples (um pedido «simples» do CORS: nunca precisa de preflight, que com o keepalive não
+  // está provado no WebKit nem no Firefox); o Worker lê o corpo como JSON seja qual for o tipo. → Promise do corpo, ou null.
+  function desistir(e, c) {
+    return fetch(API + '/encomenda/desistir', { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=UTF-8' }, body: JSON.stringify({ e: e, c: c }), keepalive: true })
+      .then(function (r) { return r.ok ? r.json() : null; })
+      .catch(function () { return null; });
   }
   function escapar(s) { return String(s).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
 

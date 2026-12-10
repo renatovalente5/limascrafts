@@ -42,20 +42,23 @@ const servidorDoSite = spawn(process.execPath, ['scripts/servir.mjs', String(POR
 await new Promise((ok, falha) => { servidorDoSite.stdout.once('data', ok); servidorDoSite.once('exit', () => falha(new Error('o servidor do site não arrancou'))); });
 
 // ——— a API falsa ———
-const api = { pedidos: [], respostas: {} };
-const reiniciar = () => { api.pedidos = []; api.respostas = { 'GET /disponivel': [200, { pecas: {} }] }; };
+const api = { pedidos: [], opcoes: [], respostas: {}, atrasos: {} };
+const reiniciar = () => { api.pedidos = []; api.opcoes = []; api.atrasos = {}; api.respostas = { 'GET /disponivel': [200, { pecas: {} }] }; };
 const lerCorpo = (req) => new Promise((ok) => { let b = ''; req.on('data', (c) => { b += c; }); req.on('end', () => { try { ok(b ? JSON.parse(b) : null); } catch { ok(null); } }); });
 const servidorDaApi = createServer(async (req, res) => {
   const u = new URL(req.url, API);
   const cors = { 'Access-Control-Allow-Origin': SITE, 'Access-Control-Allow-Methods': 'GET, POST, OPTIONS', 'Access-Control-Allow-Headers': 'Content-Type' };
-  if (req.method === 'OPTIONS') { res.writeHead(204, cors); res.end(); return; }
+  if (req.method === 'OPTIONS') { api.opcoes.push(u.pathname); res.writeHead(204, cors); res.end(); return; }
   if (u.pathname === '/stripe-falsa') { res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8' }); res.end('<!doctype html><title>Stripe falsa</title><p>página de pagamento falsa</p>'); return; }
   const corpo = await lerCorpo(req);
   const rota = `${req.method} ${u.pathname}`;
-  api.pedidos.push({ rota, consulta: Object.fromEntries(u.searchParams), corpo });
+  const registo = { rota, consulta: Object.fromEntries(u.searchParams), corpo, tipo: req.headers['content-type'] || '', chegou: Date.now(), respondido: null };
+  api.pedidos.push(registo);
   const n = api.pedidos.filter((p) => p.rota === rota).length;
   const f = api.respostas[rota];
-  const [estado, json] = typeof f === 'function' ? f(corpo, n, Object.fromEntries(u.searchParams)) : f || [404, { erro: 'sem resposta' }];
+  const [estado, json] = typeof f === 'function' ? f(corpo, n, registo.consulta) : f || [404, { erro: 'sem resposta' }];
+  if (api.atrasos[rota]) await new Promise((ok) => setTimeout(ok, api.atrasos[rota]));
+  registo.respondido = Date.now();
   res.writeHead(estado, { ...cors, 'Content-Type': 'application/json; charset=utf-8' });
   res.end(JSON.stringify(json));
 });
@@ -472,6 +475,189 @@ await prova('/encomenda/ pendente: pergunta no máximo 8 vezes, e o cesto fica',
   assert.equal(pedidosDe('GET /encomenda').length, 8);
   assert.ok((await texto(page, 'section[data-encomenda]')).includes('Ainda não recebi a confirmação do pagamento.'));
   assert.equal(await page.evaluate(() => JSON.parse(localStorage.getItem('limascrafts:pedido')).length), 2);
+});
+
+const COM_S = `e=${ID_ENC}&c=${CHAVE}&s=cs_test_abcdefghijk`;
+const cestoDe = (page) => page.evaluate(() => JSON.parse(localStorage.getItem('limascrafts:pedido') || '[]').length);
+const MB_DE = (extra = {}) => dizEncomenda({ estado: 'pendente', multibanco: { entidade: '12345', referencia: '123456789', valor: 1550, validade: Math.floor(Date.UTC(2026, 11, 20, 12) / 1000), url: null }, ...extra });
+
+await prova('o cesto: um link do email (?e=&c=, sem s) de uma encomenda paga deixa-o como está', async ({ page, ctx }) => {
+  await semear(ctx, CESTO);
+  api.respostas['GET /encomenda'] = [200, dizEncomenda()];
+  await page.goto(`${SITE}/encomenda/?e=${ID_ENC}&c=${CHAVE}`);
+  await page.waitForFunction(() => document.querySelector('section[data-encomenda]').textContent.includes('Obrigada'));
+  assert.equal(await cestoDe(page), 2);
+  api.respostas['GET /encomenda'] = [200, MB_DE()];
+  await page.reload();
+  await page.waitForFunction(() => document.querySelector('section[data-encomenda]').textContent.includes('12345'));
+  assert.equal(await cestoDe(page), 2, 'nem com a referência Multibanco');
+});
+
+await prova('o cesto: ?e=&c=&s= esvazia-o uma só vez; aberta outra vez, deixa o cesto novo', async ({ page, ctx }) => {
+  await semear(ctx, CESTO);
+  api.respostas['GET /encomenda'] = [200, dizEncomenda()];
+  await page.goto(`${SITE}/encomenda/?${COM_S}`);
+  await page.waitForFunction(() => document.querySelector('section[data-encomenda]').textContent.includes('Obrigada'));
+  assert.equal(await cestoDe(page), 0);
+  await page.evaluate((c) => localStorage.setItem('limascrafts:pedido', c), JSON.stringify([linha(D)]));
+  await page.reload();
+  await page.waitForFunction(() => document.querySelector('section[data-encomenda]').textContent.includes('Obrigada'));
+  assert.equal(await cestoDe(page), 1, 'o cesto novo fica');
+});
+
+await prova('o cesto: ?e=&c=&s= com a encomenda enviada deixa-o como está', async ({ page, ctx }) => {
+  await semear(ctx, CESTO);
+  api.respostas['GET /encomenda'] = [200, dizEncomenda({ estado: 'enviada' })];
+  await page.goto(`${SITE}/encomenda/?${COM_S}`);
+  await page.waitForFunction(() => document.querySelector('section[data-encomenda]').textContent.includes('Obrigada'));
+  assert.equal(await cestoDe(page), 2);
+});
+
+await prova('a espera: um 500 à 2.ª pergunta e a paga à 3.ª: aparece o obrigado', async ({ page, ctx }) => {
+  await semear(ctx, CESTO);
+  await page.clock.install();
+  api.respostas['GET /encomenda'] = (c, n) => (n === 1 ? [200, dizEncomenda({ estado: 'pendente' })] : n === 2 ? [500, { erro: 'avaria' }] : [200, dizEncomenda()]);
+  await page.goto(`${SITE}/encomenda/?${COM_S}`);
+  for (let i = 0; i < 4; i++) { await page.clock.runFor(12_000); await page.waitForTimeout(80); }
+  assert.equal(pedidosDe('GET /encomenda').length, 3);
+  assert.equal((await texto(page, 'section[data-encomenda] p')).trim(), `Obrigada! A encomenda ${ID_ENC} está paga. Mandei-lhe um email com o resumo.`);
+});
+
+await prova('a espera: depois de um «pendente», se todas as perguntas falham, às 8 diz que ainda não recebeu a confirmação', async ({ page, ctx }) => {
+  await semear(ctx, CESTO);
+  await page.clock.install();
+  api.respostas['GET /encomenda'] = (c, n) => (n === 1 ? [200, dizEncomenda({ estado: 'pendente' })] : [500, { erro: 'avaria' }]);
+  await page.goto(`${SITE}/encomenda/?${COM_S}`);
+  for (let i = 0; i < 14; i++) { await page.clock.runFor(12_000); await page.waitForTimeout(80); }
+  assert.equal(pedidosDe('GET /encomenda').length, 8);
+  assert.ok((await texto(page, 'section[data-encomenda]')).includes('Ainda não recebi a confirmação do pagamento.'));
+  assert.equal(await cestoDe(page), 2);
+});
+
+await prova('a espera: sem nenhuma resposta, às 8 mostra o erro e não fica a «confirmar»', async ({ page, ctx }) => {
+  await semear(ctx, CESTO);
+  await page.clock.install();
+  api.respostas['GET /encomenda'] = [500, { erro: 'avaria' }];
+  await page.goto(`${SITE}/encomenda/?${COM_S}`);
+  for (let i = 0; i < 14; i++) { await page.clock.runFor(12_000); await page.waitForTimeout(80); }
+  assert.equal(pedidosDe('GET /encomenda').length, 8);
+  assert.ok((await texto(page, 'section[data-encomenda]')).includes('Não consegui ver a encomenda agora.'));
+});
+
+await prova('plural: Multibanco com duas peças diz «As peças ficam guardadas até…»; com uma só, «A peça fica guardada…»', async ({ page, ctx }) => {
+  await semear(ctx, CESTO);
+  const duas = [{ nome: 'Uma', qtd: 1, preco: 1000 }, { nome: 'Outra', qtd: 1, preco: 500 }];
+  api.respostas['GET /encomenda'] = [200, MB_DE({ linhas: duas })];
+  await page.goto(`${SITE}/encomenda/?${COM_S}`);
+  await page.waitForFunction(() => document.querySelector('section[data-encomenda]').textContent.includes('12345'));
+  assert.ok((await texto(page, 'section[data-encomenda]')).includes('As peças ficam guardadas até 20 de dezembro.'));
+  api.respostas['GET /encomenda'] = [200, MB_DE({ linhas: [{ nome: 'Uma', qtd: 2, preco: 1000 }] })];
+  await page.reload();
+  await page.waitForFunction(() => document.querySelector('section[data-encomenda]').textContent.includes('12345'));
+  assert.ok((await texto(page, 'section[data-encomenda]')).includes('As peças ficam guardadas até 20 de dezembro.'), 'uma linha com 2 unidades também');
+  api.respostas['GET /encomenda'] = [200, MB_DE({ linhas: [{ nome: 'Uma', qtd: 1, preco: 1000 }] })];
+  await page.reload();
+  await page.waitForFunction(() => document.querySelector('section[data-encomenda]').textContent.includes('12345'));
+  assert.ok((await texto(page, 'section[data-encomenda]')).includes('A peça fica guardada até 20 de dezembro.'));
+});
+
+await prova('plural: ?cancelado= com uma só unidade no pedido diz «A peça continua no seu pedido.»', async ({ page, ctx }) => {
+  await semear(ctx, [linha(B)]);
+  api.respostas['POST /encomenda/desistir'] = [200, { estado: 'expirou' }];
+  await page.goto(`${SITE}/encomenda/?cancelado=${ID_ENC}&c=${CHAVE}`);
+  await page.waitForFunction(() => document.querySelector('section[data-encomenda]').textContent.includes('Cancelou'));
+  assert.ok((await texto(page, 'section[data-encomenda]')).includes('Cancelou o pagamento. A peça continua no seu pedido.'));
+  api.respostas['GET /encomenda'] = [200, dizEncomenda({ estado: 'falhou' })];
+  await page.goto(`${SITE}/encomenda/?${COM_S}`);
+  await page.waitForFunction(() => document.querySelector('section[data-encomenda]').textContent.includes('não chegou'));
+  assert.ok((await texto(page, 'section[data-encomenda]')).includes('O pagamento não chegou a ser feito. A peça continua no seu pedido.'));
+});
+
+await prova('o desistir vai como texto simples, sem preflight', async ({ page, ctx }) => {
+  await semear(ctx, CESTO);
+  api.respostas['POST /encomenda/desistir'] = [200, { estado: 'expirou' }];
+  await page.goto(`${SITE}/encomenda/?cancelado=${ID_ENC}&c=${CHAVE}`);
+  await page.waitForFunction(() => document.querySelector('section[data-encomenda]').textContent.includes('Cancelou'));
+  const p = pedidosDe('POST /encomenda/desistir');
+  assert.equal(p.length, 1);
+  assert.match(p[0].tipo, /^text\/plain/);
+  assert.deepEqual(p[0].corpo, { e: ID_ENC, c: CHAVE });
+  assert.deepEqual(api.opcoes, [], 'nenhum OPTIONS');
+});
+
+/** Do pedido preenchido até à «página da Stripe» (a falsa), com o checkout a dar a encomenda e a chave. */
+async function irParaAStripe(page, ctx, cesto = CESTO) {
+  await semear(ctx, cesto);
+  await abrir(page);
+  await preencher(page);
+  api.respostas['POST /checkout'] = [200, { encomenda: ID_ENC, chave: CHAVE, url: URL_STRIPE, total_cents: 1 }];
+  await page.click(BOTAO);
+  await page.waitForURL(URL_STRIPE);
+}
+
+await prova('o «Voltar» do browser fecha a página da Stripe; o próximo «Encomendar e pagar» espera pelo desistir', async ({ page, ctx }) => {
+  await irParaAStripe(page, ctx);
+  api.respostas['POST /encomenda/desistir'] = [200, { estado: 'expirou' }];
+  api.atrasos['POST /encomenda/desistir'] = 500;
+  await page.goBack();
+  await page.waitForSelector(`${FORM}:not([hidden])`);
+  await page.waitForFunction(() => true);
+  await preencher(page);
+  await page.click(BOTAO);
+  await page.waitForURL(URL_STRIPE);
+  const d = pedidosDe('POST /encomenda/desistir');
+  assert.equal(d.length, 1);
+  assert.deepEqual(d[0].corpo, { e: ID_ENC, c: CHAVE });
+  const c = pedidosDe('POST /checkout');
+  assert.equal(c.length, 2);
+  assert.ok(c[1].chegou >= d[0].respondido, 'o 2.º /checkout só depois de o desistir responder');
+});
+
+await prova('o «Voltar»: se o desistir diz «feita» (com a sessão), vai para a página da encomenda com ?s=', async ({ page, ctx }) => {
+  await irParaAStripe(page, ctx);
+  api.respostas['POST /encomenda/desistir'] = [200, { estado: 'paga', feita: true, s: 'cs_test_abcdefghijk' }];
+  api.respostas['GET /encomenda'] = [200, dizEncomenda()];
+  await page.goBack();
+  await page.waitForURL(`${SITE}/encomenda/?s=cs_test_abcdefghijk`);
+  await page.waitForFunction(() => document.querySelector('section[data-encomenda]').textContent.includes('Obrigada'));
+  assert.deepEqual(pedidosDe('GET /encomenda')[0].consulta, { s: 'cs_test_abcdefghijk' });
+});
+
+await prova('chegar a /encomenda/ esquece o checkout: o pedido, aberto depois, não chama o desistir', async ({ page, ctx }) => {
+  await irParaAStripe(page, ctx);
+  api.respostas['GET /encomenda'] = [200, MB_DE()];
+  await page.goto(`${SITE}/encomenda/?${COM_S}`);
+  await page.waitForFunction(() => document.querySelector('section[data-encomenda]').textContent.includes('12345'));
+  await page.goto(`${SITE}/pedido/`);
+  await page.waitForTimeout(600);
+  assert.equal(pedidosDe('POST /encomenda/desistir').length, 0);
+});
+
+await prova('o total: um 409 «preços» e depois um 409 de uma linha reservada: o total que se vê e se manda não conta a linha', async ({ page, ctx }) => {
+  await semear(ctx, CESTO);
+  await abrir(page);
+  await preencher(page);
+  const pa = pecas.find((p) => p.id === A.id), pb = pecas.find((p) => p.id === B.id);
+  const novoA = pa.preco + 1;
+  const total1 = (novoA * 2 + pb.preco) * 100 + 700;
+  api.respostas['POST /checkout'] = (corpo, n) => (n === 1
+    ? [409, { erro: 'Os preços mudaram.', motivo: 'precos', total_cents: total1, linhas: [{ id: A.id, preco: novoA }, { id: B.id, preco: pb.preco }], portes_cents: 700 }]
+    : n === 2 ? [409, { erro: 'reservada.', motivo: 'reservada', linha: 0, ate: new Date(Date.now() + 600_000).toISOString() }]
+      : [200, { encomenda: ID_ENC, chave: CHAVE, url: URL_STRIPE, total_cents: corpo.total_cents }]);
+  await page.click(BOTAO);
+  await page.waitForFunction(() => document.querySelector('[data-pedido-aviso]') && !document.querySelector('[data-pedido-aviso]').hidden);
+  assert.ok((await texto(page, '[data-pedido-total]')).includes(euros(total1 / 100)), 'o total do servidor');
+  await page.click(BOTAO);
+  await page.waitForFunction(() => document.querySelector('.item__esgotada'));
+  const so = centimos([linha(B)], 'envio', 'pt');
+  const visto = await texto(page, '[data-pedido-total]');
+  assert.ok(visto.includes(euros(so.total / 100)) && !visto.includes(euros(total1 / 100)), `o total sem a linha: ${visto}`);
+  await page.click(BOTAO);
+  await page.waitForURL(URL_STRIPE);
+  const c = pedidosDe('POST /checkout');
+  assert.equal(c.length, 3);
+  assert.equal(c[2].corpo.total_cents, so.total, 'o que se manda é o que se vê');
+  assert.deepEqual(c[2].corpo.linhas.map((l) => l.id), [B.id]);
 });
 
 // ———————————————————————————————————————————————————————————————————————————————————————————— inglês

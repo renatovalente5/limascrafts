@@ -101,7 +101,7 @@ export const EN = {
     'The message is written for you. I’ll reply with the total, the shipping and how to pay; the order is only placed once you confirm it.',
 
   // ——— o pedido que se paga no site (só com o Worker das encomendas) e a página da encomenda ———
-  'Confirme as peças e os seus dados. Pode pagar já, com cartão, MB WAY ou Multibanco.': 'Check the pieces and your details. You can pay straight away by card, MB WAY or Multibanco.',
+  'Confirme as peças e os seus dados.': 'Check the pieces and your details.',
   'As peças que escolheu. Pode pagar já, no site.': 'The pieces you chose. You can pay on the site.',
   Email: 'Email',
   Telefone: 'Phone',
