@@ -18,6 +18,7 @@ import { avisarUmaVez } from './webhook.js';
 import { RE_PECA } from './validar.js';
 
 const MAX_IDS = 50;
+const limpar = (por) => (typeof por === 'string' ? por.trim().slice(0, 160) : '') || 'painel';
 const NOTA = 'Anulada no painel: a peça foi vendida fora do site.';
 
 /* Fecha a página de pagamento da encomenda e diz como ficou: 'fechada' (a Stripe confirmou) ou 'paga' (o dinheiro
@@ -78,7 +79,7 @@ export class Loja extends WorkerEntrypoint {
       if ((await fecharNaStripe(this.env, sessao)) === 'paga') { pagas.push(encomenda); continue; }
       const r = await alterarEncomenda(this.env, encomenda, (x) => {
         if (x.estado !== 'pendente') return { parar: true };
-        mudarEstado(x, 'anulada', { por: por || 'painel', nota: NOTA });
+        mudarEstado(x, 'anulada', { por: limpar(por), nota: NOTA });
         return { anulada: true };
       });
       if (!r.anulada) {

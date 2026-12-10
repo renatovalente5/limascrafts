@@ -89,7 +89,7 @@ test('anularPendentesDe: anula, fecha a Stripe, liberta e manda «Anulada» na l
   assert.deepEqual(assuntos(env), [`${CLIENTE} | Cancelled — ${x.encomenda}`]);
   assert.match(env.EMAIL.enviados[0].html || env.EMAIL.enviados[0].text || '', /Your order has been cancelled: the item is no longer available/);
   assert.equal(enc.avisos.anulada.cliente, 'enviado');
-  // repetir não faz nada
+  // repetir não faz nada: a encomenda já saiu do pendentesDe do livro (a reserva foi libertada), nem chega a ser lida
   assert.deepEqual(await loja(env).anularPendentesDe('prato', 0, POR), { anuladas: [], pagas: [] });
   assert.equal(env.EMAIL.enviados.length, 1);
 });
@@ -124,6 +124,8 @@ test('uma que foi paga entretanto não se anula e vem em pagas', async (t) => {
   const antes = rede.stripe.pedidos.length;
   assert.deepEqual(await loja(env).anularPendentesDe('prato', 0, POR), { anuladas: [], pagas: [y.encomenda, x.encomenda] });
   assert.equal(rede.stripe.pedidos.length, antes + 2, 'só a x voltou a perguntar (expirar e ler)');
+  assert.equal(await reservada(env, y), true, 'uma paga nunca larga a peça');
+  assert.equal(await reservada(env, x), true);
 });
 
 test('uma que é paga entre fechar a Stripe e gravar a anulação: não se anula, vem em pagas', async (t) => {
@@ -140,6 +142,7 @@ test('uma que é paga entre fechar a Stripe e gravar a anulação: não se anula
   const enc = await lerEncomenda(env, x.encomenda);
   assert.equal(enc.estado, 'paga');
   assert.deepEqual(enc.historico.map((h) => h.estado), ['pendente', 'paga']);
+  assert.equal(await reservada(env, x), true, 'uma paga nunca larga a peça');
   assert.equal(env.EMAIL.enviados.length, 0);
 });
 
@@ -255,4 +258,57 @@ test('um email que falha não desfaz a anulação nem atira, e fica registado', 
   assert.equal(enc.avisos.anulada.cliente, 'falhou');
   assert.ok(erros.mock.calls.some((c) => String(c.arguments[0]).includes('EMAIL NÃO ENVIADO')));
   assert.ok(!erros.mock.calls.some((c) => c.arguments.some((a) => String(a).includes(POR))), 'o endereço de quem está no painel nunca se regista');
+});
+
+test('a Stripe não fecha a sessão e esta continua aberta: atira, fica pendente com a reserva', async (t) => {
+  relogio(t);
+  const env = cenario();
+  silenciar(t);
+  const x = await reservar(t, env);
+  rede.stripe.falhas.expirar = () => Response.json({ error: { message: 'rede em baixo' } }, { status: 500 });
+  rede.stripe.sessoes.get(x.sessao).payment_intent = 'pi_qualquer';   // para só falhar pela sessão aberta
+  await assert.rejects(loja(env).anularPendentesDe('prato', 0, POR), /continua aberta/);
+  assert.equal(await estadoDe(env, x), 'pendente');
+  assert.equal(await reservada(env, x), true);
+  assert.equal(env.EMAIL.enviados.length, 0);
+});
+
+test('a Stripe não fecha a sessão porque já expirou: a encomenda anula-se', async (t) => {
+  relogio(t);
+  const env = cenario();
+  silenciar(t);
+  const x = await reservar(t, env);
+  rede.stripe.sessoes.get(x.sessao).status = 'expired';   // o expire recusa: só se fecham as abertas
+  assert.deepEqual(await loja(env).anularPendentesDe('prato', 0, POR), { anuladas: [x.encomenda], pagas: [] });
+  assert.equal(await estadoDe(env, x), 'anulada');
+  assert.equal(await reservada(env, x), false);
+});
+
+test('uma reserva cuja encomenda não tem sessão da Stripe fica a contar e salta-se', async (t) => {
+  relogio(t);
+  const env = cenario();
+  const velha = await reservar(t, env);
+  const nova = await reservar(t, env, { cliente: cliente(OUTRO) });
+  await alterarEncomenda(env, nova.encomenda, (e) => { delete e.stripe.session_id; return {}; });
+  const pedidos = rede.stripe.pedidos.length;
+  assert.deepEqual(await loja(env).anularPendentesDe('prato', 1, POR), { anuladas: [velha.encomenda], pagas: [] });
+  assert.equal(await estadoDe(env, nova), 'pendente');
+  assert.equal(await reservada(env, nova), true);
+  assert.equal(rede.stripe.pedidos.length, pedidos + 1, 'só a velha foi à Stripe (expirar)');
+});
+
+test('por: só texto, aparado e cortado aos 160 caracteres; senão «painel»', async (t) => {
+  relogio(t);
+  const env = cenario();
+  const poresDe = async (por) => {
+    const x = await reservar(t, env, { cliente: cliente(`p${Math.random().toString(36).slice(2, 8)}@exemplo.pt`) });
+    await loja(env).anularPendentesDe('prato', 0, por);
+    return (await lerEncomenda(env, x.encomenda)).historico.at(-1).por;
+  };
+  assert.equal(await poresDe(`  ${POR}  `), POR);
+  assert.equal(await poresDe('a'.repeat(200)), 'a'.repeat(160));
+  assert.equal(await poresDe({ email: POR }), 'painel');
+  assert.equal(await poresDe(42), 'painel');
+  assert.equal(await poresDe('   '), 'painel');
+  assert.equal(await poresDe(undefined), 'painel');
 });
