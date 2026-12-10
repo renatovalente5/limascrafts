@@ -1,7 +1,7 @@
 {
   "id": "coracao-amiga",
-  "nome": "Coração AMIGA",
-  "nome_en": "“AMIGA” heart",
+  "nome": "Coração AMIGA verde água",
+  "nome_en": "“AMIGA” heart in aqua green",
   "categorias": [
     "parede",
     "prendinhas"
@@ -9,8 +9,8 @@
   "preco": 10,
   "unica": true,
   "estado": "a-venda",
-  "frase": "Um coração com dedicação! \n\nMaterial: faiança vidrada a 1000º C. Peça feita e pintada à mão.",
-  "frase_en": "A heart made with dedication! \n\nMaterial: glazed earthenware fired at 1000ºC. Piece made and painted by hand.",
+  "frase": "Um coração com dedicação! Cor verde água.\n\nMaterial: faiança vidrada a 1000º C. Peça feita e pintada à mão.",
+  "frase_en": "A heart made with dedication! Aqua green colour.\n\nMaterial: glazed earthenware at 1000º C. Piece made and painted by hand.",
   "medidas": "13cm x 13cm",
   "medidas_en": "13cm x 13cm",
   "peso": 150,
