@@ -36,9 +36,12 @@ const RAL = {
 };
 
 const DPF = 'USA: listed on the Data Privacy Framework List (European Commission adequacy decision).';
-const DESTINATARIOS = `<ul class="destinatarios">
-<li><strong>GitHub, Inc.</strong> (USA) — hosting of the site and its files; technical access logs. ${DPF}</li>
-<li><strong>Google LLC (EU contracting party: Google Ireland Ltd.)</strong> (USA / Ireland) — mailbox (Gmail): the emails you send me and my replies. ${DPF}</li>
+// Com a compra no site (paga): a Cloudflare (o DNS e o Worker das encomendas) e a Stripe entram, como no português.
+const DESTINATARIOS = (paga) => `<ul class="destinatarios">
+<li><strong>GitHub, Inc.</strong> (USA) — hosting of the site and its files; technical access logs. ${DPF}</li>${paga ? `
+<li><strong>Cloudflare, Inc.</strong> (USA) — the domain’s DNS; storing the orders made on the site and sending their emails. ${DPF}</li>` : ''}
+<li><strong>Google LLC (EU contracting party: Google Ireland Ltd.)</strong> (USA / Ireland) — mailbox (Gmail): the emails you send me and my replies. ${DPF}</li>${paga ? `
+<li><strong>Stripe Payments Europe, Ltd. (Ireland) and Stripe, LLC (USA)</strong> (Ireland / USA) — online payments (your payment details go directly to Stripe). ${DPF}</li>` : ''}
 <li><strong>Meta Platforms, Inc. (EU contracting party: Meta Platforms Ireland Ltd.)</strong> (USA / Ireland) — Instagram and Facebook messages, and the statistics of the Instagram profile and the Facebook page (joint controllership for ‘Page Insights’). ${DPF}</li>
 </ul>`;
 
@@ -56,7 +59,7 @@ const direitos = (email) => `<div class="direitos">
 <p>If you believe the processing does not comply with the law, you can lodge a complaint with the Comissão Nacional de Proteção de Dados, the Portuguese data protection authority: <a href="${CNPD_URL}" target="_blank" rel="noopener">cnpd.pt</a>.</p>
 </div>`;
 
-export function termosEn({ identificacao, emailHtml, pagamentosHtml, portesHtml, prazoHtml, envios, urlTermos }) {
+export function termosEn({ identificacao, emailHtml, pagamentosHtml, portesHtml, prazoHtml, envios, urlTermos, urlPorEncomenda, paga }) {
   const e = MARCA.empresa;
   const vendedor = `${e.nome || 'Limas’Crafts'}, ${e.morada || '[address to be confirmed]'}, ${MARCA.email}`;
   return {
@@ -68,21 +71,27 @@ ${NOTA}
 ${identificacao()}
 <h2>2. How to place an order</h2>
 <ol class="passos-legais" lang="en">
-<li>Tell me by email the items you want (name, quantity and, where applicable, the options) — the site writes the message for you from your order.</li>
+${paga ? `<li>Choose the pieces and add them to your order.</li>
+<li>Before confirming, you see a summary with the items, the quantities, the total price including VAT and the delivery costs, and you can correct any error.</li>
+<li>The order is placed when you click “Order and pay” and the payment is confirmed. You can pay by ${pagamentosHtml()}.</li>
+<li>As soon as the payment is confirmed, you receive by email the order confirmation, with the summary, the withdrawal conditions and a link to these terms and conditions.</li>` : `<li>Tell me by email the items you want (name, quantity and, where applicable, the options) — the site writes the message for you from your order.</li>
 <li>Before confirming, you see a summary with the items, the quantities, the total price including VAT and the delivery costs, and you can correct any error.</li>
 <li>The order is placed when you confirm, by email, the summary I send you with the items, the total including VAT and the payment method.</li>
-<li>You immediately receive an acknowledgement of receipt by email and, within 5 days and always before delivery, the order confirmation with the full conditions attached.</li>
+<li>You immediately receive an acknowledgement of receipt by email and, within 5 days and always before delivery, the order confirmation with the full conditions attached.</li>`}
 <li>The contract is concluded in Portuguese or English. I keep the order and the confirmation for 10 years, and you can ask me for a copy at any time.</li>
 <li>The general terms and conditions can be saved and printed: <a href="${esc(urlTermos)}">general terms and conditions</a>.</li>
 </ol>
 <h2>3. Prices and payment</h2>
-<p>Prices include VAT. The total, with the delivery costs, comes in the summary I send you before you confirm. Payment methods: ${pagamentosHtml()}.</p>
+${paga
+    ? `<p>Prices include VAT. The total, with the delivery costs, appears in your order before you pay. Payment methods: ${pagamentosHtml()}. Payment is made on Stripe’s secure page. The contract is concluded when the payment is confirmed, and the confirmation reaches you by email.</p>`
+    : `<p>Prices include VAT. The total, with the delivery costs, comes in the summary I send you before you confirm. Payment methods: ${pagamentosHtml()}.</p>`}
 <h2>4. Delivery</h2>
 <p>${esc(envios)} Delivery costs: ${portesHtml()}. Delivery time: ${prazoHtml()}. You can also collect your order at the studio in Paderne, by arrangement.</p>
 <h2 id="livre-resolucao">5. Right of withdrawal</h2>
 <p>${LIVRE_RESOLUCAO}</p>
 <p>${SEM_LIVRE_RESOLUCAO}</p>
-<p>You can tell me by email to ${emailHtml} or use this form:</p>
+${paga ? `<p>The pieces in the shop aren’t personalised: they have the 14 days. The exclusion applies to pieces made to your own ideas, on the <a href="${esc(urlPorEncomenda)}">Custom orders</a> page.</p>
+` : ''}<p>You can tell me by email to ${emailHtml} or use this form:</p>
 <pre>${esc(FORMULARIO(vendedor))}</pre>
 <h2>6. Guarantee</h2>
 <p>${GARANTIA}</p>
@@ -93,7 +102,7 @@ ${ralHtml({ ambito: 'nacional', lingua: 'en', textos: RAL })}
   };
 }
 
-export function privacidadeEn({ identificacao, email }) {
+export function privacidadeEn({ identificacao, email, paga }) {
   return {
     titulo: 'Privacy policy',
     frase: 'What data I process, what for, and your rights.',
@@ -104,11 +113,12 @@ ${identificacao()}
 <h2>What data and what for</h2>
 <ul>
   <li><strong>Messages and orders:</strong> your name, your contact details and what you write to me by email, on Instagram or on Facebook, so that I can reply and handle the order (12 months).</li>
-  <li><strong>Orders:</strong> name, delivery address, contact details and tax number (NIF, if you give it), to send and invoice the order (performance of the contract and tax obligations). Orders are kept for 10 years, as tax law requires.</li>
-  <li><strong>This site</strong> doesn’t use cookies or analytics. Your order is kept only in your browser (local storage), so that you don’t lose it between pages; nothing reaches me until you send it.</li>
+${paga ? `  <li><strong>Orders:</strong> name, email, phone number, delivery address and tax number (NIF, if you give it), kept for the order, to send and invoice it (performance of the contract and tax obligations). Orders are kept for 10 years, as tax law requires.</li>
+  <li><strong>Payments:</strong> you pay on Stripe’s secure page (card, MB WAY or Multibanco); I don’t see your card details.</li>` : `  <li><strong>Orders:</strong> name, delivery address, contact details and tax number (NIF, if you give it), to send and invoice the order (performance of the contract and tax obligations). Orders are kept for 10 years, as tax law requires.</li>`}
+  <li><strong>This site</strong> doesn’t use cookies or analytics. Your order is kept only in your browser (local storage), so that you don’t lose it between pages; nothing reaches me until you ${paga ? 'place the order' : 'send it'}.</li>
 </ul>
 <h2>Who I share it with</h2>
-${DESTINATARIOS}
+${DESTINATARIOS(paga)}
 <h2>Your rights</h2>
 ${direitos(email || porConfirmar('email'))}`,
   };

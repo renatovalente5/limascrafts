@@ -131,7 +131,7 @@ function rodape() {
       <div class="rodape__coluna">
         <h2>${t('Encomendas')}</h2>
         <ul class="rodape__linhas">
-          <li>${icone('email')}<span>${t('Pedidos por email ou Instagram')}</span></li>
+          <li>${CFG.api ? icone('saco') : icone('email')}<span>${CFG.api ? t('Pagamento no site: cartão, MB WAY ou Multibanco') : t('Pedidos por email ou Instagram')}</span></li>
           <li>${icone('carrinha')}<span>${t('Envios para Portugal e Europa')}</span></li>
           <li>${icone('local')}<span>${t('Atelier em Paderne')}</span></li>
         </ul>

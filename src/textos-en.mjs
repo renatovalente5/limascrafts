@@ -19,6 +19,7 @@ export const EN = {
   'Como encomendar': 'How to order',
   Encomendas: 'Orders',
   'Pedidos por email ou Instagram': 'Orders by email or Instagram',
+  'Pagamento no site: cartão, MB WAY ou Multibanco': 'Payment on the site: card, MB WAY or Multibanco',
   'Envios para Portugal e Europa': 'Shipping to Portugal and Europe',
   'Atelier em Paderne': 'Studio in Paderne',
   Termos: 'Terms',

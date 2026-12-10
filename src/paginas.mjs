@@ -20,13 +20,15 @@ const descricaoDaPeca = (nome, frase) => {
 
 export function listaDePaginas(v) {
   const L = [];
+  // com o Worker das encomendas (CFG.api) o pedido paga-se no site, e há a página para onde a Stripe devolve a pessoa
+  const paga = Boolean(CFG.api);
   const loja = t('Loja');
   L.push({ id: 'inicio', caminho: '/', inicio: true, titulo: MARCA.nome, corpo: v.inicio(), ld: ldInicio() });
   L.push({
     id: 'loja', caminho: '/loja/', titulo: loja, corpo: v.loja(null),
     descricao: EN
-      ? 'Fish, swallows, plates, wind chimes and personalised pieces in ceramics, handmade in Paderne. Orders by email or Instagram.'
-      : 'Peixes, andorinhas, pratos, espanta-espíritos e artigos personalizados em cerâmica, feitos à mão em Paderne. Pedidos por email ou Instagram.',
+      ? `Fish, swallows, plates, wind chimes and personalised pieces in ceramics, handmade in Paderne. ${paga ? 'Order and pay on the site.' : 'Orders by email or Instagram.'}`
+      : `Peixes, andorinhas, pratos, espanta-espíritos e artigos personalizados em cerâmica, feitos à mão em Paderne. ${paga ? 'Encomende e pague no site.' : 'Pedidos por email ou Instagram.'}`,
     ld: [migalhas([[INICIO, '/'], [loja, '/loja/']])],
   });
   for (const c of categorias) {
@@ -53,8 +55,6 @@ export function listaDePaginas(v) {
       ld: [ld, migalhas([[INICIO, '/'], [loja, '/loja/'], [tx(cat, 'nome'), `/loja/${cat.id}/`], [nome, `/pecas/${p.id}/`]])],
     });
   }
-  // com o Worker das encomendas (CFG.api) o pedido paga-se no site, e há a página para onde a Stripe devolve a pessoa
-  const paga = Boolean(CFG.api);
   L.push({
     id: 'pedido', caminho: '/pedido/', titulo: t('O seu pedido'), corpo: v.pedido(), indexar: false,
     descricao: paga
