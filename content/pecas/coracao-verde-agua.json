@@ -1,0 +1,23 @@
+{
+  "id": "coracao-verde-agua",
+  "nome": "Coração verde água",
+  "nome_en": "Aqua green heart",
+  "categorias": [
+    "parede",
+    "prendinhas"
+  ],
+  "preco": 9.5,
+  "unica": true,
+  "estado": "a-venda",
+  "frase": "Um coração fresquinho, a lembrar o Verão e a praia. Material: faiança vidrada a 1000º C. Peça feita e pintada à mão.",
+  "frase_en": "A fresh little heart, reminiscent of summer and the beach. Material: glazed earthenware at 1000º C. Piece made and painted by hand.",
+  "medidas": "13cm x 13cm",
+  "medidas_en": "13cm x 13cm",
+  "peso": 150,
+  "fotos": [
+    "peca-ef1ccef5"
+  ],
+  "data": "2026-12-10T11:34",
+  "slug_en": "aqua-green-heart",
+  "ingles": "automatico"
+}
