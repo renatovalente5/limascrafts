@@ -437,3 +437,18 @@ test('as cores: as do site (assets/css/site.css); cada par de texto mede 4,5:1 o
     for (const [cor] of m.html.matchAll(/#[0-9A-Fa-f]{6}\b/g)) assert.ok(medidas.has(cor.toUpperCase()), `${m.aviso}/${m.quem}: ${cor} não está nas cores medidas`);
   }
 });
+
+test('a morada diz o país pelo nome, na língua de quem lê («Portugal»; «Espanha» à loja, «Spain» ao cliente em inglês)', () => {
+  const env = envFalso();
+  const pt = mensagens(env, 'paga', enc({ cliente: clienteValido({ nif: NIF, pais: 'PT' }) }), EXTRAS);
+  assert.ok(pt.cliente.texto.includes('Envio: Rua das Flores, 10, 2.º Esq., 2735-000 Agualva-Cacém, Portugal.'));
+  assert.ok(so(textoDoHtml(pt.cliente.html)).includes('2735-000 Agualva-Cacém, Portugal.'));
+  assert.ok(pt.loja.texto.includes('2735-000 Agualva-Cacém, Portugal'));
+  assert.ok(so(textoDoHtml(pt.loja.html)).includes('2735-000 Agualva-Cacém, Portugal'));
+  const espanha = { zona: 'ue', cliente: clienteValido({ nif: NIF, pais: 'ES', cp: '28001', localidade: 'Madrid' }) };
+  const en = mensagens(env, 'paga', enc({ ...espanha, lingua: 'en' }), EXTRAS);
+  assert.ok(en.cliente.texto.includes('28001 Madrid, Spain.'));
+  assert.ok(en.loja.texto.includes('28001 Madrid, Espanha'));
+  // nunca o código sozinho
+  for (const t of [pt.cliente.texto, pt.loja.texto, en.cliente.texto, en.loja.texto]) assert.ok(!/, (PT|ES)\b/.test(t), 'a morada leva o código do país');
+});

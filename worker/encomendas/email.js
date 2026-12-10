@@ -16,6 +16,7 @@
 
 import { documento, tabelaArtigos, ficha, botao, caixaMultibanco, caixaDeAviso, separador, bloco, h2, p, pequeno, ligacao, esc, linhas } from './email-html.js';
 import { frasesDe, linguaValida, PAGINA_DA_ENCOMENDA } from './lingua.js';
+import { nomeDoPais } from '../../src/lib/paises.mjs';
 import { lerLoja } from './catalogo.js';
 
 export const MARCA = "Limas'Crafts";
@@ -78,7 +79,9 @@ const metodoPT = (enc) => METODOS[(enc.stripe || {}).metodo] || PAGAMENTOS[enc.p
 const pagamentoTexto = (enc) => `Pagamento: ${metodoPT(enc)} · Stripe: ${(enc.stripe || {}).payment_intent || '—'}`;
 
 const primeiroNome = (nome) => String(nome || '').trim().split(/\s+/)[0] || '';
-export const moradaDe = (c) => [c.morada, [c.cp, c.localidade].filter(Boolean).join(' '), c.pais].filter(Boolean).join(', ');
+/* O país pelo nome, na língua de quem lê (Portugal não está na lista da UE: tem as suas zonas). */
+const paisPorNome = (id, lingua) => (id === 'PT' ? 'Portugal' : nomeDoPais(id, linguaValida(lingua)) || id);
+export const moradaDe = (c, lingua = 'pt') => [c.morada, [c.cp, c.localidade].filter(Boolean).join(' '), c.pais ? paisPorNome(c.pais, lingua) : ''].filter(Boolean).join(', ');
 
 /* Mais de uma peça (mais de uma linha, ou uma linha com mais de uma unidade): as frases vão no plural. */
 const variasPecas = (enc) => (enc.linhas || []).length > 1 || (enc.linhas || []).some((l) => l.qtd > 1);
@@ -115,7 +118,7 @@ const ligacaoDaEncomenda = (env, enc) => (enc.chave ? `${siteUrl(env)}${PAGINA_D
 /* A entrega, numa frase: no envio, para onde vai; no atelier, que o dia se combina por mensagem. */
 function entregaFrase(enc, t) {
   if (enc.entrega === 'atelier') return t('Levanta no atelier: combino consigo o dia por mensagem.');
-  const morada = moradaDe(enc.cliente || {});
+  const morada = moradaDe(enc.cliente || {}, enc.lingua);
   return morada ? t('Envio: {morada}.', { morada }) : t('Envio.');
 }
 
@@ -218,7 +221,7 @@ function emailLojaCompleto(env, enc, loja, { assunto, titulo, cabecalho, atencoe
   const c = enc.cliente || {};
   const filas = filasDe(enc, 'pt', loja && loja.fotos);
   const totais = totaisDe(enc, frasesDe('pt'), 'pt');
-  const morada = enc.entrega === 'envio' ? moradaDe(c) : '';
+  const morada = enc.entrega === 'envio' ? moradaDe(c, 'pt') : '';
   const tel = String(c.telefone || '').replace(/[^\d+]/g, '');
   const entregaLinhas = enc.entrega === 'atelier'
     ? ['Levantamento no atelier: combinar o dia por mensagem.']
