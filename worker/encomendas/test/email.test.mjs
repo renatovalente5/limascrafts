@@ -37,6 +37,9 @@ const umaPeca = () => ({ linhas: [{ id: 'prato', nome: 'Prato', qtd: 1, preco: 1
 const pendente = (sobre = {}) => enc({ estado: 'pendente', stripe: { payment_intent: 'pi_1', multibanco: { ...MB } }, historico: ENC.historico.slice(0, 1), ...sobre });
 const EXTRAS = { loja: LOJA };
 const so = (s) => String(s).replace(/\s+/g, ' ').trim();
+/* As falhas esperadas escrevem no console: apanham-se, e confere-se o que escreveram onde interessa. */
+const silenciar = (t, metodo = 'error') => t.mock.method(console, metodo, () => {});
+const escrito = (espiao) => espiao.mock.calls.map((c) => c.arguments.join(' '));
 
 const CASOS = [
   ['paga', enc()], ['multibanco', pendente()], ['anulada', enc({ estado: 'anulada' })],
@@ -270,7 +273,7 @@ test('no ensaio, a loja é o STORE_EMAIL', async () => {
   assert.ok(ensaio.EMAIL.enviados.every((m) => m.to !== 'limascrafts@gmail.com'));
 });
 
-test('avisar: o loja.json lê-se uma vez por aviso; se falhar, os emails vão sem fotografias, sem prazo e sem «Vendido por»', async () => {
+test('avisar: o loja.json lê-se uma vez por aviso; se falhar, os emails vão sem fotografias, sem prazo e sem «Vendido por»', async (t) => {
   rede = redeFalsa({ loja: LOJA });
   const e = envFalso();
   await avisar(e, 'paga', enc(), {});
@@ -278,14 +281,12 @@ test('avisar: o loja.json lê-se uma vez por aviso; se falhar, os emails vão se
   assert.ok(e.EMAIL.enviados[0].text.includes('Vendido por'));
   rede.repor();
   rede = redeFalsa({ loja: null });
-  const erros = [];
-  const original = console.error;
-  console.error = (...a) => erros.push(a.join(' '));
+  const erros = silenciar(t);
   const f = envFalso();
-  let r;
-  try { r = await avisar(f, 'paga', enc(), {}); } finally { console.error = original; }
+  const r = await avisar(f, 'paga', enc(), {});
   assert.deepEqual({ ...r, em: 'x' }, { em: 'x', cliente: 'enviado', loja: 'enviado' });
-  assert.ok(erros.some((x) => /loja\.json/.test(x)), 'a falha fica no registo');
+  assert.equal(erros.mock.callCount(), 1);
+  assert.match(escrito(erros)[0], /^o loja\.json não se leu/, 'a falha fica no registo');
   const [cliente, lojaMsg] = f.EMAIL.enviados;
   assert.doesNotMatch(cliente.text, /Vendido por|dias úteis/);
   assert.ok(cliente.text.includes('1 × Prato'));
@@ -296,16 +297,24 @@ test('avisar: o loja.json lê-se uma vez por aviso; se falhar, os emails vão se
   assert.equal(lojaMsg.to, LOJA_EMAIL);
 });
 
-test('avisar: sem binding, sem remetente ou sem email do cliente di-lo; a Cloudflare a recusar é «falhou»; num reenvio, só o que falhou', async () => {
+test('avisar: sem binding, sem remetente ou sem email do cliente di-lo; a Cloudflare a recusar é «falhou»; num reenvio, só o que falhou', async (t) => {
   rede = redeFalsa({ loja: LOJA });
+  const registo = silenciar(t, 'log');
+  const erros = silenciar(t);
+  const paga = mensagens(envFalso(), 'paga', enc(), EXTRAS);
+  const ambos = (porque) => [paga.cliente.assunto, paga.loja.assunto].map((assunto) => `email não enviado (${porque}): ${assunto}`);
   const x = (r) => ({ ...r, em: 'x' });
   assert.deepEqual(x(await avisar(envFalso({ EMAIL: undefined }), 'paga', enc(), {})), { em: 'x', cliente: 'sem chave', loja: 'sem chave' });
+  assert.deepEqual(escrito(registo), ambos('sem o binding EMAIL'));
   assert.deepEqual(x(await avisar(envFalso({ FROM_EMAIL: ' ' }), 'paga', enc(), {})), { em: 'x', cliente: 'sem remetente', loja: 'sem remetente' });
+  assert.deepEqual(escrito(erros), ambos('sem FROM_EMAIL'));
   assert.equal((await avisar(envFalso(), 'paga', enc({ cliente: clienteValido({ email: '' }) }), {})).cliente, 'sem email');
   const recusa = envFalso({ EMAIL: emailFalso() });
   recusa.EMAIL.falhar = () => true;
   const falhada = await avisar(recusa, 'multibanco', pendente(), {});
   assert.deepEqual(x(falhada), { em: 'x', cliente: 'falhou', loja: 'não se aplica' });
+  const falta = mensagens(envFalso(), 'multibanco', pendente(), EXTRAS).cliente.assunto;
+  assert.deepEqual(escrito(erros).slice(2), [`a Cloudflare recusou o email E_DELIVERY_FAILED ${falta} a Cloudflare recusou`]);
   assert.equal(falhou(falhada), true);
   assert.equal(falhou({ cliente: 'enviado', loja: 'não se aplica' }), false);
   assert.equal(falhou(null), false);
@@ -320,6 +329,8 @@ test('avisar: sem binding, sem remetente ou sem email do cliente di-lo; a Cloudf
   const direto = envFalso();
   assert.equal(await enviar(direto, { para: 'a@exemplo.pt', assunto: 'x', texto: 't', html: '<p>h</p>', responderA: 'b@exemplo.pt' }), 'enviado');
   assert.equal(direto.EMAIL.enviados[0].replyTo, 'b@exemplo.pt');
+  // o resto (sem email do cliente, o reenvio, o enviar directo) não escreveu nada
+  assert.deepEqual([registo.mock.callCount(), erros.mock.callCount()], [2, 3]);
 });
 
 test('cada email tem texto e HTML com a marca, o logótipo por endereço, e é curto', () => {

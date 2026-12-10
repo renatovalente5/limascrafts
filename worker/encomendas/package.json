@@ -2,6 +2,6 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "test": "node --import ./test/duplo-cloudflare.mjs --test test/*.test.mjs"
+    "test": "node --disable-warning=ExperimentalWarning --import ./test/duplo-cloudflare.mjs --test test/*.test.mjs"
   }
 }
