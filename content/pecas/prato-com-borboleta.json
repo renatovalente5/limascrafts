@@ -1,0 +1,24 @@
+{
+  "id": "prato-com-borboleta",
+  "nome": "Prato com borboleta",
+  "nome_en": "Butterfly plate",
+  "categorias": [
+    "pratos",
+    "promocoes"
+  ],
+  "preco": 10,
+  "unica": true,
+  "estado": "a-venda",
+  "frase": "Um pratinho para os amantes de borboletas, que pode ser pendurado na parede com aranha ou pode levar um ganchinho colado (se me pedir). \n\nMaterial: faiança vidrada a 1000º C. Peça feita à mão.",
+  "frase_en": "A little plate for butterfly lovers, which can be hung on the wall with string or can have a small hook glued on (if you ask me). \n\nMaterial: glazed earthenware fired at 1000º C. Piece made by hand.",
+  "medidas": "18 cm",
+  "medidas_en": "18 cm",
+  "peso": 400,
+  "fotos": [
+    "peca-09ecfc42",
+    "peca-1df17047"
+  ],
+  "data": "2026-12-10T10:21",
+  "slug_en": "butterfly-plate",
+  "ingles": "automatico"
+}
