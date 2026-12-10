@@ -5,7 +5,8 @@
  *                              livro, abre a página segura da Stripe e grava a encomenda «pendente».
  *   GET  /encomenda?e=&c=[&s=] o que a página da encomenda mostra (sem dados pessoais); ou só ?s=<sessão>.
  *   POST /encomenda/desistir   { e, c }: a pessoa voltou da Stripe sem pagar; a página fecha-se, a encomenda fica
- *                              «expirou» e a reserva sai (sem emails).
+ *                              «expirou» e a reserva sai (sem emails). Com `trocar: true` (o «Pagar de outra forma» da
+ *                              página da encomenda) cancela também a referência Multibanco já emitida.
  *   POST /stripe/webhook       os eventos da Stripe (assinados): o estado da encomenda, o livro e os emails.
  *
  * A base é o Worker da Chama & Calma, sem códigos de desconto. Cada peça é única: quem a reserva primeiro leva-a, e o
@@ -19,7 +20,7 @@ import { lerLoja, lerStockComLimite } from './catalogo.js';
 import { validarPedido, ErroDoPedido, chaveDoEmail, RE_PECA } from './validar.js';
 import { contasDoPedido } from '../../src/lib/portes.mjs';
 import { criarEncomenda, idLivre, novaChave, lerEncomenda, gravarEncomenda, alterarEncomenda, mudarEstado, vistaPublica, iguais, RE_ID, RE_CHAVE, TTL_ENCOMENDA, TTL_EVENTO } from './encomenda.js';
-import { criarSessao, expiraEmDaSessao, expirarSessao, lerSessao, multibancoDe, verificarAssinatura } from './stripe.js';
+import { criarSessao, expiraEmDaSessao, expirarSessao, lerSessao, multibancoDe, verificarAssinatura, fecharPagamento } from './stripe.js';
 import { tratarEvento } from './webhook.js';
 import { frasesDe, linguaValida } from './lingua.js';
 
@@ -103,12 +104,23 @@ async function disponivel(url, env, cors) {
 /* ---------------------------------------------------------------- desistir (a regra única)
    Fecha a página da Stripe PRIMEIRO: se a pessoa pagou nesse instante, a Stripe recusa, e a encomenda fica para o
    webhook. Só uma encomenda pendente passa a «expirou», e só então a reserva sai. Devolve o corpo da resposta de
-   /encomenda/desistir. Serve também o /checkout, quando o mesmo email tem um Multibanco aberto sem referência. */
-async function retirarEncomenda(env, enc) {
+   /encomenda/desistir. Serve também o /checkout, quando o mesmo email tem um Multibanco aberto sem referência.
+   Com `trocar` (a pessoa já tem a referência Multibanco e quer pagar de outra forma), a referência cancela-se na
+   Stripe (o mesmo fecho do painel, fecharPagamento): só com a certeza de que fechou a encomenda passa a «expirou». */
+async function retirarEncomenda(env, enc, { trocar = false } = {}) {
   const sessao = enc.stripe && enc.stripe.session_id;
   if (FEITAS.includes(enc.estado)) return { estado: enc.estado, feita: true, ...(sessao ? { s: sessao } : {}) };
   if (enc.estado !== 'pendente') return { estado: enc.estado };
-  if (sessao && env.STRIPE_SECRET_KEY) {
+  if (sessao && env.STRIPE_SECRET_KEY && trocar) {
+    let fecho;
+    try {
+      fecho = await fecharPagamento(env, sessao);
+    } catch (err) {
+      console.error('trocar: o pagamento na Stripe não fechou', enc.id, err.message);
+      return { estado: enc.estado };
+    }
+    if (fecho === 'paga') return { estado: 'paga', feita: true, s: sessao };
+  } else if (sessao && env.STRIPE_SECRET_KEY) {
     try {
       await expirarSessao(env, sessao);
     } catch (err) {
@@ -125,7 +137,7 @@ async function retirarEncomenda(env, enc) {
   }
   const r = await alterarEncomenda(env, enc.id, (x) => {
     if (x.estado !== 'pendente') return { parar: true };
-    mudarEstado(x, 'expirou', { por: 'cliente', nota: 'Voltou da página de pagamento sem pagar.' });
+    mudarEstado(x, 'expirou', { por: 'cliente', nota: trocar ? 'Cancelou o pagamento para pagar de outra forma.' : 'Voltou da página de pagamento sem pagar.' });
     return {};
   });
   if (r.enc && !r.parar) await soltar(env, enc.id);
@@ -148,7 +160,7 @@ async function desistir(request, env, cors) {
   if (!RE_ID.test(e) || !RE_CHAVE.test(c)) return json({ erro: FRASES.naoHa }, 404, cors);
   const enc = await lerEncomenda(env, e);
   if (!enc || !iguais(enc.chave, c)) return json({ erro: FRASES.naoHa }, 404, cors);
-  return json(await retirarEncomenda(env, enc), 200, cors);
+  return json(await retirarEncomenda(env, enc, { trocar: corpo.trocar === true }), 200, cors);
 }
 
 /* ---------------------------------------------------------------- GET /encomenda */

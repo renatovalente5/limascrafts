@@ -305,3 +305,32 @@ export function eDestaEncomenda(enc, evento) {
   if (evento.type === 'charge.refunded') return s.payment_intent ? obj.payment_intent === s.payment_intent : daMetadata;
   return false;
 }
+
+/* Fecha a página de pagamento da encomenda e diz como ficou (o painel, ao anular, e a pessoa, no «Pagar de outra forma»): 'fechada' (a Stripe confirmou) ou 'paga' (o dinheiro
+   entrou). Se a Stripe deixa por saber, atira. */
+export async function fecharPagamento(env, sessao) {
+  try {
+    await expirarSessao(env, sessao);
+    return 'fechada';
+  } catch (e) {
+    console.error('A SESSÃO NÃO EXPIROU (vai ler-se)', sessao, e && e.status, e && e.message);
+  }
+  const s = await lerSessao(env, sessao);   // se também falha, o erro sobe: não se sabe
+  if (s.payment_status && s.payment_status !== 'unpaid') return 'paga';
+  if (s.status === 'expired') return 'fechada';
+  if (s.status !== 'complete') throw new Error('a página da Stripe continua aberta');
+  // Completa por pagar: o Multibanco, à espera no banco. Cancela-se a referência.
+  const pi = s.payment_intent;
+  const piId = typeof pi === 'string' ? pi : pi && pi.id;
+  if (!piId) throw new Error('a sessão completa não traz o PaymentIntent');
+  try {
+    await cancelarPi(env, piId);
+    return 'fechada';
+  } catch (e) {
+    console.error('O PAGAMENTO NÃO SE CANCELOU (vai ler-se)', piId, e && e.status, e && e.message);
+  }
+  const lido = await lerPi(env, piId);
+  if (lido.status === 'succeeded') return 'paga';
+  if (lido.status === 'canceled') return 'fechada';
+  throw new Error('o pagamento na Stripe não se cancelou');
+}

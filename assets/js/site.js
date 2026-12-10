@@ -86,6 +86,9 @@
     mbPague: 'Pay at a Multibanco machine or in your banking app.',
     mbEmail: 'I’ve also emailed you these details.',
     mbGuardada: function (dia, varias) { return (varias ? 'The pieces are' : 'The piece is') + ' held for you until ' + dia + '.'; },
+    trocar: 'Pay another way',
+    trocarNota: function (varias) { return 'Would you rather pay by card or MB WAY? I’ll cancel this reference and ' + (varias ? 'the pieces go' : 'the piece goes') + ' back to your order.'; },
+    trocarFalhou: 'I couldn’t cancel the reference just now. Please try again shortly.',
     entidade: 'Entity',
     referencia: 'Reference',
     valor: 'Amount',
@@ -164,6 +167,9 @@
     mbPague: 'Pague num multibanco ou na app do seu banco.',
     mbEmail: 'Mandei-lhe também estes dados por email.',
     mbGuardada: function (dia, varias) { return (varias ? 'As peças ficam guardadas' : 'A peça fica guardada') + ' até ' + dia + '.'; },
+    trocar: 'Pagar de outra forma',
+    trocarNota: function (varias) { return 'Prefere pagar com cartão ou MB WAY? Cancelo esta referência e ' + (varias ? 'as peças voltam' : 'a peça volta') + ' ao seu pedido.'; },
+    trocarFalhou: 'Não consegui cancelar a referência agora. Tente outra vez daqui a pouco.',
     entidade: 'Entidade',
     referencia: 'Referência',
     valor: 'Valor',
@@ -513,7 +519,8 @@
       if (!g || !g.e || !g.c) return;
       desistindo = desistir(g.e, g.c).then(function (j) {
         // afinal ficou feita (pagou nesse instante, ou o Multibanco já tinha a referência): vai-se para a encomenda
-        if (j && j.feita === true && typeof j.s === 'string') location.replace(BASE + (EN ? '/order-status/' : '/encomenda/') + '?s=' + encodeURIComponent(j.s));
+        // (com o número e a chave: o «Pagar de outra forma» da página da encomenda precisa deles)
+        if (j && j.feita === true && typeof j.s === 'string') location.replace(BASE + (EN ? '/order-status/' : '/encomenda/') + '?e=' + encodeURIComponent(g.e) + '&c=' + encodeURIComponent(g.c) + '&s=' + encodeURIComponent(j.s));
         else carregarDisponivel();
       });
     };
@@ -604,7 +611,7 @@
       gravar([]);
     };
     var umaPeca = function () { return ler().reduce(function (n, i) { return n + (i.qtd || 1); }, 0) === 1; };
-    var desenharQ = function (e, tentativa, devolvida) {
+    var desenharQ = function (e, tentativa, devolvida, chaveQ) {
       visto = true;
       var id = '<strong class="encomenda__numero">' + escapar(e.id) + '</strong>';
       var mb = e.estado === 'pendente' && e.multibanco;
@@ -619,12 +626,42 @@
         var linhaMb = function (rotulo, valor) { return '<div><dt>' + rotulo + '</dt><dd>' + escapar(valor) + '</dd></div>'; };
         mostrar('<p>' + T.mbPague + '</p><dl class="multibanco">' + linhaMb(T.entidade, mb.entidade) + linhaMb(T.referencia, ref) +
           (Number.isInteger(mb.valor) ? linhaMb(T.valor, euros(mb.valor / 100)) : '') + (dia ? linhaMb(T.validade, dia) : '') + '</dl>' +
-          '<p>' + T.mbEmail + (dia ? ' ' + T.mbGuardada(dia, varias) : '') + '</p>' + ligacaoLoja);
+          '<p>' + T.mbEmail + (dia ? ' ' + T.mbGuardada(dia, varias) : '') + '</p>' +
+          // «Pagar de outra forma»: só com a chave (o endereço da Stripe e o do email têm-na; o ?s= sozinho não)
+          (chaveQ ? '<p>' + T.trocarNota(varias) + '</p><p><button type="button" class="botao botao--secundario" data-trocar>' + T.trocar + '</button></p>' +
+            '<p data-trocar-erro role="status" hidden></p>' : '') + ligacaoLoja);
+        var bt = chaveQ && $('[data-trocar]', corpoQ);
+        if (bt) bt.addEventListener('click', function () { trocarPagamento(e, chaveQ, bt); });
       }
       else if (e.estado === 'expirou' || e.estado === 'falhou') mostrar('<p>' + T.naoFeito(umaPeca()) + '</p>' + ligacaoPedido);
       else if (e.estado === 'anulada') mostrar('<p>' + T.anulada + '</p>');
       else if (e.estado === 'reembolsada') mostrar('<p>' + T.reembolsada + '</p>');
       else mostrar('<p>' + (tentativa < 8 ? T.aConfirmar : T.semConfirmacao) + '</p>');
+    };
+    // A pessoa tem a referência Multibanco e quer pagar com cartão ou MB WAY: o Worker cancela a referência na Stripe e
+    // solta a reserva; as peças da encomenda voltam ao pedido (juntas às que lá estiverem) e a pessoa vai para o pedido.
+    // Pagou entretanto: mostra-se a encomenda paga. Sem a certeza de que a referência caiu: diz-se, e fica tudo como estava.
+    var trocarPagamento = function (e, chaveQ, bt) {
+      var erro = $('[data-trocar-erro]', corpoQ);
+      bt.disabled = true;
+      if (erro) erro.hidden = true;
+      desistir(chaveQ.e, chaveQ.c, true).then(function (j) {
+        if (j && (j.estado === 'expirou' || j.estado === 'falhou')) {
+          var l = ler();
+          (e.linhas || []).forEach(function (x) {
+            if (!x || typeof x.id !== 'string') return;
+            var op = x.opcao || null;
+            var ja = l.find(function (i) { return i.id === x.id && (i.opcao || null) === op; });
+            if (ja) ja.qtd = Math.max(ja.qtd || 1, x.qtd || 1); else l.push({ id: x.id, opcao: op, qtd: x.qtd || 1 });
+          });
+          gravar(l);
+          location.href = BASE + (EN ? '/order/' : '/pedido/');
+        } else if (j && (j.feita === true || j.estado !== 'pendente')) ver(chaveQ.consulta, 1);
+        else {
+          bt.disabled = false;
+          if (erro) { erro.textContent = T.trocarFalhou; erro.hidden = false; }
+        }
+      });
     };
     var diaQ = function (segundos) { return diaDeData(new Date(segundos * 1000)); };
     // o webhook da Stripe chega em segundos: enquanto não chega, pergunta-se outra vez, até 8 vezes
@@ -636,7 +673,8 @@
       fetch(API + '/encomenda?' + consulta)
         .then(function (r) { return r.ok ? r.json() : Promise.reject(r.status); })
         .then(function (e) {
-          desenharQ(e, tentativa, devolvida);
+          var qp = new URLSearchParams(consulta);
+          desenharQ(e, tentativa, devolvida, qp.get('e') && qp.get('c') ? { e: qp.get('e'), c: qp.get('c'), consulta: consulta } : null);
           if (e.estado === 'pendente' && !e.multibanco && tentativa < 8) outraVez();
         })
         .catch(function (estado) {
@@ -662,8 +700,9 @@
   }
   // POST /encomenda/desistir: texto simples (um pedido «simples» do CORS: nunca precisa de preflight, que com o keepalive não
   // está provado no WebKit nem no Firefox); o Worker lê o corpo como JSON seja qual for o tipo. → Promise do corpo, ou null.
-  function desistir(e, c) {
-    return fetch(API + '/encomenda/desistir', { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=UTF-8' }, body: JSON.stringify({ e: e, c: c }), keepalive: true })
+  function desistir(e, c, trocar) {
+    var corpo = trocar ? { e: e, c: c, trocar: true } : { e: e, c: c };
+    return fetch(API + '/encomenda/desistir', { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=UTF-8' }, body: JSON.stringify(corpo), keepalive: true })
       .then(function (r) { return r.ok ? r.json() : null; })
       .catch(function () { return null; });
   }

@@ -81,13 +81,14 @@ test('um pagamento atrasado nunca rebaixa um estado', () => {
   assert.equal(razaoParaNao(anulada, 'paga'), 'Uma encomenda «anulada» não muda mais de estado.');
 });
 
+// a peça (id e opção) vai na vista: o «Pagar de outra forma» da página da encomenda põe-na outra vez no pedido
 test('a vista pública não leva nome, email, telefone, morada nem notas', () => {
   const enc = nova();
   enc.stripe = { multibanco: { entidade: '12345', referencia: '123 456 789', valor: 3000, validade: 1800600000, url: 'https://payments.stripe.com/multibanco/voucher/x' } };
   const v = vistaPublica(enc);
   assert.deepEqual(v, {
     id: enc.id, estado: 'pendente', lingua: 'pt', entrega: 'envio',
-    linhas: [{ nome: 'Prato', qtd: 2, preco: 1250 }], subtotal: 2500, portes: 500, total: 3000,
+    linhas: [{ id: 'prato', opcao: null, nome: 'Prato', qtd: 2, preco: 1250 }], subtotal: 2500, portes: 500, total: 3000,
     multibanco: { entidade: '12345', referencia: '123 456 789', valor: 3000, validade: 1800600000, url: 'https://payments.stripe.com/multibanco/voucher/x' },
   });
   const texto = JSON.stringify(v);

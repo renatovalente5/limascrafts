@@ -241,7 +241,8 @@ export function vistaPublica(enc) {
     estado: enc.estado,
     lingua: enc.lingua,
     entrega: enc.entrega,
-    linhas: (enc.linhas || []).map((l) => ({ nome: l.nome, qtd: l.qtd, preco: l.preco })),
+    // a peça (id e opção) vai para o «Pagar de outra forma» a pôr outra vez no pedido; nada de pessoal
+    linhas: (enc.linhas || []).map((l) => ({ id: l.id, opcao: l.opcao ?? null, nome: l.nome, qtd: l.qtd, preco: l.preco })),
     subtotal: enc.subtotal,
     portes: enc.portes,
     total: enc.total,

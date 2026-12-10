@@ -563,6 +563,42 @@ const COM_S = `e=${ID_ENC}&c=${CHAVE}&s=cs_test_abcdefghijk`;
 const cestoDe = (page) => page.evaluate(() => JSON.parse(localStorage.getItem('limascrafts:pedido') || '[]').length);
 const MB_DE = (extra = {}) => dizEncomenda({ estado: 'pendente', multibanco: { entidade: '12345', referencia: '123456789', valor: 1550, validade: Math.floor(Date.UTC(2026, 11, 20, 12) / 1000), url: null }, ...extra });
 
+// «Pagar de outra forma» (10 dez 2026): quem já tem a referência Multibanco muda de ideias; sem isto a peça ficava presa
+// até a referência caducar, até para a própria pessoa
+await prova('/encomenda/ com Multibanco: «Pagar de outra forma» cancela a referência e põe as peças outra vez no pedido', async ({ page, ctx }) => {
+  await semear(ctx, CESTO);
+  api.respostas['GET /encomenda'] = [200, MB_DE({ linhas: [{ id: A.id, opcao: null, nome: 'A', qtd: 2, preco: 1000 }, { id: B.id, opcao: null, nome: 'B', qtd: 1, preco: 500 }] })];
+  api.respostas['POST /encomenda/desistir'] = [200, { estado: 'expirou' }];
+  await page.goto(`${SITE}/encomenda/?${COM_S}`);
+  await page.waitForFunction(() => document.querySelector('section[data-encomenda]').textContent.includes('12345'));
+  assert.equal(await cestoDe(page), 0, 'com a referência, o cesto esvaziou');
+  const t = (await texto(page, 'section[data-encomenda]')).replace(/\s+/g, ' ');
+  assert.ok(t.includes('Prefere pagar com cartão ou MB WAY? Cancelo esta referência e as peças voltam ao seu pedido.'), t);
+  await page.click('section[data-encomenda] button[data-trocar]');
+  await page.waitForURL(`${SITE}/pedido/`);
+  const p = pedidosDe('POST /encomenda/desistir');
+  assert.equal(p.length, 1);
+  assert.deepEqual(p[0].corpo, { e: ID_ENC, c: CHAVE, trocar: true });
+  assert.deepEqual(await page.evaluate(() => JSON.parse(localStorage.getItem('limascrafts:pedido'))), [linha(A, 2), linha(B)]);
+  await page.waitForSelector(`${FORM}:not([hidden])`);
+});
+
+await prova('«Pagar de outra forma»: sem a certeza de que a referência caiu, diz-o e fica; só com ?s= (sem a chave) não aparece', async ({ page, ctx }) => {
+  await semear(ctx, CESTO);
+  api.respostas['GET /encomenda'] = [200, MB_DE()];
+  api.respostas['POST /encomenda/desistir'] = [200, { estado: 'pendente' }];
+  await page.goto(`${SITE}/encomenda/?${COM_S}`);
+  await page.waitForSelector('section[data-encomenda] button[data-trocar]');
+  await page.click('section[data-encomenda] button[data-trocar]');
+  await page.waitForFunction(() => document.querySelector('section[data-encomenda]').textContent.includes('Não consegui cancelar a referência agora'));
+  assert.ok(page.url().startsWith(`${SITE}/encomenda/`), page.url());
+  assert.equal(await page.isEnabled('section[data-encomenda] button[data-trocar]'), true);
+  assert.equal(await cestoDe(page), 0);
+  await page.goto(`${SITE}/encomenda/?s=cs_test_abcdefghijk`);
+  await page.waitForFunction(() => document.querySelector('section[data-encomenda]').textContent.includes('12345'));
+  assert.equal(await page.$('section[data-encomenda] button[data-trocar]'), null, 'sem a chave não há botão');
+});
+
 await prova('o cesto: um link do email (?e=&c=, sem s) de uma encomenda paga deixa-o como está', async ({ page, ctx }) => {
   await semear(ctx, CESTO);
   api.respostas['GET /encomenda'] = [200, dizEncomenda()];
@@ -695,14 +731,14 @@ await prova('o «Voltar» do browser fecha a página da Stripe; o próximo «Enc
   assert.ok(c[1].chegou >= d[0].respondido, 'o 2.º /checkout só depois de o desistir responder');
 });
 
-await prova('o «Voltar»: se o desistir diz «feita» (com a sessão), vai para a página da encomenda com ?s=', async ({ page, ctx }) => {
+await prova('o «Voltar»: se o desistir diz «feita» (com a sessão), vai para a página da encomenda com ?e=&c=&s=', async ({ page, ctx }) => {
   await irParaAStripe(page, ctx);
   api.respostas['POST /encomenda/desistir'] = [200, { estado: 'paga', feita: true, s: 'cs_test_abcdefghijk' }];
   api.respostas['GET /encomenda'] = [200, dizEncomenda()];
   await page.goBack();
-  await page.waitForURL(`${SITE}/encomenda/?s=cs_test_abcdefghijk`);
+  await page.waitForURL(`${SITE}/encomenda/?e=${ID_ENC}&c=${CHAVE}&s=cs_test_abcdefghijk`);
   await page.waitForFunction(() => document.querySelector('section[data-encomenda]').textContent.includes('Obrigada'));
-  assert.deepEqual(pedidosDe('GET /encomenda')[0].consulta, { s: 'cs_test_abcdefghijk' });
+  assert.deepEqual(pedidosDe('GET /encomenda')[0].consulta, { e: ID_ENC, c: CHAVE, s: 'cs_test_abcdefghijk' });
 });
 
 await prova('chegar a /encomenda/ esquece o checkout: o pedido, aberto depois, não chama o desistir', async ({ page, ctx }) => {

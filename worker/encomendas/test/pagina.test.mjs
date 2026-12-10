@@ -20,6 +20,7 @@ async function registar(env, sobre = {}) {
   return { encomenda: r.json.encomenda, chave: r.json.chave, sessao: (await lerEncomenda(env, r.json.encomenda)).stripe.session_id };
 }
 const desistir = (env, x) => pedir(worker, env, 'POST', '/encomenda/desistir', { corpo: { e: x.encomenda, c: x.chave } });
+const trocar = (env, x) => pedir(worker, env, 'POST', '/encomenda/desistir', { corpo: { e: x.encomenda, c: x.chave, trocar: true } });
 const silenciar = (t) => t.mock.method(console, 'error', () => {});
 const falhaDaStripe = () => Response.json({ error: { message: 'em baixo' } }, { status: 500 });
 
@@ -174,4 +175,59 @@ test('desistir quando a encomenda muda entre a leitura e a escrita: nada se muda
   assert.equal(feito, true);
   assert.equal((await lerEncomenda(env, x.encomenda)).estado, 'paga');
   assert.equal((await livroDeEnsaio(env).estado(['prato'])).prato.reservadas, 1, 'não se liberta uma peça paga');
+});
+
+/* ---------------------------------------------------------------- POST /encomenda/desistir com «trocar»
+   O «Pagar de outra forma» da página da encomenda: quem já tem a referência Multibanco muda de ideias. A referência
+   cancela-se na Stripe e a reserva sai; sem isto, a peça ficava presa até a referência caducar (até 7 dias), até para
+   a própria pessoa. */
+
+test('trocar: o Multibanco com a referência cancela-se na Stripe, a encomenda fica expirou e a peça volta a poder comprar-se', async () => {
+  const env = cenario();
+  const x = await registar(env, { linhas: [{ id: 'copo', qtd: 1, opcao: null }], pagamento: 'multibanco' });
+  rede.stripe.completar(x.sessao, { paga: false, pi: 'pi_mb_trocar' });
+  await livroDeEnsaio(env).estender(x.encomenda, Date.now() + 7 * 86400_000);
+  // sem a chave certa não mexe
+  assert.equal((await pedir(worker, env, 'POST', '/encomenda/desistir', { corpo: { e: x.encomenda, c: 'A'.repeat(20), trocar: true } })).status, 404);
+  // a pessoa já não consegue pagar a mesma peça com o cartão (a reserva é dela)
+  assert.equal((await pedir(worker, env, 'POST', '/checkout', { corpo: pedidoValido({ linhas: [{ id: 'copo', qtd: 1, opcao: null }] }) })).status, 409);
+  const r = await trocar(env, x);
+  assert.deepEqual(r.json, { estado: 'expirou' });
+  assert.deepEqual(rede.stripe.canceladas, ['pi_mb_trocar']);
+  const enc = await lerEncomenda(env, x.encomenda);
+  assert.deepEqual(enc.historico.at(-1), { em: enc.historico.at(-1).em, estado: 'expirou', por: 'cliente', nota: 'Cancelou o pagamento para pagar de outra forma.' });
+  assert.deepEqual(await livroDeEnsaio(env).estado(['copo']), {});
+  assert.equal(env.EMAIL.enviados.length, 0, 'sem emails');
+  assert.deepEqual((await trocar(env, x)).json, { estado: 'expirou' }, 'repetir não muda nada');
+  // e agora paga-se com o cartão
+  assert.equal((await pedir(worker, env, 'POST', '/checkout', { corpo: pedidoValido({ linhas: [{ id: 'copo', qtd: 1, opcao: null }] }) })).status, 200);
+});
+
+test('trocar: pago entretanto, não mexe; a Stripe sem certeza, fica como estava', async (t) => {
+  silenciar(t);
+  const env = cenario();
+  // pagou a referência nesse instante: a sessão diz «paid»
+  let x = await registar(env, { linhas: [{ id: 'copo', qtd: 1, opcao: null }], pagamento: 'multibanco' });
+  rede.stripe.completar(x.sessao, { paga: true });
+  assert.deepEqual((await trocar(env, x)).json, { estado: 'paga', feita: true, s: x.sessao });
+  assert.equal((await lerEncomenda(env, x.encomenda)).estado, 'pendente', 'o webhook é que marca');
+  assert.equal((await livroDeEnsaio(env).estado(['copo'])).copo.reservadas, 1);
+  assert.deepEqual(rede.stripe.canceladas, []);
+  // a Stripe não cancela e o PaymentIntent continua por pagar: sem certeza, nada muda
+  // (outro email: a 1.ª, paga mas ainda por gravar, conta como o Multibanco aberto deste)
+  x = await registar(env, { linhas: [{ id: 'vaso', qtd: 1, opcao: null }], pagamento: 'multibanco', cliente: { ...pedidoValido().cliente, email: 'outra.pessoa@exemplo.pt' } });
+  rede.stripe.completar(x.sessao, { paga: false, pi: 'pi_mb_preso' });
+  rede.stripe.pis.set('pi_mb_preso', { id: 'pi_mb_preso', status: 'requires_action' });
+  rede.stripe.falhas.cancelar = falhaDaStripe;
+  assert.deepEqual((await trocar(env, x)).json, { estado: 'pendente' });
+  assert.equal((await lerEncomenda(env, x.encomenda)).estado, 'pendente');
+  assert.equal((await livroDeEnsaio(env).estado(['vaso'])).vaso.reservadas, 1);
+});
+
+test('trocar numa página da Stripe ainda aberta: fecha-a, como o desistir', async () => {
+  const env = cenario();
+  const x = await registar(env);
+  assert.deepEqual((await trocar(env, x)).json, { estado: 'expirou' });
+  assert.equal(rede.stripe.sessoes.get(x.sessao).status, 'expired');
+  assert.deepEqual(await livroDeEnsaio(env).estado(['prato']), {});
 });
