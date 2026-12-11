@@ -20,7 +20,7 @@ import { WorkerEntrypoint } from 'cloudflare:workers';
 import { livroDe } from './objecto.js';
 import { anularPendente } from './anular.js';
 import { RE_PECA } from './validar.js';
-import { listarEncomendas, verEncomenda, mudarNoPainel } from './painel.js';
+import { listarEncomendas, verEncomenda, mudarNoPainel, reembolsarNoPainel } from './painel.js';
 
 const MAX_IDS = 50;
 const limpar = (por) => (typeof por === 'string' ? por.trim().slice(0, 160) : '') || 'painel';
@@ -48,6 +48,10 @@ export class Loja extends WorkerEntrypoint {
 
   async mudarEstado(id, pedido) {
     return mudarNoPainel(this.env, id, pedido || {});
+  }
+
+  async reembolsar(id, pedido) {
+    return reembolsarNoPainel(this.env, id, pedido || {});
   }
 
   async anularPendentesDe(peca, cabem, por) {

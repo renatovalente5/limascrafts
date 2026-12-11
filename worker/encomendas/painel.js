@@ -4,7 +4,9 @@
  * A LISTA faz-se SÓ dos metadados das chaves `order:` do KV (o `metadadosDe`): ler cada encomenda esgotava os
  * subpedidos de um pedido. Por isso uma mudança de estado pode levar até um minuto a chegar à lista. A FICHA lê a
  * encomenda de agora e nunca leva a `chave` (a da página pública). */
-import { ESTADOS, RE_ID, lerEncomenda, alterarEncomenda, mudarEstado, razaoParaNao } from './encomenda.js';
+import { ESTADOS, RE_ID, lerEncomenda, alterarEncomenda, mudarEstado, razaoParaNao, anotarHistorico } from './encomenda.js';
+import { stripeFetch } from './stripe.js';
+import { eur } from './email.js';
 import { anularPendente } from './anular.js';
 import { avisarUmaVez } from './webhook.js';
 
@@ -141,4 +143,59 @@ export async function mudarNoPainel(env, id, pedido) {
     }
   }
   return { ok: true, encomenda: semChave((await lerEncomenda(env, id)) || r.enc), email };
+}
+
+/* ---------------------------------------------------------------- reembolsar */
+
+/* O que ainda falta devolver, em cêntimos: o total menos o que a Stripe diz que já voltou. Só conta se a Stripe
+   confirmou o pagamento (`pago_em`); senão não há nada a devolver. */
+export function porDevolver(enc) {
+  const s = (enc && enc.stripe) || {};
+  if (!s.pago_em) return 0;
+  return Math.max(0, (Number(enc.total) || 0) - (Number(s.reembolsado_cents) || 0));
+}
+
+const RECUSA_SEM_STRIPE = 'Esta encomenda não foi paga pela Stripe: não há nada a devolver.';
+const RECUSA_JA_REEMBOLSADA = 'Esta encomenda já foi reembolsada.';
+const RECUSA_PERMISSAO = 'A Stripe não deixou: a chave da loja não tem a permissão dos reembolsos. Fala com o Renato.';
+const recusa = (erro) => ({ ok: false, motivo: 'recusado', erro });
+
+/* → { ok: true, encomenda } ou { ok: false, motivo: 'nao-existe' | 'recusado', erro? }. Devolve tudo o que falta
+   devolver (os parciais fazem-se na Stripe). A Idempotency-Key leva o que já estava devolvido: dois toques seguidos
+   pedem o mesmo reembolso e a Stripe só o faz uma vez. O estado NÃO muda aqui: só o webhook (`charge.refunded`) a põe
+   «reembolsada». A Stripe chama-se fora do alterarEncomenda, que só grava o que ela respondeu. */
+export async function reembolsarNoPainel(env, id, pedido) {
+  if (typeof id !== 'string' || !RE_ID.test(id)) return { ok: false, motivo: 'nao-existe' };
+  const por = limparPor(pedido && typeof pedido === 'object' ? pedido.por : '');
+  const enc = await lerEncomenda(env, id);
+  if (!enc) return { ok: false, motivo: 'nao-existe' };
+  const s = enc.stripe || {};
+  if (!s.pago_em || !s.payment_intent) return recusa(RECUSA_SEM_STRIPE);
+  const valor = porDevolver(enc);
+  if (enc.estado === 'reembolsada' || valor <= 0) return recusa(RECUSA_JA_REEMBOLSADA);
+  const devolvido = Number(s.reembolsado_cents) || 0;
+
+  let re;
+  try {
+    re = await stripeFetch(env, '/refunds', {
+      body: { payment_intent: s.payment_intent, reason: 'requested_by_customer', metadata: { encomenda: id } },
+      idempotencyKey: `reembolso-${id}-${devolvido}`,
+    });
+  } catch (e) {
+    // Sem `status` não foi a Stripe a recusar (rede, avaria): isso atira-se.
+    if (!e || typeof e.status !== 'number') throw e;
+    console.error('REEMBOLSO RECUSADO', id, e.status, e.codigo || '', String(e.message || '').slice(0, 200));
+    if (e.status === 401 || e.status === 403 || /permission/i.test(String(e.message || ''))) return recusa(RECUSA_PERMISSAO);
+    return recusa(`A Stripe recusou o reembolso: ${String(e.message || '').slice(0, 200)}`);
+  }
+
+  const em = new Date().toISOString();
+  const r = await alterarEncomenda(env, id, (x) => {
+    x.stripe = x.stripe || {};
+    x.stripe.reembolso = { id: re && re.id, estado: re && re.status, valor_cents: valor, devolvido_antes: devolvido, pedido_em: em, por };
+    anotarHistorico(x, { por, nota: `Reembolso de ${eur(valor)} pedido à Stripe.`, em });
+    return { mudou: true };
+  });
+  if (!r.enc) return { ok: false, motivo: 'nao-existe' };
+  return { ok: true, encomenda: semChave(r.enc) };
 }

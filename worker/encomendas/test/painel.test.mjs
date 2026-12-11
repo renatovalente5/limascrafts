@@ -3,7 +3,7 @@
 import { test, afterEach } from 'node:test';
 import assert from 'node:assert/strict';
 import { Loja } from '../loja.js';
-import { listarEncomendas, verEncomenda, mudarNoPainel, POR_PAGINA } from '../painel.js';
+import { listarEncomendas, verEncomenda, mudarNoPainel, reembolsarNoPainel, porDevolver, POR_PAGINA } from '../painel.js';
 import { criarEncomenda, gravarEncomenda, mudarEstado, novaChave, chaveKV, lerEncomenda } from '../encomenda.js';
 import worker from '../index.js';
 import { envFalso, clienteValido, pedidoValido, peca, redeFalsa, lojaDeEnsaio, painelFalso, PORTES, encomendar, livroDeEnsaio, lerLivro } from './ajuda.mjs';
@@ -304,4 +304,120 @@ test('a Loja.mudarEstado só chama o mudarNoPainel', async () => {
   const r = await loja(env).mudarEstado('LC-20261210-AAAAAA', { estado: 'enviada', de: 'paga', por: POR });
   assert.equal(r.ok, true);
   assert.deepEqual(await loja(env).mudarEstado('LC-20261210-AAAAAA', null), { ok: false, motivo: 'valor' });
+});
+
+/* ---------------------------------------------------------------- reembolsar */
+
+const ID_R = 'LC-20261210-RRRRRR';
+/* Uma encomenda que a Stripe confirmou como paga (1 700 cêntimos), com o que já foi devolvido. */
+async function paga(env, { devolvido = 0, estado = 'paga', pi = 'pi_teste_1', pagoEm = hora(5) } = {}) {
+  const enc = await nova(env, ID_R, { estado });
+  enc.stripe = { ...(enc.stripe || {}), ...(pagoEm ? { pago_em: pagoEm } : {}), ...(pi ? { payment_intent: pi } : {}), ...(devolvido ? { reembolsado_cents: devolvido } : {}) };
+  await gravarEncomenda(env, enc);
+  return enc;
+}
+const RECUSA_SEM_STRIPE = 'Esta encomenda não foi paga pela Stripe: não há nada a devolver.';
+
+test('reembolsar uma paga: POST /v1/refunds com o payment_intent e a Idempotency-Key reembolso-LC-…-0', async () => {
+  rede = redeFalsa();
+  const env = envFalso();
+  await paga(env);
+  const r = await reembolsarNoPainel(env, ID_R, { por: POR });
+  assert.equal(r.ok, true);
+  assert.ok(!('chave' in r.encomenda));
+  assert.equal(r.encomenda.estado, 'paga', 'o estado só muda no webhook');
+  const p = rede.stripe.pedidos.filter((x) => x.caminho === '/refunds');
+  assert.equal(p.length, 1);
+  assert.equal(p[0].metodo, 'POST');
+  assert.equal(p[0].idem, `reembolso-${ID_R}-0`);
+  assert.equal(p[0].params.get('payment_intent'), 'pi_teste_1');
+  assert.equal(p[0].params.get('reason'), 'requested_by_customer');
+  assert.equal(p[0].params.get('metadata[encomenda]'), ID_R);
+  const enc = await lerEncomenda(env, ID_R);
+  const re = enc.stripe.reembolso;
+  assert.deepEqual([re.id, re.estado, re.valor_cents, re.devolvido_antes, re.por], [rede.stripe.reembolsos[0].id, 'succeeded', 1700, 0, POR]);
+  assert.ok(re.pedido_em);
+  const h = enc.historico.at(-1);
+  assert.equal(h.nota, 'Reembolso de 17,00 € pedido à Stripe.');
+  assert.equal(h.por, POR);
+  assert.equal(h.estado, 'paga');
+});
+
+test('dois pedidos seguidos levam a mesma Idempotency-Key', async () => {
+  rede = redeFalsa();
+  const env = envFalso();
+  await paga(env);
+  await reembolsarNoPainel(env, ID_R, { por: POR });
+  await reembolsarNoPainel(env, ID_R, { por: POR });
+  const chaves = rede.stripe.pedidos.filter((x) => x.caminho === '/refunds').map((x) => x.idem);
+  assert.deepEqual(chaves, [`reembolso-${ID_R}-0`, `reembolso-${ID_R}-0`]);
+});
+
+test('depois de um reembolso parcial de 5 €, devolve o resto, com a chave reembolso-LC-…-500', async () => {
+  rede = redeFalsa();
+  const env = envFalso();
+  await paga(env, { devolvido: 500 });
+  const r = await reembolsarNoPainel(env, ID_R, { por: POR });
+  assert.equal(r.ok, true);
+  assert.equal(rede.stripe.pedidos.find((x) => x.caminho === '/refunds').idem, `reembolso-${ID_R}-500`);
+  const enc = await lerEncomenda(env, ID_R);
+  assert.deepEqual([enc.stripe.reembolso.valor_cents, enc.stripe.reembolso.devolvido_antes], [1200, 500]);
+  assert.equal(enc.historico.at(-1).nota, 'Reembolso de 12,00 € pedido à Stripe.');
+  assert.equal(porDevolver(enc), 1200, 'o que a Stripe devolveu só se soma no webhook');
+});
+
+test('uma pendente, ou uma sem pago_em: recusado, sem chamar a Stripe', async () => {
+  rede = redeFalsa();
+  const env = envFalso();
+  await nova(env, 'LC-20261210-AAAAAA');
+  assert.deepEqual(await reembolsarNoPainel(env, 'LC-20261210-AAAAAA', { por: POR }), { ok: false, motivo: 'recusado', erro: RECUSA_SEM_STRIPE });
+  await paga(env, { pagoEm: null });
+  assert.deepEqual(await reembolsarNoPainel(env, ID_R, { por: POR }), { ok: false, motivo: 'recusado', erro: RECUSA_SEM_STRIPE });
+  const env2 = envFalso();
+  await paga(env2, { pi: null });
+  assert.deepEqual(await reembolsarNoPainel(env2, ID_R, { por: POR }), { ok: false, motivo: 'recusado', erro: RECUSA_SEM_STRIPE });
+  assert.deepEqual(await reembolsarNoPainel(env, 'LC-20261210-ZZZZZZ', { por: POR }), { ok: false, motivo: 'nao-existe' });
+  assert.equal(rede.stripe.pedidos.length, 0);
+});
+
+test('já reembolsada: recusado', async () => {
+  rede = redeFalsa();
+  const env = envFalso();
+  await paga(env, { estado: 'reembolsada', devolvido: 1700 });
+  assert.deepEqual(await reembolsarNoPainel(env, ID_R, { por: POR }), { ok: false, motivo: 'recusado', erro: 'Esta encomenda já foi reembolsada.' });
+  const env2 = envFalso();
+  await paga(env2, { devolvido: 1700 });
+  assert.deepEqual(await reembolsarNoPainel(env2, ID_R, { por: POR }), { ok: false, motivo: 'recusado', erro: 'Esta encomenda já foi reembolsada.' });
+  assert.equal(rede.stripe.pedidos.length, 0);
+});
+
+test('a Stripe a dizer 403: a frase da permissão', async (t) => {
+  t.mock.method(console, 'error', () => {});
+  rede = redeFalsa();
+  const env = envFalso();
+  await paga(env);
+  rede.stripe.falhas.reembolso = () => Response.json({ error: { message: 'The provided key does not have the required permissions.' } }, { status: 403 });
+  const r = await reembolsarNoPainel(env, ID_R, { por: POR });
+  assert.deepEqual(r, { ok: false, motivo: 'recusado', erro: 'A Stripe não deixou: a chave da loja não tem a permissão dos reembolsos. Fala com o Renato.' });
+  rede.stripe.falhas.reembolso = () => Response.json({ error: { message: 'This key lacks permission to create refunds.' } }, { status: 400 });
+  assert.equal((await reembolsarNoPainel(env, ID_R, { por: POR })).erro, 'A Stripe não deixou: a chave da loja não tem a permissão dos reembolsos. Fala com o Renato.');
+  assert.equal((await lerEncomenda(env, ID_R)).stripe.reembolso, undefined, 'nada fica gravado');
+});
+
+test('outra recusa da Stripe: a mensagem dela, até 200 caracteres', async (t) => {
+  t.mock.method(console, 'error', () => {});
+  rede = redeFalsa();
+  const env = envFalso();
+  await paga(env);
+  rede.stripe.falhas.reembolso = () => Response.json({ error: { message: 'x'.repeat(300) } }, { status: 400 });
+  const r = await reembolsarNoPainel(env, ID_R, { por: POR });
+  assert.deepEqual(r, { ok: false, motivo: 'recusado', erro: `A Stripe recusou o reembolso: ${'x'.repeat(200)}` });
+});
+
+test('a Loja.reembolsar só chama o reembolsarNoPainel', async () => {
+  rede = redeFalsa();
+  const env = envFalso();
+  await paga(env);
+  assert.equal((await loja(env).reembolsar(ID_R, { por: POR })).ok, true);
+  assert.deepEqual(await loja(env).reembolsar('LC-20261210-ZZZZZZ', null), { ok: false, motivo: 'nao-existe' });
 });
