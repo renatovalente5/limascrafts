@@ -178,6 +178,22 @@ a { text-underline-offset: .18em; text-decoration-thickness: 1.5px; }
 }
 
 /* ——— as categorias em pastilhas redondas (fotografia + nome) ——— */
+/* As categorias no início: a fotografia redonda (largura e altura iguais, sem aspect-ratio, que no Safari com
+   padding dá ovais) e o nome por baixo; 3 por linha no telemóvel, as 9 numa linha no computador */
+.categorias { padding-top: clamp(36px, 5vw, 64px); }
+.categorias__titulo { margin-bottom: 18px; }
+.cats { display: grid; grid-template-columns: repeat(3, 1fr); gap: 20px 10px; list-style: none; margin: 0; padding: 0; }
+.cat { --d: clamp(86px, 25vw, 116px); display: flex; flex-direction: column; align-items: center; gap: 9px; color: var(--tinta); font-weight: 600; font-size: 15.5px; line-height: 1.2; text-align: center; text-decoration: none; }
+.cat__foto { flex: none; width: var(--d); height: var(--d); border-radius: 50%; overflow: hidden; background: var(--ceu); box-shadow: 0 0 0 3px var(--ceu); transition: transform .3s, box-shadow .2s; }
+.cat__foto img { width: 100%; height: 100%; object-fit: cover; }
+@media (hover: hover) {
+  .cat:hover .cat__nome { text-decoration: underline; }
+  .cat:hover .cat__foto { transform: rotate(-6deg); box-shadow: 0 0 0 3px var(--turquesa); }
+}
+.cat:focus-visible { outline: none; }
+.cat:focus-visible .cat__foto { box-shadow: 0 0 0 3px var(--turquesa-funda); }
+@media (min-width: 761px) { .cats { grid-template-columns: repeat(9, 1fr); gap: 12px; } .cat { font-size: 15px; } }
+
 .tipos { position: relative; max-width: var(--largura); margin: clamp(18px, 2.5vw, 32px) auto 0; padding: 0 var(--margem); overflow-x: auto; scroll-padding-inline: var(--margem); scrollbar-width: none; }
 .tipos::-webkit-scrollbar { display: none; }
 .tipos__fila { display: flex; gap: 10px; width: max-content; margin: 0 auto; list-style: none; padding: 0; }

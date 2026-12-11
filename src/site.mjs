@@ -164,6 +164,19 @@ function pastilhasCategorias(atualCat, { loja = false } = {}) {
 </nav>`;
 }
 
+/** As categorias no início, todas à vista e grandes (pedido da Clarisa a 11 dez 2026: «já vi pessoas a tentarem
+ * encontrar as categorias»): a fotografia redonda e o nome por baixo, 3 por linha no telemóvel e as 9 numa linha no
+ * computador, com o título «Categorias». A loja continua com as pastilhas (pastilhasCategorias). */
+function categoriasDoInicio() {
+  const item = (c) => `<li><a class="cat" href="${urlCategoria(c)}"><span class="cat__foto">${foto(c.foto, { alt: '', sizes: '120px' })}</span><span class="cat__nome">${esc(tx(c, 'nome'))}</span></a></li>`;
+  return `<section class="seccao categorias" aria-labelledby="t-cats">
+  <h2 id="t-cats" class="seccao__titulo categorias__titulo">${t('Categorias')}</h2>
+  <ul class="cats">
+    ${categorias.map(item).join('\n    ')}
+  </ul>
+</section>`;
+}
+
 /** Uma fila de cartões que desliza de lado (no computador, com uma barrinha de deslizar). */
 const fila = (lista, sizes, classe = '') => `<div class="faixa${classe ? ' ' + classe : ''}">
     ${lista.map((p) => cartaoPeca(p, { sizes })).join('\n    ')}
@@ -200,7 +213,7 @@ function inicio() {
   </div>
 </section>
 
-${pastilhasCategorias(null)}
+${categoriasDoInicio()}
 
 <section class="seccao preferidas" aria-labelledby="t-pref">
   <div class="seccao__cabeca">
