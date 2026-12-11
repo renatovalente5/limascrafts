@@ -1,6 +1,6 @@
 /* A ENTRADA `Loja`, a que o painel chama (ligação de serviço, RPC): o painel pergunta que peças estão reservadas por
- * quem paga no site, lê a lista e a ficha das encomendas e, quando a Clarisa vende uma peça por outro lado, anula as
- * encomendas pendentes que já não cabem.
+ * quem paga no site, lê a lista e a ficha das encomendas, muda o estado de uma, pede o reembolso à Stripe e, quando a
+ * Clarisa vende uma peça por outro lado, anula as encomendas pendentes que já não cabem.
  *
  *   reservasDe(ids)                      { [peca]: { qtd, ate } } só das peças com reservas pendentes (as vendidas não
  *                                        contam); até 50 ids, os inválidos e os repetidos saem.
@@ -11,7 +11,9 @@
  *                                        por página, das mais recentes (painel.js; só dos metadados do KV).
  *   mudarEstado(id, pedido)              { ok: true, encomenda, email } ou { ok: false, motivo, estado?, erro? }: o pedido é
  *                                        { estado, de, nota, por } (painel.js; o `de` é o estado que o ecrã mostrou).
- *   verEncomenda(id)                     a encomenda de agora, sem a `chave`; null se o id é inválido ou não existe.
+ *   reembolsar(id, pedido)               { ok: true, encomenda } ou { ok: false, motivo, erro? }: o pedido é { por };
+ *                                        pede à Stripe tudo o que falta devolver (painel.js; o estado só muda no webhook).
+ *   verEncomenda(id)                    a encomenda de agora, sem a `chave`; null se o id é inválido ou não existe.
  *
  * Cada encomenda só se anula com a certeza de que a Stripe fechou a página de pagamento (a sessão expirada, ou o
  * PaymentIntent do Multibanco cancelado). Se a Stripe deixa isso por saber, atira-se o erro (o painel diz «tenta outra

@@ -230,7 +230,7 @@ export function envFalso(extra = {}) {
 /* ---------------------------------------------------------------- a Stripe de faz-de-conta
    Guarda as sessões (cada uma com um id seu), os PaymentIntents, os reembolsos e os cancelamentos.
    `falhas.<o quê>` = uma função () => Response para fazer essa chamada falhar (sessao, expirar, ler, cancelar,
-   reembolso). */
+   reembolso). `estadoReembolso` é o `status` com que o reembolso volta (por omissão, 'succeeded'). */
 const erroStripe = (mensagem, status = 400) => Response.json({ error: { message: mensagem } }, { status });
 
 export function stripeFalsa() {
@@ -242,6 +242,7 @@ export function stripeFalsa() {
     canceladas: [],
     pedidos: [],
     falhas: {},
+    estadoReembolso: 'succeeded',
     /* A pessoa pagou (ou completou com o Multibanco, sem pagar): a sessão fica completa. */
     completar(id, { paga = true, pi = `pi_${id.slice(-6)}` } = {}) {
       const s = st.sessoes.get(id);
@@ -294,7 +295,7 @@ export function stripeFalsa() {
     }
     if (metodo === 'POST' && caminho === '/refunds') {
       const f = falha('reembolso'); if (f) return f;
-      const r = { id: `re_${++st.n}`, status: 'succeeded', params, idem };
+      const r = { id: `re_${++st.n}`, status: st.estadoReembolso, params, idem };
       st.reembolsos.push(r);
       return Response.json({ id: r.id, status: r.status, object: 'refund' });
     }

@@ -1,5 +1,6 @@
-/* O QUE O PAINEL LÊ E MUDA: a lista das encomendas, a ficha de uma e a mudança de estado. São funções (a entrada `Loja` chama-as por RPC): não há
- * HTTP nem segredo aqui.
+/* O QUE O PAINEL LÊ E MUDA: a lista das encomendas (listarEncomendas), a ficha de uma (verEncomenda), a mudança de
+ * estado (mudarEstado → mudarNoPainel) e o reembolso (reembolsar → reembolsarNoPainel). São funções (a entrada `Loja`
+ * chama-as por RPC): não há HTTP nem segredo aqui.
  *
  * A LISTA faz-se SÓ dos metadados das chaves `order:` do KV (o `metadadosDe`): ler cada encomenda esgotava os
  * subpedidos de um pedido. Por isso uma mudança de estado pode levar até um minuto a chegar à lista. A FICHA lê a
@@ -158,12 +159,16 @@ export function porDevolver(enc) {
 const RECUSA_SEM_STRIPE = 'Esta encomenda não foi paga pela Stripe: não há nada a devolver.';
 const RECUSA_JA_REEMBOLSADA = 'Esta encomenda já foi reembolsada.';
 const RECUSA_PERMISSAO = 'A Stripe não deixou: a chave da loja não tem a permissão dos reembolsos. Fala com o Renato.';
+const RECUSA_FALHOU = 'A Stripe não conseguiu fazer o reembolso. Fala com o Renato.';
 const recusa = (erro) => ({ ok: false, motivo: 'recusado', erro });
+/* Um reembolso que a Stripe já dá como perdido: nada voltou ao cliente. */
+const FALHADOS = new Set(['failed', 'canceled']);
 
 /* → { ok: true, encomenda } ou { ok: false, motivo: 'nao-existe' | 'recusado', erro? }. Devolve tudo o que falta
    devolver (os parciais fazem-se na Stripe). A Idempotency-Key leva o que já estava devolvido: dois toques seguidos
    pedem o mesmo reembolso e a Stripe só o faz uma vez. O estado NÃO muda aqui: só o webhook (`charge.refunded`) a põe
-   «reembolsada». A Stripe chama-se fora do alterarEncomenda, que só grava o que ela respondeu. */
+   «reembolsada». A Stripe chama-se fora do alterarEncomenda, que só grava o que ela respondeu. Um reembolso que ela
+   devolve `failed` ou `canceled` é recusa: não se grava nada (os outros, `pending` incluído, gravam-se). */
 export async function reembolsarNoPainel(env, id, pedido) {
   if (typeof id !== 'string' || !RE_ID.test(id)) return { ok: false, motivo: 'nao-existe' };
   const por = limparPor(pedido && typeof pedido === 'object' ? pedido.por : '');
@@ -187,6 +192,10 @@ export async function reembolsarNoPainel(env, id, pedido) {
     console.error('REEMBOLSO RECUSADO', id, e.status, e.codigo || '', String(e.message || '').slice(0, 200));
     if (e.status === 401 || e.status === 403 || /permission/i.test(String(e.message || ''))) return recusa(RECUSA_PERMISSAO);
     return recusa(`A Stripe recusou o reembolso: ${String(e.message || '').slice(0, 200)}`);
+  }
+  if (re && FALHADOS.has(re.status)) {
+    console.error('REEMBOLSO FALHADO', id, re.status);
+    return recusa(RECUSA_FALHOU);
   }
 
   const em = new Date().toISOString();

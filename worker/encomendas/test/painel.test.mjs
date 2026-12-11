@@ -414,6 +414,39 @@ test('outra recusa da Stripe: a mensagem dela, até 200 caracteres', async (t) =
   assert.deepEqual(r, { ok: false, motivo: 'recusado', erro: `A Stripe recusou o reembolso: ${'x'.repeat(200)}` });
 });
 
+test('um reembolso que a Stripe devolve como failed é recusa e não fica registado', async (t) => {
+  const erros = t.mock.method(console, 'error', () => {});
+  const RECUSA_FALHOU = 'A Stripe não conseguiu fazer o reembolso. Fala com o Renato.';
+  for (const estado of ['failed', 'canceled']) {
+    rede = redeFalsa();
+    const env = envFalso();
+    await paga(env);
+    const antes = (await lerEncomenda(env, ID_R)).historico.length;
+    rede.stripe.estadoReembolso = estado;
+    const r = await reembolsarNoPainel(env, ID_R, { por: POR });
+    assert.deepEqual(r, { ok: false, motivo: 'recusado', erro: RECUSA_FALHOU }, estado);
+    const enc = await lerEncomenda(env, ID_R);
+    assert.equal(enc.stripe.reembolso, undefined, `${estado}: nada fica gravado`);
+    assert.equal(enc.historico.length, antes, `${estado}: sem nota no histórico`);
+    const ultimo = erros.mock.calls.at(-1).arguments;
+    assert.ok(ultimo.includes(ID_R) && ultimo.includes(estado), `${estado}: o registo diz o número e o estado`);
+    assert.ok(!JSON.stringify(ultimo).includes('pi_teste_1') && !JSON.stringify(ultimo).includes(POR), `${estado}: e mais nada`);
+    rede.repor();
+  }
+  rede = null;
+  // Os outros estados ficam como estavam: gravados, com o estado que a Stripe deu.
+  for (const estado of ['pending', 'requires_action']) {
+    rede = redeFalsa();
+    const env = envFalso();
+    await paga(env);
+    rede.stripe.estadoReembolso = estado;
+    assert.equal((await reembolsarNoPainel(env, ID_R, { por: POR })).ok, true, estado);
+    assert.equal((await lerEncomenda(env, ID_R)).stripe.reembolso.estado, estado);
+    rede.repor();
+  }
+  rede = null;
+});
+
 test('a Loja.reembolsar só chama o reembolsarNoPainel', async () => {
   rede = redeFalsa();
   const env = envFalso();
