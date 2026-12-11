@@ -34,7 +34,14 @@ const lerPeca = (id) => JSON.parse(readFileSync(fPeca(id), 'utf8'));
 const gravarPeca = (id, p) => writeFileSync(fPeca(id), JSON.stringify(p, null, 2) + '\n');
 const categoriasDe = (p) => (Array.isArray(p.categorias) ? p.categorias : [p.categoria]).filter(Boolean);
 const idsDasPecas = () => readdirSync(join(copia, 'content/pecas')).filter((n) => n.endsWith('.json')).map((n) => n.slice(0, -5));
+/** Uma peça à venda escolhida no content/ da cópia (ela apaga peças no painel: nenhum id fixo); sem ela, falha com uma mensagem clara. */
+const escolher = (descricao, serve) => {
+  const id = idsDasPecas().sort().find((x) => { const p = lerPeca(x); return p.estado === 'a-venda' && Array.isArray(p.fotos) && p.fotos.length && serve(categoriasDe(p)); });
+  if (!id) throw new Error(`não há nenhuma peça à venda ${descricao} no content/: o cenário não se pode montar`);
+  return id;
+};
 const SO_NO_NATAL = () => idsDasPecas().filter((id) => { const c = categoriasDe(lerPeca(id)); return c.length === 1 && c[0] === 'natal'; });
+const umaFoto = () => lerPeca(escolher('(com fotografia)', () => true)).fotos[0];
 
 function reporConteudo() {
   rmSync(join(copia, 'content'), { recursive: true, force: true });
@@ -64,11 +71,7 @@ const stubPara = (c, destino) => certo(existe(c) && ehStubPara(pagina(c), destin
 const naoNoSitemap = (...partes) => { const s = pagina('sitemap.xml'); for (const p of partes) certo(!s.includes(p), `o sitemap ainda tem ${p}`); };
 const testarNaCopia = () => { try { return correr('node', ['scripts/testar.mjs', '_site']); } catch (e) { return saidaDe(e); } };
 /** Os círculos do início e as pastilhas da loja (os endereços das categorias à vista). */
-const nosCirculos = (id, lingua) => {
-  const h = pagina(lingua === 'en' ? 'en' : '');
-  const e = lingua === 'en' ? new RegExp(`href="/en/shop/[a-z0-9-]+/"`, 'g') : null;
-  return e ? h.includes(`/en/shop/${id}/`) : h.includes(`href="/loja/${id}/"`);
-};
+const nosCirculos = (id, lingua) => pagina(lingua === 'en' ? 'en' : '').includes(lingua === 'en' ? `/en/shop/${id}/` : `href="/loja/${id}/"`);
 const SLUG_EN = (id) => lerCategorias().find((c) => c.id === id)?.slug_en;
 
 function cenario(nome, preparar, conferir) {
@@ -115,7 +118,7 @@ cenario('natal escondido', () => { escondidaNoNatal(true); return SLUG_EN('natal
 });
 
 // ——— peças só no natal ———
-cenario('peças só no natal', () => { escondidaNoNatal(true); return SO_NO_NATAL(); }, (ids) => {
+cenario('peças só no natal', () => { escolher('só no natal', (c) => c.length === 1 && c[0] === 'natal'); escondidaNoNatal(true); return SO_NO_NATAL(); }, (ids) => {
   prova('peças só no natal: sem página, o endereço reencaminha para a loja (pt e en)', () => {
     certo(ids.length >= 5, `devia haver peças só no natal, há ${ids.length}`);
     for (const id of ids) {
@@ -141,7 +144,7 @@ cenario('peças só no natal', () => { escondidaNoNatal(true); return SO_NO_NATA
 // ——— uma peça em natal e parede fica ———
 cenario('peça em natal e parede', () => {
   escondidaNoNatal(true);
-  const id = 'anjo-com-azevinho';
+  const id = escolher('em «parede»', (c) => c.includes('parede'));
   const p = lerPeca(id); delete p.categoria; p.categorias = ['natal', 'parede'];
   p.estado = 'a-venda';
   gravarPeca(id, p);
@@ -178,7 +181,7 @@ cenario('natal escondido e reposto', () => { escondidaNoNatal(true); const l = l
 const NOVA = { id: 'ensaio', nome: 'Ensaio', curto: 'Ensaio', frase: 'Peças de ensaio.', foto: '', nome_en: 'Trial', curto_en: 'Trial', frase_en: 'Trial pieces.', slug_en: 'trial' };
 cenario('apagada', () => {
   const l = lerCategorias();
-  NOVA.foto = lerPeca('anjo-com-azevinho').fotos[0];
+  NOVA.foto = umaFoto();
   l.push({ ...NOVA });
   gravarCategorias(l);
   l[l.length - 1] = { id: NOVA.id, slug_en: NOVA.slug_en, apagada: true };
@@ -193,7 +196,7 @@ cenario('apagada', () => {
 });
 
 // ——— vazia ———
-cenario('vazia', () => { const l = lerCategorias(); NOVA.foto = lerPeca('anjo-com-azevinho').fotos[0]; l.push({ ...NOVA }); gravarCategorias(l); }, () => {
+cenario('vazia', () => { const l = lerCategorias(); NOVA.foto = umaFoto(); l.push({ ...NOVA }); gravarCategorias(l); }, () => {
   prova('vazia: sem círculo nem página; os dois endereços reencaminham para a loja', () => {
     certo(!pagina('').includes('/loja/ensaio/') && !pagina('loja').includes('/loja/ensaio/'), 'aparece no início ou na loja');
     stubPara('loja/ensaio', '/loja/');
