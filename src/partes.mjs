@@ -15,9 +15,12 @@ export const etiquetaUnica = (p, classe = 'etiqueta') => (p.unica ? `<span class
 const etiquetaDoCartao = (p, classe) => (esgotada(p) ? `<span class="${classe} etiqueta--esgotada">${t('Esgotada')}</span>` : etiquetaUnica(p, classe));
 
 /** O cartão de uma peça: a fotografia (4:5), o nome e o preço. O cartão inteiro é a ligação. */
+/** Para o site.js conferir, numa página que ficou aberta, se a peça entretanto se vendeu (ou voltou a haver). */
+const estadoDaPeca = (p) => ` data-id-peca="${esc(p.id)}" data-esgotada="${esgotada(p) ? 1 : 0}"`;
+
 export function cartaoPeca(p, { classe = 'cartao', sizes = '(min-width: 1100px) 22vw, (min-width: 700px) 30vw, 46vw', prioridade = false, comCategoria = false, semPreguica = false } = {}) {
   const cat = comCategoria ? categoriaDa(p) : null;
-  return `<a class="${classe}" href="${urlPeca(p)}">
+  return `<a class="${classe}" href="${urlPeca(p)}"${estadoDaPeca(p)}>
   <span class="${classe}__foto">${foto(p.fotos[0], { alt: tx(p, 'nome'), sizes, prioridade, atributos: semPreguica && !prioridade ? 'data-sem-preguica' : '' })}${etiquetaDoCartao(p, `${classe}__etiqueta etiqueta`)}</span>
   <span class="${classe}__texto">${comCategoria ? `<span class="${classe}__categoria">${esc(tx(cat, 'curto'))}</span>` : ''}<span class="${classe}__nome">${esc(tx(p, 'nome'))}</span>${preco(p, { curto: true })}</span>
 </a>`;
@@ -39,7 +42,7 @@ export function formularioPeca(p, { classe = 'compra' } = {}) {
       <input type="number" name="quantidade" value="1" min="1" max="${maximo}" inputmode="numeric" aria-label="${t('Quantidade')}">
       <button type="button" data-mais aria-label="${t('Mais uma')}">${icone('mais')}</button>
     </div>`;
-  return `<form class="${classe}" data-peca="${esc(p.id)}" data-nome="${esc(tx(p, 'nome'))}" data-unica="${p.unica ? '1' : '0'}" data-maximo="${maximo}">
+  return `<form class="${classe}"${estadoDaPeca(p)} data-peca="${esc(p.id)}" data-nome="${esc(tx(p, 'nome'))}" data-unica="${p.unica ? '1' : '0'}" data-maximo="${maximo}">
   ${opcoes}
   <div class="${classe}__acoes">
     ${qtd}
@@ -55,7 +58,7 @@ export function formularioPeca(p, { classe = 'compra' } = {}) {
 
 /** A ficha de uma esgotada, no lugar do formulário: o rótulo grande e o email «Volta a fazer?». */
 export function fichaEsgotada(p, { classe = 'esgotada' } = {}) {
-  return `<div class="${classe}">
+  return `<div class="${classe}"${estadoDaPeca(p)}>
   <p class="${classe}__rotulo">${t('Esgotada')}</p>
   <a class="botao botao--secundario ${classe}__pergunta" href="${esc(mailVoltaAFazer(p))}">${icone('email')}<span>${t('Perguntar se volto a fazer')}</span></a>
 </div>`;

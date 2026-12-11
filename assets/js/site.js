@@ -836,5 +836,32 @@
     if (document.readyState === 'complete') comecarCapa(); else window.addEventListener('load', comecarCapa);
   }
 
+  // Uma página que ficou aberta (o separador que o telemóvel guarda) pode mostrar à venda uma peça que entretanto se
+  // vendeu. Ao voltar a ela depois de um minuto fora, ou do «voltar» do browser, confere o pecas.json acabado de pedir e,
+  // se alguma peça desta página mudou (vendeu-se ou voltou a haver), recarrega-a.
+  var naPagina = $$('[data-id-peca]');
+  if (naPagina.length && window.fetch) {
+    var saiu = 0, aConferir = false;
+    var conferirEsgotadas = function () {
+      if (aConferir) return;
+      aConferir = true;
+      fetch(BASE + '/pecas.json', { cache: 'no-store' }).then(function (r) { return r.ok ? r.json() : []; }).then(function (lista) {
+        aConferir = false;
+        var agora = {};
+        lista.forEach(function (p) { agora[p.id] = p.esgotada ? '1' : '0'; });
+        var mudou = naPagina.some(function (el) {
+          var e = agora[el.dataset.idPeca];
+          return e !== undefined && e !== el.dataset.esgotada;
+        });
+        if (mudou) window.location.reload();
+      }).catch(function () { aConferir = false; });
+    };
+    document.addEventListener('visibilitychange', function () {
+      if (document.visibilityState === 'hidden') saiu = Date.now();
+      else if (saiu && Date.now() - saiu > 60000) conferirEsgotadas();
+    });
+    window.addEventListener('pageshow', function (e) { if (e.persisted) conferirEsgotadas(); });
+  }
+
   contar();
 })();

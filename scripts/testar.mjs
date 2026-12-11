@@ -356,6 +356,21 @@ for (const l of ['pt', 'en']) {
   }
 }
 
+// ——— numa página que ficou aberta, o site.js confere se as peças se venderam: cada cartão e cada ficha dizem que peça
+// são e se está esgotada (data-id-peca e data-esgotada), igual ao catálogo; é o pecas.json que ele vai buscar ———
+for (const [f, { h }] of paginas) {
+  const marcados = [...h.matchAll(/<(a|form|div)\b[^>]*\bclass="([^"]*)"[^>]*>/g)]
+    .filter((m) => /(^|\s)(cartao|compra|esgotada)(\s|$)/.test(m[2]));
+  for (const m of marcados) {
+    const id = m[0].match(/\bdata-id-peca="([^"]+)"/)?.[1];
+    const est = m[0].match(/\bdata-esgotada="([01])"/)?.[1];
+    if (!id || !est) { falha(f, `«${m[2]}» sem data-id-peca/data-esgotada: o site.js não a confere`); continue; }
+    const original = pecas.find((x) => x.id === id);
+    if (!original) falha(f, `data-id-peca="${id}": peça que não está no catálogo`);
+    else if (est !== (esgotada(original) ? '1' : '0')) falha(f, `${id}: data-esgotada="${est}" não é o do catálogo`);
+  }
+}
+
 // ——— os portes por peso: a conta do browser (assets/js/portes.js, gerada pelo build.mjs) dá o mesmo que a do gerador
 // (src/lib/portes.mjs); só a página do pedido a carrega, antes do site.js, com a tabela (data-portes) e a escolha da
 // zona na língua da página (no inglês vem marcada a UE) ———
