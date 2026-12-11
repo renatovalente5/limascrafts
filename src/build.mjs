@@ -6,10 +6,13 @@
 // A língua escolhe-se ANTES de carregar o resto (o conteudo.mjs e o site.mjs leem-na quando são carregados).
 import { mkdirSync, writeFileSync, cpSync, rmSync, existsSync, copyFileSync, readFileSync } from 'node:fs';
 import { join, dirname } from 'node:path';
+import { execFileSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 import {
   CFG, MARCA, LINGUAS, PREFIXO, FALTA, PROBLEMAS, IMAGENS, HTML_LANG, traduzCaminho, absoluto, urlNaLingua, esc, reencaminhamentosDasEscondidas,
+  pecasDe,
 } from './util.mjs';
+import { VERIFICACOES, INDEXNOW, FORA_DO_GOOGLE } from './seo.mjs';
 
 const raiz = join(dirname(fileURLToPath(import.meta.url)), '..');
 const args = Object.fromEntries(process.argv.slice(2).map((a) => {
@@ -68,13 +71,13 @@ if (limpar) {
   // Cada um tem o seu grupo (RFC 9309: quem tem grupo próprio já não lê o «*»); o meta-externalagent (IA) fica fechado.
   writeFileSync(join(saida, 'robots.txt'), CFG.previa
     ? 'User-agent: facebookexternalhit\nAllow: /\n\nUser-agent: WhatsApp\nAllow: /\n\nUser-agent: *\nDisallow: /\n'
-    : 'User-agent: *\nAllow: /\n');
+    : `User-agent: *\nAllow: /\nSitemap: ${CFG.site}${CFG.base}/sitemap.xml\n`);
 }
 
 /** Escreve um ficheiro do site, e recusa escrever duas vezes no mesmo endereço (nesta construção). */
 const escritos = new Set();
 function escrever(caminho, html) {
-  const ficheiro = caminho.endsWith('.html') || caminho.endsWith('.json') ? join(saida, caminho) : join(saida, caminho, 'index.html');
+  const ficheiro = /\.(html|json|xml|txt)$/.test(caminho) ? join(saida, caminho) : join(saida, caminho, 'index.html');
   if (escritos.has(ficheiro)) throw new Error(`Dois ficheiros no mesmo endereço: ${caminho}`);
   escritos.add(ficheiro);
   mkdirSync(dirname(ficheiro), { recursive: true });
@@ -86,6 +89,44 @@ for (const pg of paginas) escrever(traduzCaminho(pg.caminho), documento(variante
 escrever(`${PREFIXO[CFG.lingua]}/pecas.json`, JSON.stringify(pecasJson()));
 // os dados da empresa e uma fotografia por peça, para o Worker das encomendas: um só, na raiz (a passagem portuguesa)
 if (CFG.lingua === 'pt') escrever('/loja.json', JSON.stringify(lojaJson()));
+
+// as páginas fora do Google (noindex e fora do sitemap) são as de `indexar: false`, e as duas listas não se afastam
+for (const pg of paginas) {
+  if ((pg.indexar === false) !== FORA_DO_GOOGLE.includes(pg.caminho)) throw new Error(`${pg.caminho}: o indexar não bate com o FORA_DO_GOOGLE de src/seo.mjs`);
+}
+
+// ——— o que os motores de busca leem (só na construção pt, que escreve a raiz) ———
+if (CFG.lingua === 'pt') {
+  // O SITEMAP (11 dez 2026): as páginas abertas ao Google nas duas línguas, cada uma com as alternativas (hreflang e
+  // x-default) e a data do último commit que mudou o que ela mostra: o código (src/, legal-comum/), a marca, as
+  // categorias e os portes, que entram em todas, e as peças e as fotografias da própria página. A data do build mentia
+  // («mudou hoje» a cada publicação). Sem a história do git (a cópia do ensaio do painel, ou um checkout raso: o CI faz
+  // o seu com fetch-depth: 0), não há data, em vez de uma data falsa.
+  const COMUNS = ['src', 'legal-comum', 'content/marca.json', 'content/categorias.json', 'content/portes.json'];
+  const git = (a) => execFileSync('git', a, { cwd: raiz, encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] }).trim();
+  const comGit = (() => { try { return git(['rev-parse', '--is-shallow-repository']) === 'false' && git(['rev-parse', '--show-toplevel']) === git(['-C', raiz, 'rev-parse', '--show-toplevel']); } catch { return false; } })();
+  const dataDe = (fontes) => {
+    if (!comGit) return null;
+    try { return git(['log', '-1', '--format=%cI', '--', ...COMUNS, ...fontes]) || null; } catch { return null; }
+  };
+  if (!comGit) console.warn('~ sem a história do git: o sitemap vai sem <lastmod>');
+  const daPeca = (p) => [`content/pecas/${p.id}.json`, ...p.fotos.map((f) => `media/fotos/${f}.jpg`)];
+  const fontesDe = (pg) => (pg.peca ? daPeca(pg.peca)
+    : pg.sub ? pecasDe(pg.sub).map((p) => `content/pecas/${p.id}.json`)
+      : pg.inicio || pg.id === 'loja' ? ['content/pecas'] : []);
+  const alternativas = (pg) => [
+    ...LINGUAS.map((l) => `<xhtml:link rel="alternate" hreflang="${HTML_LANG[l]}" href="${absoluto(pg.caminho, l)}"/>`),
+    `<xhtml:link rel="alternate" hreflang="x-default" href="${absoluto(pg.caminho, 'pt')}"/>`,
+  ].join('');
+  const entradas = paginas.filter((pg) => pg.indexar !== false).flatMap((pg) => {
+    const d = dataDe(fontesDe(pg));
+    return LINGUAS.map((l) => `<url><loc>${absoluto(pg.caminho, l)}</loc>${d ? `<lastmod>${d}</lastmod>` : ''}${alternativas(pg)}</url>`);
+  });
+  escrever('/sitemap.xml', `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:xhtml="http://www.w3.org/1999/xhtml">\n${entradas.join('\n')}\n</urlset>\n`);
+  // a posse no Bing Webmaster Tools por ficheiro (a meta-etiqueta falhava com o noindex, noutro site) e a chave do IndexNow
+  escrever('/BingSiteAuth.xml', `<?xml version="1.0"?>\n<users>\n\t<user>${VERIFICACOES['msvalidate.01']}</user>\n</users>\n`);
+  escrever(`/${INDEXNOW}.txt`, INDEXNOW);
+}
 
 /** Um reencaminhamento (noindex): `endereco` → a página `para` (o caminho português), na língua `lingua`. */
 let stubs = 0;

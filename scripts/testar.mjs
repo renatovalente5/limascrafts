@@ -20,6 +20,7 @@ import * as Portes from '../src/lib/portes.mjs';
 import { PAISES_UE } from '../src/lib/paises.mjs';
 import * as R from '../src/lib/regras.mjs';
 import { PREFIXOS_ANTIGOS, CAMINHOS_ANTIGOS } from '../src/reencaminhar.mjs';
+import { VERIFICACOES, INDEXNOW, FORA_DO_GOOGLE } from '../src/seo.mjs';
 
 const raiz = join(dirname(fileURLToPath(import.meta.url)), '..');
 const args = process.argv.slice(2).filter((a) => !a.startsWith('--'));
@@ -161,7 +162,17 @@ for (const [e, { f, h }] of paginas) {
   const { lingua, caminho } = esperadas.get(e) || { lingua: e.startsWith('/en/') ? 'en' : 'pt', caminho: null };
   if (!/<title>[^<]{5,}<\/title>/.test(h)) falha(f, 'sem <title>');
   if (!/<meta name="description" content="[^"]{20,}">/.test(h)) falha(f, 'sem descrição');
-  if (!h.includes('name="robots" content="noindex')) falha(f, 'a pré-visualização tem de ser noindex');
+  // aberto ao Google (--final, desde 11 dez 2026): só o pedido, a encomenda, os legais e a 404 ficam com noindex; as
+  // outras têm o canonical (o próprio endereço) e nenhuma meta robots
+  const fora = !caminho || FORA_DO_GOOGLE.includes(caminho);
+  if (!final || fora) {
+    if (!h.includes('name="robots" content="noindex')) falha(f, final ? 'fica fora do Google: tem de ter noindex' : 'a pré-visualização tem de ser noindex');
+  } else {
+    if (/<meta name="robots"/.test(h)) falha(f, 'aberta ao Google: não pode ter meta robots');
+    const canon = h.match(/<link rel="canonical" href="([^"]+)">/)?.[1];
+    const og = h.match(/<meta property="og:url" content="([^"]+)">/)?.[1];
+    if (!canon || canon !== og) falha(f, `o canonical (${canon}) devia ser o endereço da página (${og})`);
+  }
   if ((h.match(/<h1[\s>]/g) || []).length !== 1) falha(f, `tem ${(h.match(/<h1[\s>]/g) || []).length} <h1>`);
   if (/undefined|NaN|\[object /.test(semOsTextosDasPecas(h.replace(/<script[\s\S]*?<\/script>/g, '')))) falha(f, 'texto estragado (undefined/NaN/[object])');
   // a Clarisa deixou de querer vender a lojas (8 dez 2026: «já tenho muitas lojas, não quero mais, queria apostar mais
@@ -627,12 +638,81 @@ for (const p of pecas) for (const f of [...p.fotos, ...(p.opcoes?.valores || [])
       if (!grupos.has(valor.toLowerCase())) grupos.set(valor.toLowerCase(), []);
     } else { novoGrupo = false; for (const a of agentes) grupos.get(a).push(`${chave}: ${valor}`); }
   }
-  if (!(grupos.get('*') || []).includes('disallow: /')) falha('/robots.txt', 'a pré-visualização tem de fechar o «*» (Disallow: /)');
-  for (const a of ['facebookexternalhit', 'whatsapp']) {
-    const r = grupos.get(a) || [];
-    if (!r.includes('allow: /') || r.includes('disallow: /')) falha('/robots.txt', `o ${a} tem de ter um grupo próprio com «Allow: /» (sem ele, a ligação partilhada sai sem imagem)`);
+  if (final) {
+    // aberto: o «*» lê tudo e o robots.txt diz onde está o mapa do site
+    const r = grupos.get('*') || [];
+    if (!r.includes('allow: /') || r.some((x) => x.startsWith('disallow: /'))) falha('/robots.txt', 'aberto ao Google: o «*» tem de ter «Allow: /» e nenhum Disallow');
+    const mapa = (existsSync(fRobots) ? readFileSync(fRobots, 'utf8') : '').match(/^Sitemap: (\S+)$/m)?.[1];
+    const esperado = `${paginas.get('/')?.h.match(/<meta property="og:url" content="([^"]+)">/)?.[1]}sitemap.xml`;
+    if (mapa !== esperado) falha('/robots.txt', `o Sitemap devia ser ${esperado} (é ${mapa})`);
+  } else {
+    if (!(grupos.get('*') || []).includes('disallow: /')) falha('/robots.txt', 'a pré-visualização tem de fechar o «*» (Disallow: /)');
+    for (const a of ['facebookexternalhit', 'whatsapp']) {
+      const r = grupos.get(a) || [];
+      if (!r.includes('allow: /') || r.includes('disallow: /')) falha('/robots.txt', `o ${a} tem de ter um grupo próprio com «Allow: /» (sem ele, a ligação partilhada sai sem imagem)`);
+    }
+    if (grupos.has('meta-externalagent')) falha('/robots.txt', 'o meta-externalagent (IA da Meta) não se abre');
   }
-  if (grupos.has('meta-externalagent')) falha('/robots.txt', 'o meta-externalagent (IA da Meta) não se abre');
+}
+
+// ——— o mapa do site, a posse nos motores de busca e o IndexNow (11 dez 2026) ———
+// O sitemap.xml tem, nas duas línguas, EXATAMENTE as páginas abertas ao Google (a guarda corre nos dois sentidos: uma
+// página aberta que falta no mapa, e um endereço no mapa que não é uma página aberta), cada uma com as alternativas
+// (pt-PT, en-GB e x-default) e, se tiver data, uma data ISO com hora.
+{
+  const fMapa = join(site, 'sitemap.xml');
+  const xml = existsSync(fMapa) ? readFileSync(fMapa, 'utf8') : '';
+  if (!xml.startsWith('<?xml')) falha('/sitemap.xml', 'falta o sitemap.xml');
+  const doMapa = new Map([...xml.matchAll(/<url>([\s\S]*?)<\/url>/g)].map((m) => [m[1].match(/<loc>([^<]+)<\/loc>/)?.[1], m[1]]));
+  const abertas = new Set();
+  for (const [e, { h }] of paginas) {
+    const { caminho } = esperadas.get(e) || {};
+    if (!caminho || FORA_DO_GOOGLE.includes(caminho)) continue;
+    abertas.add(h.match(/<meta property="og:url" content="([^"]+)">/)?.[1]);
+  }
+  for (const u of abertas) if (!doMapa.has(u)) falha('/sitemap.xml', `falta ${u}`);
+  for (const [u, corpo] of doMapa) {
+    if (!abertas.has(u)) falha('/sitemap.xml', `${u} não é uma página aberta ao Google`);
+    for (const l of ['pt-PT', 'en-GB', 'x-default']) if (!corpo.includes(`hreflang="${l}"`)) falha('/sitemap.xml', `${u} sem a alternativa ${l}`);
+    const d = corpo.match(/<lastmod>([^<]+)<\/lastmod>/)?.[1];
+    if (d && !/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}([+-]\d{2}:\d{2}|Z)$/.test(d)) falha('/sitemap.xml', `${u}: a data «${d}» não é ISO com hora`);
+  }
+  const inicio = paginas.get('/')?.h || '';
+  if (!inicio.includes(`<meta name="google-site-verification" content="${VERIFICACOES['google-site-verification']}">`)) falha('/', 'falta a verificação do Search Console');
+  const bing = existsSync(join(site, 'BingSiteAuth.xml')) ? readFileSync(join(site, 'BingSiteAuth.xml'), 'utf8') : '';
+  if (!bing.includes(`<user>${VERIFICACOES['msvalidate.01']}</user>`)) falha('/BingSiteAuth.xml', 'falta a verificação do Bing');
+  const chave = join(site, `${INDEXNOW}.txt`);
+  if (!existsSync(chave) || readFileSync(chave, 'utf8').trim() !== INDEXNOW) falha(`/${INDEXNOW}.txt`, 'falta a chave do IndexNow');
+}
+
+// ——— os dados estruturados: JSON válido; a loja com a política de devoluções; cada peça com o sku, o estado (nova), quem
+// vende e, quando a conta dá, os portes para Portugal continental (o Google mostra-os nos resultados) ———
+{
+  const lds = (h) => [...h.matchAll(/<script type="application\/ld\+json">([\s\S]*?)<\/script>/g)].map((m) => { try { return JSON.parse(m[1]); } catch { return null; } });
+  for (const [e, { h }] of paginas) if (lds(h).some((j) => j === null)) falha(e, 'JSON-LD estragado');
+  for (const e of ['/', '/en/']) {
+    const loja = lds(paginas.get(e)?.h || '').flat().find((j) => j?.['@type'] === 'OnlineStore');
+    if (!loja) { falha(e, 'falta a loja (OnlineStore) nos dados estruturados'); continue; }
+    const d = loja.hasMerchantReturnPolicy;
+    if (d?.merchantReturnDays !== 14 || d?.returnPolicyCategory !== 'https://schema.org/MerchantReturnFiniteReturnWindow') falha(e, 'a loja devia ter a devolução em 14 dias');
+  }
+  for (const p of pecas) {
+    for (const l of ['pt', 'en']) {
+      const e = traduzCaminho(`/pecas/${p.id}/`, l);
+      const prod = lds(paginas.get(e)?.h || '').find((j) => j?.['@type'] === 'Product');
+      if (!prod) { falha(e, 'falta o Product'); continue; }
+      if (prod.sku !== p.id) falha(e, `o sku devia ser ${p.id}`);
+      if (typeof p.preco !== 'number') continue;
+      const o = prod.offers || {};
+      if (o.itemCondition !== 'https://schema.org/NewCondition') falha(e, 'a oferta devia dizer NewCondition');
+      if (!o.seller?.['@id']) falha(e, 'a oferta devia dizer quem vende');
+      const conta = Portes.calcularPortes(PORTES, [{ peso: p.peso, qtd: 1, preco: p.preco }], 'pt');
+      const esperado = conta.estado === 'gratis' ? '0.00' : conta.estado === 'ok' ? conta.preco.toFixed(2) : null;
+      const tem = o.shippingDetails?.shippingRate?.value ?? null;
+      if (tem !== esperado) falha(e, `os portes para Portugal continental deviam ser ${esperado} (são ${tem})`);
+      if (esperado !== null && o.shippingDetails?.shippingDestination?.addressCountry !== 'PT') falha(e, 'os portes deviam ser para PT');
+    }
+  }
 }
 
 // o formulário de livre resolução leva os dados dela: o modelo da lei traz o espaço do vendedor por preencher, e o

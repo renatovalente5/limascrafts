@@ -1,8 +1,10 @@
 // A lista das páginas, na língua da construção. O pg.caminho é sempre o português ('/loja/pratos/'): o url() e o
 // absoluto() traduzem-no ('/en/shop/plates/'). A 404 só se faz em português (o GitHub Pages só tem uma).
-import { MARCA, CFG, pecas, categorias, categoriaDa, maximoDe, jpgDe, aVenda, IMAGENS, absoluto, url, fotoUrl, t, tx, emIngles, esgotada } from './util.mjs';
+import { MARCA, CFG, PORTES, pecas, categorias, categoriaDa, maximoDe, jpgDe, aVenda, IMAGENS, absoluto, url, fotoUrl, t, tx, emIngles, esgotada } from './util.mjs';
 import { TERMOS, PRIVACIDADE, ENCOMENDAR, SOBRE, CONTACTOS, POR_ENCOMENDA, HISTORIA } from './conteudo.mjs';
 import { ldInicio } from './layout.mjs';
+import { ID_DA_LOJA } from './seo.mjs';
+import { calcularPortes } from './lib/portes.mjs';
 
 const EN = emIngles();
 const migalhas = (itens) => ({
@@ -16,6 +18,13 @@ const descricaoDaPeca = (nome, frase) => {
   const f = String(frase ?? '').trim();
   if (!f || f.length >= 20) return f;
   return EN ? `${nome} by Limas’Crafts. ${f}` : `${nome} da Limas’Crafts. ${f}`;
+};
+
+/** Os portes de uma peça (uma unidade) para Portugal continental, como o pedido os conta: '0.00' com os portes grátis,
+ * null quando a conta não dá (sem peso, acima do último escalão). Vão nos dados estruturados da ficha. */
+const portesDeUma = (p) => {
+  const c = calcularPortes(PORTES, [{ peso: p.peso, qtd: 1, preco: p.preco }], 'pt');
+  return c.estado === 'gratis' ? '0.00' : c.estado === 'ok' ? c.preco.toFixed(2) : null;
 };
 
 export function listaDePaginas(v) {
@@ -46,9 +55,22 @@ export function listaDePaginas(v) {
     const cat = categoriaDa(p);
     const ld = {
       '@context': 'https://schema.org', '@type': 'Product', name: nome, description: tx(p, 'frase'),
-      image: p.fotos.map(jpgDe), brand: { '@type': 'Brand', name: MARCA.nome }, material: EN ? 'Ceramic' : 'Cerâmica',
+      image: p.fotos.map(jpgDe), brand: { '@type': 'Brand', name: MARCA.nome }, material: EN ? 'Ceramic' : 'Cerâmica', sku: p.id,
     };
-    if (typeof p.preco === 'number') ld.offers = { '@type': 'Offer', price: p.preco.toFixed(2), priceCurrency: 'EUR', availability: esgotada(p) ? 'https://schema.org/SoldOut' : 'https://schema.org/InStock', url: absoluto(`/pecas/${p.id}/`) };
+    if (typeof p.preco === 'number') {
+      ld.offers = {
+        '@type': 'Offer', price: p.preco.toFixed(2), priceCurrency: 'EUR', itemCondition: 'https://schema.org/NewCondition',
+        availability: esgotada(p) ? 'https://schema.org/SoldOut' : 'https://schema.org/InStock', url: absoluto(`/pecas/${p.id}/`),
+        seller: { '@id': ID_DA_LOJA },
+      };
+      const envio = portesDeUma(p);
+      if (envio !== null) {
+        ld.offers.shippingDetails = {
+          '@type': 'OfferShippingDetails', shippingRate: { '@type': 'MonetaryAmount', value: envio, currency: 'EUR' },
+          shippingDestination: { '@type': 'DefinedRegion', addressCountry: 'PT' },
+        };
+      }
+    }
     L.push({
       id: 'peca', peca: p, caminho: `/pecas/${p.id}/`, titulo: nome, corpo: v.peca(p), descricao: descricaoDaPeca(nome, tx(p, 'frase')),
       imagem: jpgDe(f), imagemW: IMAGENS[f].w, imagemH: IMAGENS[f].h,

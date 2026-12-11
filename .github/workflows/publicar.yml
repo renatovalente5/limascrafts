@@ -3,11 +3,13 @@
 # lá com o caminho.
 #
 # Cada envio para a main constrói o site em português (na raiz) e em inglês (/en/), com os reencaminhamentos dos
-# links das propostas antigas (/propostas/b/ e /propostas/c/). AINDA é pré-visualização: noindex, robots.txt
-# «Disallow: /», e o que a Clarisa ainda não disse aparece «[por confirmar: …]». Para abrir ao Google: --final=sim.
+# links das propostas antigas (/propostas/b/ e /propostas/c/). Desde 11 dez 2026 está ABERTO ao Google (o «sim» do
+# construir.sh é o --final=sim): sem noindex (salvo no pedido, na encomenda, nos legais e na 404), o robots.txt aberto
+# e com o Sitemap, e o testar.mjs --final, que também não deixa passar «[por confirmar]». O checkout traz a história
+# toda (fetch-depth: 0): as datas do sitemap.xml vêm do git. Depois de publicar, à mão: node scripts/indexnow.mjs.
 # As versões web das fotografias fazem-se aqui (scripts/imagens.py, no construir.sh, com cache entre publicações: só se
 # refaz o que mudou); os logótipos já vão feitos no repositório (_cliente/ferramentas/, à mão).
-name: Pré-visualização
+name: Publicar o site
 
 on:
   push:
@@ -29,6 +31,7 @@ jobs:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
         with:
           persist-credentials: false
+          fetch-depth: 0
       - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
         with:
           node-version: 22
@@ -44,17 +47,22 @@ jobs:
           key: imagens-${{ hashFiles('media/fotos/**', 'scripts/imagens.py') }}
           restore-keys: imagens-
       - name: Construir o site (português e inglês)
-        run: sh scripts/construir.sh "" https://limascrafts.pt
+        run: sh scripts/construir.sh "" https://limascrafts.pt sim
       - name: Testar
-        run: node scripts/testar.mjs _site
+        run: node scripts/testar.mjs _site --final
       - name: Conferir o que sai
         run: |
           set -euo pipefail
           for f in _site/index.html _site/404.html _site/pecas.json _site/en/index.html _site/en/pecas.json _site/propostas/c/index.html; do
             test -f "$f" || { echo "FALTA $f"; exit 1; }
           done
-          grep -q 'name="robots" content="noindex' _site/index.html || { echo "a pré-visualização tem de ser noindex"; exit 1; }
-          grep -q 'name="robots" content="noindex' _site/en/index.html || { echo "a pré-visualização tem de ser noindex (en)"; exit 1; }
+          for f in _site/index.html _site/en/index.html; do
+            if grep -q 'name="robots"' "$f"; then echo "$f: aberto ao Google, não pode ter noindex"; exit 1; fi
+            grep -q '<link rel="canonical" href="https://limascrafts.pt/' "$f" || { echo "$f: falta o canonical"; exit 1; }
+          done
+          grep -qx 'Sitemap: https://limascrafts.pt/sitemap.xml' _site/robots.txt || { echo "o robots.txt não diz onde está o sitemap"; exit 1; }
+          if grep -q 'Disallow: /$' _site/robots.txt; then echo "o robots.txt ainda fecha o site"; exit 1; fi
+          grep -q '<lastmod>' _site/sitemap.xml || { echo "o sitemap.xml saiu sem datas (o checkout tem de trazer a história toda)"; exit 1; }
           grep -q '<meta property="og:url" content="https://limascrafts.pt/">' _site/index.html || { echo "o endereço do site tem de ser https://limascrafts.pt/"; exit 1; }
           grep -q '<meta property="og:url" content="https://limascrafts.pt/en/">' _site/en/index.html || { echo "o endereço do site tem de ser https://limascrafts.pt/en/"; exit 1; }
           if grep -rl 'renatovalente5.github.io' _site; then echo "sobrou o endereço do github.io"; exit 1; fi
