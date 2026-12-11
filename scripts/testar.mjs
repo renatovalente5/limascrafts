@@ -615,6 +615,21 @@ for (const [, { f, h }] of paginas) {
   }
 }
 if (!pastilhas) falha('/', 'nenhuma pastilha de categoria com fotografia');
+// o círculo de cada categoria à vista (início .cat__foto, loja .tipo__foto): com fotografia que exista leva o <img>;
+// sem ela, o .circulo vai vazio
+let circulos = 0;
+for (const [, { f, h }] of paginas) {
+  for (const [, href, dentro] of h.matchAll(/<a class="(?:cat|tipo)" href="([^"]+)"[^>]*><span class="(?:cat|tipo)__foto"><span class="circulo">([\s\S]*?)<\/span>/g)) {
+    const c = categorias.find((x) => ['pt', 'en'].some((l) => semBase(href) === traduzCaminho(`/loja/${x.id}/`, l)));
+    if (!c) continue;
+    circulos++;
+    const temImg = /<img\b/.test(dentro);
+    const existe = Boolean(c.foto && IMAGENS[c.foto]);
+    if (existe && !temImg) falha(f, `o círculo de «${c.id}» está vazio, mas a fotografia ${c.foto} existe`);
+    if (!existe && temImg) falha(f, `o círculo de «${c.id}» tem imagem, mas a fotografia ${c.foto || 'nenhuma'} não existe`);
+  }
+}
+if (!circulos) falha('/', 'nenhum círculo de categoria (.circulo) encontrado');
 // as fotografias das peças do site existem todas
 for (const p of pecas) for (const f of [...p.fotos, ...(p.opcoes?.valores || []).map((o) => o.foto)]) if (f && !IMAGENS[f]) falha(`content/pecas/${p.id}.json`, `fotografia desconhecida ${f}`);
 
