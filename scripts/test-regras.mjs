@@ -320,12 +320,61 @@ prova('as constantes do desenho', () => {
   assert.deepEqual(R.ESTADOS, ['a-venda', 'esgotada', 'escondida']);
   assert.deepEqual(R.NOMES_ESTADOS, { 'a-venda': 'À venda', esgotada: 'Esgotada', escondida: 'Escondida' });
   assert.deepEqual(R.CAMPOS_DE_NASCENCA, ['id', 'data', 'slug_en']);
-  assert.deepEqual(R.TAMANHOS, { nome: 80, frase: 600, medidas: 80, fotos: 8, nomeFoto: 100 });
-  assert.deepEqual(R.LIMITES, { preco: [0.5, 10000], peso: [1, 30000], quantidade: [1, 999] });
+  assert.deepEqual(R.TAMANHOS, { nome: 80, frase: 600, medidas: 80, fotos: 8, nomeFoto: 100, nomeCategoria: 40, curtoCategoria: 20, fraseCategoria: 160 });
+  assert.deepEqual(R.LIMITES, { preco: [0.5, 10000], peso: [1, 30000], quantidade: [1, 999], zoom: [1, 3] });
   assert.ok(R.CAMPOS_EDITAVEIS.includes('categorias') && R.CAMPOS_EDITAVEIS.includes('quantidade') && R.CAMPOS_EDITAVEIS.includes('categoria'));
   assert.deepEqual(R.CAMPOS_DE_TEXTO, ['nome', 'nome_en', 'frase', 'frase_en', 'medidas', 'medidas_en']);
   assert.ok(!R.CAMPOS_EDITAVEIS.includes('data') && R.CAMPOS_EDITAVEIS.includes('estado') && R.CAMPOS_EDITAVEIS.includes('peso'));
 });
+
+// as categorias (11 dez 2026)
+const certo = (c, nome) => prova(nome, () => assert.ok(c));
+const CAT = (o = {}) => ({ id: 'pratos', nome: 'Pratos', curto: 'Pratos', frase: 'Pratos de barro.', foto: 'f1', nome_en: 'Plates', curto_en: 'Plates', frase_en: 'Clay plates.', slug_en: 'plates', ...o });
+const PC = (lista, fotos = ['f1']) => R.problemasDasCategorias(lista, { fotos });
+certo(PC([CAT()]).length === 0, 'uma categoria certa não tem problemas');
+certo(PC([CAT({ nome: 'x'.repeat(41) })]).some((p) => p.chave === 'categoria:pratos:nome:comprido' && p.classe === 'avisa'), 'nome com 41 letras avisa');
+certo(PC([CAT({ curto: 'x'.repeat(21) })]).some((p) => p.chave === 'categoria:pratos:curto:comprido'), 'nome curto com 21 letras avisa');
+certo(PC([CAT({ frase: 'x'.repeat(161) })]).some((p) => p.chave === 'categoria:pratos:frase:comprida'), 'frase com 161 letras avisa');
+certo(PC([CAT({ nome: '' })]).some((p) => p.chave === 'categoria:pratos:nome' && p.classe === 'avisa'), 'sem nome avisa');
+certo(PC([CAT({ frase_en: '' })]).some((p) => p.chave === 'categoria:pratos:frase_en' && p.classe === 'avisa'), 'sem a frase inglesa avisa');
+certo(PC([CAT({ foto: 'nao-existe' })]).some((p) => p.chave === 'categoria:pratos:foto-em-falta' && p.classe === 'neutraliza' && p.efeito === 'sem_fotografia'), 'fotografia fora da biblioteca neutraliza');
+certo(PC([CAT({ foco: '101% 0%' })]).some((p) => p.chave === 'categoria:pratos:foco'), 'foco acima de 100 avisa');
+certo(PC([CAT({ zoom: 3.5 })]).some((p) => p.chave === 'categoria:pratos:zoom') && PC([CAT({ zoom: 1.255 })]).some((p) => p.chave === 'categoria:pratos:zoom'), 'zoom fora de 1–3 ou com 3 casas avisa');
+certo(PC([CAT({ foco: '0% 100%', zoom: 3 })]).length === 0, 'foco nos cantos e zoom 3 valem');
+certo(PC([CAT({ nome: 'Liga 912 345 678' })]).some((p) => p.chave === 'categoria:pratos:telefone:nome'), 'um telefone avisa');
+certo(PC([CAT({ frase: 'Não aceitamos devoluções.' })]).some((p) => p.chave.startsWith('categoria:pratos:frase-proibida:frase:')), 'uma frase proibida avisa');
+certo(PC([CAT({ curto: 'Prendinhas' })]).some((p) => p.chave === 'categoria:pratos:nome-antigo:curto') && PC([CAT({ nome_en: 'Little gifts' })]).some((p) => p.chave === 'categoria:pratos:nome-antigo:nome_en'), 'os nomes antigos avisam');
+certo(PC([CAT({ escondida: 'sim' })]).some((p) => p.chave === 'categoria:pratos:escondida'), '«escondida» que não é true avisa');
+certo(PC([CAT(), { id: 'velha', slug_en: 'old', apagada: true }]).length === 0, 'uma apagada não tem campos a conferir');
+certo(PC([CAT(), CAT({ slug_en: 'outro' })]).some((p) => p.chave === 'categorias:id-repetido' && p.classe === 'bloqueia'), 'id repetido bloqueia');
+certo(PC([CAT(), CAT({ id: 'outra' })]).some((p) => p.chave === 'categorias:slug-en-repetido' && p.classe === 'bloqueia'), 'slug_en repetido bloqueia (apagadas incluídas)');
+// problemas(): uma peça numa categoria apagada é «não existe»; esconder não cria problemas
+const dadosC = (cats, peca) => ({ categorias: JSON.stringify(cats), pecas: { p: JSON.stringify(peca) }, ficheirosFotos: ['f1'] });
+const PECA = { id: 'p', nome: 'P', nome_en: 'P', categorias: ['pratos'], preco: 5, unica: true, estado: 'a-venda', frase: 'F', frase_en: 'F', fotos: ['f1'], data: '2026-12-11', slug_en: 'p' };
+certo(R.problemas(dadosC([CAT({ escondida: true })], PECA)).length === 0, 'esconder a categoria de uma peça não cria problemas');
+certo(R.problemas(dadosC([{ id: 'pratos', slug_en: 'plates', apagada: true }, CAT({ id: 'outra', slug_en: 'other' })], PECA)).some((p) => p.chave === 'peca:p:categoria'), 'uma peça numa apagada fica «numa categoria que não existe»');
+// enquadramentoDe nos extremos
+certo(JSON.stringify(R.enquadramentoDe({ foco: '0% 100%', zoom: 3 })) === '{"foco":"0% 100%","zoom":3}', 'enquadramentoDe nos extremos');
+certo(JSON.stringify(R.enquadramentoDe({})) === '{"foco":"50% 50%","zoom":1}' && R.enquadramentoDe({ foco: 'x', zoom: 'y' }).zoom === 1, 'enquadramentoDe sem nada, ou com lixo: o de sempre');
+certo(R.focoEmTexto(45.4, -3) === '45% 0%' && R.arredondarZoom(1.256) === 1.26 && R.arredondarZoom(9) === 3, 'focoEmTexto e arredondarZoom');
+// ativas
+const ativas = R.categoriasAtivas([CAT(), CAT({ id: 'natal', slug_en: 'christmas', escondida: true }), { id: 'velha', slug_en: 'old', apagada: true }]);
+certo(ativas.has('pratos') && !ativas.has('natal') && !ativas.has('velha'), 'categoriasAtivas: sem as escondidas e as apagadas');
+certo(R.pecaNumaCategoriaAtiva({ categorias: ['natal', 'pratos'] }, ativas) && !R.pecaNumaCategoriaAtiva({ categorias: ['natal'] }, ativas), 'pecaNumaCategoriaAtiva');
+// mudancasNasCategorias
+const M = (a, d, pecas = []) => R.mudancasNasCategorias(a, d, { pecas }).map((x) => `${x.id}:${x.motivo}`).join(',');
+const A = [CAT(), CAT({ id: 'natal', slug_en: 'christmas' })];
+certo(M(A, [A[1], { ...A[0], nome: 'Pratinhos', foco: '10% 20%', zoom: 1.5, escondida: true }]) === '', 'mudar a ordem, o texto, o enquadramento e esconder: pode');
+certo(M(A, [A[0]]) === 'natal:saiu', 'tirar uma da lista: não (apaga-se com «apagada»)');
+certo(M(A, [A[0], { ...A[1], slug_en: 'xmas' }]) === 'natal:nascenca', 'mudar o slug_en: não');
+certo(M(A, [A[0], { id: 'natal', slug_en: 'christmas', apagada: true }]) === '', 'apagar sem peças: pode');
+certo(M(A, [A[0], { id: 'natal', slug_en: 'christmas', apagada: true }], [{ ...PECA, estado: 'escondida', categorias: ['natal'] }]) === 'natal:com-pecas', 'apagar com uma peça (mesmo escondida): não');
+certo(M([A[0], { id: 'natal', slug_en: 'christmas', apagada: true }], A) === 'natal:voltou', 'desapagar: não');
+certo(M(A, [...A, CAT({ id: 'pratos-2', slug_en: 'christmas' })]) === 'pratos-2:repetido', 'uma nova com o slug_en de outra: não');
+certo(M([...A, { id: 'velha', slug_en: 'old', apagada: true }], [...A, { id: 'velha', slug_en: 'old', apagada: true }, CAT({ id: 'velha-2', slug_en: 'old' })]) === 'velha-2:repetido', 'uma nova com o slug_en de uma apagada: não');
+certo(M(A, [{ ...A[0], destaque: true }, A[1]]) === 'pratos:campo', 'uma chave que o painel não conhece: não');
+// fotosEmUso conta as das categorias (já contava) e não falha nas apagadas
+certo(R.fotosEmUso({ categorias: JSON.stringify([CAT(), { id: 'v', slug_en: 'v', apagada: true }]) }).has('f1'), 'fotosEmUso com uma apagada');
 
 for (const f of falhas) console.error(f);
 console.log(`${falhas.length ? '✗' : 'ok:'} ${passou} provas passaram, ${falhas.length} falharam`);

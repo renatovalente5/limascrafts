@@ -13,17 +13,21 @@
  * três estados — à venda, esgotada, escondida. O peso, em gramas, entrou a 5 dez 2026 para os portes por
  * peso, que se calculam em src/lib/portes.mjs. A 7 dez 2026 entraram as várias categorias por peça
  * («categorias», uma lista; a «categoria» antiga, em texto, ainda se lê) e a quantidade que há de uma
- * peça que não é única: quem compra pede até essa quantidade.)
+ * peça que não é única: quem compra pede até essa quantidade. A 11 dez 2026 as categorias passaram a
+ * editar-se no painel: entraram o enquadramento da fotografia («foco» e «zoom»), «escondida» (fora do
+ * site, mas com as peças) e «apagada» (sem peças; fica só o id e o slug_en, que nunca se repetem).)
  *
  * CADA PROBLEMA TEM UMA CLASSE:
  *   · bloqueia   — a publicação pára e o site fica como estava. Só a estrutura: um JSON que não se
- *                  lê, um ficheiro sem a forma que o gerador precisa, o ficheiro das categorias.
+ *                  lê, um ficheiro sem a forma que o gerador precisa, o ficheiro das categorias
+ *                  (a forma, um id ou um slug_en repetido — apagadas incluídas).
  *   · neutraliza — uma peça, só na cópia que o gerador lê (o ficheiro do repositório não muda — ver
  *                  neutralizar()): sem nome, sem fotografia, numa categoria que não existe, com um
  *                  telefone ou uma frase que a lei proíbe num texto — fica escondida do site; uma
- *                  fotografia que não existe não aparece. Um problema de UMA peça nunca pára a
+ *                  fotografia que não existe não aparece (numa categoria também: fica sem fotografia). Um problema de UMA peça nunca pára a
  *                  publicação das outras.
- *   · avisa      — só aviso. No painel, os que não são lembrete são erro de campo (falta o preço, um
+ *   · avisa      — só aviso (nas categorias: textos vazios ou compridos, enquadramento fora dos limites,
+ *                  telefone, frases proibidas, nomes que já não se usam, sem fotografia). No painel, os que não são lembrete são erro de campo (falta o preço, um
  *                  número fora dos limites, um texto demasiado comprido): o painel não os deixa
  *                  gravar. Os LEMBRETES (lembrete: true) não são erro de ninguém: o painel grava na
  *                  mesma.
@@ -38,7 +42,7 @@
  *
  * problema = {
  *   classe:   'bloqueia' | 'neutraliza' | 'avisa',
- *   chave:    estável ('peca:<id>:<regra>', 'categorias:<regra>'). O Worker compara as chaves do HEAD
+ *   chave:    estável ('peca:<id>:<regra>', 'categoria:<id>:<regra>', 'categorias:<regra>'). O Worker compara as chaves do HEAD
  *             com as da gravação e recusa só as novas; por isso UMA CHAVE TEM SEMPRE A MESMA CLASSE.
  *   ficheiro: o caminho do ficheiro;
  *   mensagem: para a Clarisa, por «tu», curta, sem caminhos de JSON («Fala com o Renato» quando é ele
@@ -75,10 +79,11 @@ export const CAMPOS_DE_NASCENCA = Object.freeze(['id', 'data', 'slug_en']);
 /* Os que o painel muda. Os outros (destaque, opcoes, fonte, confirmar…) são do Renato. */
 export const CAMPOS_EDITAVEIS = Object.freeze(CAMPOS_PECA.filter((c) => !CAMPOS_DE_NASCENCA.includes(c)));
 
-export const TAMANHOS = Object.freeze({ nome: 80, frase: 600, medidas: 80, fotos: 8, nomeFoto: 100 });
+export const TAMANHOS = Object.freeze({ nome: 80, frase: 600, medidas: 80, fotos: 8, nomeFoto: 100,
+  nomeCategoria: 40, curtoCategoria: 20, fraseCategoria: 160 });
 /* O peso em gramas: de 1 g a 30 kg (os portes da transportadora dela vão até aí). A quantidade de uma peça
    que não é única: de 1 a 999 (com nenhuma, a peça está esgotada). */
-export const LIMITES = Object.freeze({ preco: [0.5, 10000], peso: [1, 30000], quantidade: [1, 999] });
+export const LIMITES = Object.freeze({ preco: [0.5, 10000], peso: [1, 30000], quantidade: [1, 999], zoom: [1, 3] });
 /* Quantas se podem pedir de uma vez numa peça que não diz quantas há (as de antes de 7 dez 2026). */
 export const MAXIMO_SEM_QUANTIDADE = 20;
 /* O painel grava por uma API que lê até 64 KB por ficheiro; uma peça perto disso avisa. */
@@ -94,6 +99,21 @@ export const RE_TELEFONE = /\b9\d{2}\s?\d{3}\s?\d{3}\b|\b351\s?9\d{8}\b/;
 export const FRASES_PROIBIDAS = Object.freeze(['garantia incluída no preço', 'oferecemos garantia', 'garantia de 1 ano',
   'não aceitamos devoluções', 'fotografias meramente ilustrativas', 'imagens meramente ilustrativas',
   'não são falta de conformidade', 'alterar sem aviso prévio', 'dados carecem de confirmação']);
+
+/* AS CATEGORIAS (content/categorias.json: uma lista, pela ordem do site). Cada uma: id, nome, curto (o da
+   barra da loja), frase, foto, foco ('X% Y%'), zoom (1 a 3), escondida (true ou ausente), nome_en, curto_en,
+   frase_en, slug_en, ingles; uma apagada fica só { id, slug_en, apagada: true }. */
+export const CAMPOS_CATEGORIA = Object.freeze(['id', 'nome', 'curto', 'frase', 'foto', 'foco', 'zoom', 'escondida',
+  'nome_en', 'curto_en', 'frase_en', 'slug_en', 'ingles', 'apagada']);
+/* O id e o slug_en nascem com a categoria (estão nos endereços das páginas) e nunca mais mudam. */
+export const CAMPOS_DE_NASCENCA_CATEGORIA = Object.freeze(['id', 'slug_en']);
+export const PARES_CATEGORIA = Object.freeze([['nome', 'nome_en'], ['curto', 'curto_en'], ['frase', 'frase_en']]);
+/* O enquadramento de sempre: ao centro e sem aproximar (o que o site faz sem foco nem zoom). */
+export const FOCO_DE_SEMPRE = '50% 50%';
+export const ZOOM_DE_SEMPRE = 1;
+export const RE_FOCO = /^(\d{1,3})% (\d{1,3})%$/;
+/* Nomes que a loja já não usa: o painel avisa se alguém os volta a escrever. */
+export const NOMES_ANTIGOS = Object.freeze({ pt: Object.freeze(['Prendinhas']), en: Object.freeze(['Little gifts']) });
 
 /* ------------------------------------------------------------------ */
 /* Ajudantes que o painel e o Worker também usam                      */
@@ -309,10 +329,142 @@ export function problemasDaPeca(p, ctx = {}) {
 /* Todos                                                               */
 /* ------------------------------------------------------------------ */
 
-/* Os ids das categorias de content/categorias.json, ou null se o ficheiro não tem a forma certa. */
+/* Os ids das categorias de content/categorias.json que existem (as apagadas não), ou null se o ficheiro não tem a forma certa. */
 function idsDasCategorias(obj) {
   if (!Array.isArray(obj) || !obj.every((c) => eObjeto(c) && slugValido(c.id))) return null;
-  return obj.map((c) => c.id);
+  return obj.filter((c) => !categoriaApagada(c)).map((c) => c.id);
+}
+
+/* ------------------------------------------------------------------ */
+/* As categorias                                                       */
+/* ------------------------------------------------------------------ */
+
+export const categoriaApagada = (c) => eObjeto(c) && c.apagada === true;
+export const categoriaEscondida = (c) => eObjeto(c) && c.escondida === true;
+/* Ativa = à vista no site: nem apagada nem escondida. */
+export const categoriaAtiva = (c) => eObjeto(c) && !categoriaApagada(c) && !categoriaEscondida(c);
+export const categoriasAtivas = (lista) => new Set((Array.isArray(lista) ? lista : []).filter(categoriaAtiva).map((c) => c.id));
+/* Uma peça só aparece no site se tiver pelo menos uma categoria ativa. */
+export const pecaNumaCategoriaAtiva = (p, ativas) => categoriasDe(p).some((c) => ativas instanceof Set && ativas.has(c));
+
+const limitar = (n, [min, max]) => Math.min(max, Math.max(min, n));
+/* O foco em números: «45% 0%» → [45, 0]; o centro quando não se lê (acima de 100 fica 100). */
+export function focoEmNumeros(foco) {
+  const m = typeof foco === 'string' ? RE_FOCO.exec(foco) : null;
+  if (!m) return [50, 50];
+  return [limitar(Number(m[1]), [0, 100]), limitar(Number(m[2]), [0, 100])];
+}
+/* Dois números em % → «X% Y%», arredondados às unidades e de 0 a 100: (45.4, -3) → «45% 0%». */
+export function focoEmTexto(x, y) {
+  const n = (v) => limitar(Math.round(Number.isFinite(Number(v)) && !ausente(v) ? Number(v) : 50), [0, 100]);
+  return `${n(x)}% ${n(y)}%`;
+}
+/* O zoom com duas casas, de 1 a 3 (o que não é um número fica 1). */
+export const arredondarZoom = (z) => limitar(Math.round((typeof z === 'number' && Number.isFinite(z) ? z : ZOOM_DE_SEMPRE) * 100) / 100, LIMITES.zoom);
+/* O enquadramento de uma categoria: { foco, zoom }, com o de sempre quando falta ou não vale. */
+export function enquadramentoDe(c) {
+  const x = eObjeto(c) ? c : {};
+  const foco = typeof x.foco === 'string' && RE_FOCO.test(x.foco) ? focoEmTexto(...focoEmNumeros(x.foco)) : FOCO_DE_SEMPRE;
+  const zoom = typeof x.zoom === 'number' && Number.isFinite(x.zoom) ? arredondarZoom(x.zoom) : ZOOM_DE_SEMPRE;
+  return { foco, zoom };
+}
+
+const slugEnDaCategoria = (c) => (temTexto(c.slug_en) ? c.slug_en : c.id);
+
+/* problemasDasCategorias(lista, { fotos? }) → [problema]
+   Os problemas das categorias de uma lista (a de content/categorias.json). As apagadas não têm campos a conferir,
+   mas contam para os ids e os slug_en repetidos. fotos = as que existem (Set ou lista); sem ela não se confere. */
+export function problemasDasCategorias(lista, ctx = {}) {
+  const out = [];
+  if (!Array.isArray(lista)) return out;
+  const existem = ctx.fotos instanceof Set ? ctx.fotos : Array.isArray(ctx.fotos) ? new Set(ctx.fotos) : null;
+  const ficheiro = FICHEIROS.categorias;
+  const cats = lista.filter((c) => eObjeto(c) && typeof c.id === 'string');
+
+  if (new Set(cats.map((c) => c.id)).size < cats.length) out.push({ classe: 'bloqueia', chave: 'categorias:id-repetido', ficheiro, mensagem: 'Há duas categorias com o mesmo id. Fala com o Renato.' });
+  if (cats.some((c) => !ausente(c.slug_en) && !slugValido(c.slug_en))) out.push({ classe: 'bloqueia', chave: 'categorias:forma', ficheiro, mensagem: 'O ficheiro das categorias não tem a forma certa. Fala com o Renato.' });
+  if (new Set(cats.map(slugEnDaCategoria)).size < cats.length) out.push({ classe: 'bloqueia', chave: 'categorias:slug-en-repetido', ficheiro, mensagem: 'Há duas categorias com o mesmo endereço em inglês. Fala com o Renato.' });
+
+  for (const c of cats) {
+    if (categoriaApagada(c)) continue;
+    const id = c.id;
+    const base = { ficheiro, id };
+    const chave = (regra) => `categoria:${id}:${regra}`;
+    const avisa = (regra, campo, mensagem) => out.push({ classe: 'avisa', chave: chave(regra), campo, mensagem, ...base });
+
+    // --- textos: vazios, compridos, telefone, frases proibidas, nomes antigos ---
+    const nomes = { nome: 'O nome', curto: 'O nome curto', frase: 'A frase' };
+    const limites = { nome: TAMANHOS.nomeCategoria, curto: TAMANHOS.curtoCategoria, frase: TAMANHOS.fraseCategoria };
+    for (const [pt, en] of PARES_CATEGORIA) {
+      for (const campo of [pt, en]) {
+        const t = c[campo];
+        const eEn = campo === en;
+        if (!temTexto(t)) { avisa(campo, campo, eEn ? `Falta ${pt === 'frase' ? 'a frase' : pt === 'nome' ? 'o nome' : 'o nome curto'} em inglês.` : `Falta ${pt === 'frase' ? 'a frase' : pt === 'nome' ? 'o nome' : 'o nome curto'}.`); continue; }
+        if (eEn && t === c[pt]) continue;   // a cópia «por fazer»: conta só o português
+        if (!eEn && t.trim().length > limites[pt]) avisa(`${pt}:${pt === 'frase' ? 'comprida' : 'comprido'}`, pt, `${nomes[pt]} é demasiado ${pt === 'frase' ? 'comprida' : 'comprido'} (até ${limites[pt]} letras).`);
+        if (RE_TELEFONE.test(t.replace(/\s+/g, ' '))) avisa(`telefone:${campo}`, campo, 'Tira o número de telefone (o site é público).');
+        const comp = comparavel(t);
+        for (const f of FRASES_PROIBIDAS) {
+          if (comp.includes(comparavel(f))) avisa(`frase-proibida:${campo}:${gerarSlug(f)}`, campo, `Tira «${f}» (a lei não deixa).`);
+        }
+        if ((eEn ? NOMES_ANTIGOS.en : NOMES_ANTIGOS.pt).some((n) => comparavel(n) === comp)) avisa(`nome-antigo:${campo}`, campo, 'Este nome já não se usa: escolhe outro.');
+      }
+    }
+
+    // --- a fotografia ---
+    if (!temTexto(c.foto)) avisa('foto', 'foto', 'Falta a fotografia.');
+    else if (!nomeDeFotoValido(c.foto) || (existem && !existem.has(c.foto))) {
+      out.push({ classe: 'neutraliza', chave: chave('foto-em-falta'), campo: 'foto', efeito: 'sem_fotografia', foto: String(c.foto), mensagem: 'A fotografia desta categoria já não existe: não aparece no site.', ...base });
+    }
+
+    // --- o enquadramento, «escondida» e o inglês ---
+    if (!ausente(c.foco)) {
+      const m = typeof c.foco === 'string' ? RE_FOCO.exec(c.foco) : null;
+      if (!m || Number(m[1]) > 100 || Number(m[2]) > 100) avisa('foco', 'foco', 'O enquadramento da fotografia não é válido.');
+    }
+    if (!ausente(c.zoom)) {
+      if (typeof c.zoom !== 'number' || !Number.isFinite(c.zoom) || c.zoom < LIMITES.zoom[0] || c.zoom > LIMITES.zoom[1] || !duasCasas(c.zoom)) avisa('zoom', 'zoom', 'A aproximação tem de estar entre 1 e 3.');
+    }
+    if (!ausente(c.escondida) && c.escondida !== true) avisa('escondida', 'escondida', '«Fora do site» tem de ser sim ou não. Fala com o Renato.');
+    if (!ausente(c.ingles) && !INGLES.includes(c.ingles)) avisa('ingles', 'ingles', 'O estado do inglês não é válido. Fala com o Renato.');
+  }
+  return out;
+}
+
+/* mudancasNasCategorias(antes, depois, { pecas }) → [{ id, motivo }]   ([] = pode gravar)
+   O que o painel não pode fazer à lista das categorias, casando-as pelo id:
+     · saiu      — um id que estava e já não está (para tirar uma categoria, marca-se «apagada»);
+     · nascenca  — o slug_en de uma que já existia mudou;
+     · voltou    — uma apagada deixou de o estar;
+     · com-pecas — passou a apagada e ainda há uma peça nela (em qualquer estado);
+     · repetido  — uma nova com um id ou um slug_en que já é de outra (apagadas incluídas);
+     · campo     — uma chave que o painel não conhece apareceu, saiu ou mudou.
+   pecas = os objetos das peças. */
+export function mudancasNasCategorias(antes, depois, ctx = {}) {
+  const a = (Array.isArray(antes) ? antes : []).filter(eObjeto);
+  const d = (Array.isArray(depois) ? depois : []).filter(eObjeto);
+  const pecas = Array.isArray(ctx.pecas) ? ctx.pecas : [];
+  const antesPorId = new Map(a.map((c) => [c.id, c]));
+  const depoisIds = new Set(d.map((c) => c.id));
+  const out = [];
+  for (const c of a) if (!depoisIds.has(c.id)) out.push({ id: c.id, motivo: 'saiu' });
+
+  const usados = new Set(a.map(slugEnDaCategoria));
+  for (const c of d) if (antesPorId.has(c.id)) usados.add(slugEnDaCategoria(c));
+  for (const c of d) {
+    const velha = antesPorId.get(c.id);
+    if (!velha) {
+      const s = slugEnDaCategoria(c);
+      if (usados.has(s)) out.push({ id: c.id, motivo: 'repetido' });
+      usados.add(s);
+      continue;
+    }
+    if (slugEnDaCategoria(velha) !== slugEnDaCategoria(c)) out.push({ id: c.id, motivo: 'nascenca' });
+    if (categoriaApagada(velha) && !categoriaApagada(c)) out.push({ id: c.id, motivo: 'voltou' });
+    if (!categoriaApagada(velha) && categoriaApagada(c) && pecas.some((p) => categoriasDe(p).includes(c.id))) out.push({ id: c.id, motivo: 'com-pecas' });
+    if (!categoriaApagada(c) && [...new Set([...Object.keys(velha), ...Object.keys(c)])].some((k) => !CAMPOS_CATEGORIA.includes(k) && !mesmoValor(velha[k], c[k]))) out.push({ id: c.id, motivo: 'campo' });
+  }
+  return out;
 }
 
 /* problemas(dados, opcoes) → [problema]   (opcoes: reservado; hoje nenhuma) */
@@ -328,6 +480,7 @@ export function problemas(dados = {}, opcoes = {}) {
     if (l.ausente) lista.push({ classe: 'bloqueia', chave: 'categorias:ausente', ficheiro, mensagem: 'Falta o ficheiro das categorias: o site não se consegue gerar. Fala com o Renato.' });
     else if (l.ilegivel) lista.push({ classe: 'bloqueia', chave: 'categorias:ilegivel', ficheiro, mensagem: 'O ficheiro das categorias não se consegue ler. Fala com o Renato.' });
     else if (!(categorias = idsDasCategorias(l.obj))) lista.push({ classe: 'bloqueia', chave: 'categorias:forma', ficheiro, mensagem: 'O ficheiro das categorias não tem a forma certa. Fala com o Renato.' });
+    else lista.push(...problemasDasCategorias(l.obj, { fotos }));
   }
 
   if (eObjeto(d.pecas)) {
@@ -371,7 +524,7 @@ export function neutralizar(dados = {}, lista = []) {
   const d = eObjeto(dados) ? dados : {};
   const porPeca = new Map();
   for (const p of Array.isArray(lista) ? lista : []) {
-    if (p && p.classe === 'neutraliza' && typeof p.id === 'string') porPeca.set(p.id, [...(porPeca.get(p.id) || []), p]);
+    if (p && p.classe === 'neutraliza' && typeof p.id === 'string' && String(p.chave).startsWith('peca:')) porPeca.set(p.id, [...(porPeca.get(p.id) || []), p]);
   }
   const efeitos = [];
   const pecas = {};
