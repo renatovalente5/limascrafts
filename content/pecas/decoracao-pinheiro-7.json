@@ -1,0 +1,23 @@
+{
+  "id": "decoracao-pinheiro-7",
+  "nome": "Decoração pinheiro",
+  "nome_en": "Pine tree decoration",
+  "categorias": [
+    "parede",
+    "natal"
+  ],
+  "preco": 9,
+  "unica": true,
+  "estado": "a-venda",
+  "frase": "Os meus pinheiros natalícios, feitos à mão em faiança, vidrados a 1000°C.",
+  "frase_en": "My Christmas pine trees, handmade in earthenware and glazed at 1000°C.",
+  "medidas": "O pinheiro tem 12cm, a peça pendurada 8cm",
+  "medidas_en": "The pine tree is 12cm, the hanging piece is 8cm",
+  "peso": 250,
+  "fotos": [
+    "peca-8a9b8a6b"
+  ],
+  "data": "2026-12-11T12:30",
+  "slug_en": "pine-tree-decoration-7",
+  "ingles": "automatico"
+}
