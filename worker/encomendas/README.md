@@ -26,6 +26,12 @@ $WR deploy --dry-run --config worker/encomendas/wrangler.toml --env="" --outdir 
 Para o ambiente de ensaio: `--env=ensaio --outdir worker/encomendas/.wrangler/dry-run-ensaio`. O aviso sobre o `STORE_EMAIL`
 é esperado: no ensaio é um segredo e não está no ficheiro.
 
+## A entrada `Loja` (o painel chama-a por RPC)
+
+`reservasDe(ids)` e `anularPendentesDe(peca, cabem, por)` (as reservas); `listarEncomendas({ estados, q, pagina })`
+(100 por página, só dos metadados do KV, que podem levar até um minuto a refletir uma mudança) e `verEncomenda(id)`
+(a encomenda de agora, sem a `chave`). Está tudo no `loja.js` e no `painel.js`.
+
 ## Publicar
 
 Uma publicação a sério, os segredos (`wrangler secret`) e a criação dos KV (`id = "POR-CRIAR"` no `wrangler.toml`) só

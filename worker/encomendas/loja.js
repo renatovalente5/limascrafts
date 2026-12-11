@@ -1,11 +1,15 @@
 /* A ENTRADA `Loja`, a que o painel chama (ligação de serviço, RPC): o painel pergunta que peças estão reservadas por
- * quem paga no site, e, quando a Clarisa vende uma peça por outro lado, anula as encomendas pendentes que já não cabem.
+ * quem paga no site, lê a lista e a ficha das encomendas e, quando a Clarisa vende uma peça por outro lado, anula as
+ * encomendas pendentes que já não cabem.
  *
  *   reservasDe(ids)                      { [peca]: { qtd, ate } } só das peças com reservas pendentes (as vendidas não
  *                                        contam); até 50 ids, os inválidos e os repetidos saem.
  *   anularPendentesDe(peca, cabem, por)  { anuladas, pagas }: das reservas mais recentes para as mais antigas, até o
  *                                        reservado caber em `cabem`. `por` é quem está no painel (vai ao histórico da
  *                                        encomenda; nunca se escreve no registo).
+ *   listarEncomendas(filtro)             { encomendas, pagina, paginas, total }: o filtro é { estados, q, pagina }; 100
+ *                                        por página, das mais recentes (painel.js; só dos metadados do KV).
+ *   verEncomenda(id)                     a encomenda de agora, sem a `chave`; null se o id é inválido ou não existe.
  *
  * Cada encomenda só se anula com a certeza de que a Stripe fechou a página de pagamento (a sessão expirada, ou o
  * PaymentIntent do Multibanco cancelado). Se a Stripe deixa isso por saber, atira-se o erro (o painel diz «tenta outra
@@ -16,6 +20,7 @@ import { lerEncomenda, alterarEncomenda, mudarEstado, foiPaga } from './encomend
 import { fecharPagamento } from './stripe.js';
 import { avisarUmaVez } from './webhook.js';
 import { RE_PECA } from './validar.js';
+import { listarEncomendas, verEncomenda } from './painel.js';
 
 const MAX_IDS = 50;
 const limpar = (por) => (typeof por === 'string' ? por.trim().slice(0, 160) : '') || 'painel';
@@ -31,6 +36,14 @@ export class Loja extends WorkerEntrypoint {
       if (e.reservadas > 0) resposta[peca] = { qtd: e.reservadas, ate: Number.isFinite(e.ate) ? new Date(e.ate).toISOString() : null };
     }
     return resposta;
+  }
+
+  async listarEncomendas(filtro) {
+    return listarEncomendas(this.env, filtro || {});
+  }
+
+  async verEncomenda(id) {
+    return verEncomenda(this.env, id);
   }
 
   async anularPendentesDe(peca, cabem, por) {
