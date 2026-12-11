@@ -9,7 +9,7 @@ import { join, dirname } from 'node:path';
 import { execFileSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 import {
-  CFG, MARCA, LINGUAS, PREFIXO, FALTA, PROBLEMAS, IMAGENS, HTML_LANG, traduzCaminho, absoluto, urlNaLingua, esc, reencaminhamentosDasEscondidas,
+  CFG, MARCA, LINGUAS, PREFIXO, FALTA, PROBLEMAS, IMAGENS, HTML_LANG, traduzCaminho, absoluto, urlNaLingua, esc, reencaminhamentosDasEscondidas, reencaminhamentosDasCategorias,
   pecasDe,
 } from './util.mjs';
 import { VERIFICACOES, INDEXNOW, FORA_DO_GOOGLE } from './seo.mjs';
@@ -154,6 +154,8 @@ function reencaminhar(endereco, para, lingua) {
 // ——— as peças escondidas: o endereço da ficha leva à categoria (nas duas línguas) ———
 const escondidas = reencaminhamentosDasEscondidas(CFG.lingua);
 for (const r of escondidas) reencaminhar(r.endereco, r.para, CFG.lingua);
+// ——— as categorias fora do site (escondidas, apagadas ou sem peças): o endereço leva à loja ———
+for (const r of reencaminhamentosDasCategorias(CFG.lingua)) reencaminhar(r.endereco, r.para, CFG.lingua);
 
 // ——— os endereços das propostas B e C, que a Clarisa recebeu: levam à mesma página do site (só na construção pt) ———
 if (CFG.lingua === 'pt') {

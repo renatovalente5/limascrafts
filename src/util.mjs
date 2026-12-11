@@ -79,16 +79,20 @@ export const tx = (o, campo) => {
 const cats = R.lerJson(DADOS.categorias).obj;
 /** Todas as categorias do catálogo (content/categorias.json), mesmo as que não têm peças no site. */
 export const todasAsCategorias = Array.isArray(cats) ? cats : [];
-/** As peças do site (à venda e esgotadas), pela ordem do site: as à venda primeiro, as mais novas primeiro. */
-export const pecas = TODAS.filter(R.noSite).sort(R.ordemDoSite);
+const ATIVAS = R.categoriasAtivas(todasAsCategorias);
+/** As peças do site (à venda e esgotadas) que estão em pelo menos uma categoria ativa (nem escondida nem apagada), pela
+ * ordem do site: as à venda primeiro, as mais novas primeiro. Uma peça só em categorias escondidas sai com elas. */
+export const pecas = TODAS.filter((p) => R.noSite(p) && R.pecaNumaCategoriaAtiva(p, ATIVAS)).sort(R.ordemDoSite);
+/** As peças que não estão no site: as escondidas e as que saíram com a categoria (os endereços delas reencaminham). */
+export const foraDoSite = () => TODAS.filter((p) => !pecas.includes(p));
 /** Uma peça pelo id, mesmo escondida (o endereço dela reencaminha para a categoria). */
 export const peca = (id) => TODAS.find((p) => p.id === id);
 export const categoria = (id) => todasAsCategorias.find((c) => c.id === id);
 /** As peças do site numa categoria (desde 7 dez 2026 uma peça pode estar em várias). */
 export const pecasDe = (cat) => pecas.filter((p) => R.categoriasDe(p).includes(cat));
-/** As categorias do site: as do catálogo com pelo menos uma peça no site. Uma sem peças (as «Promoções» quando não há
- * nenhuma) não tem página nem aparece nas ligações. */
-export const categorias = todasAsCategorias.filter((c) => pecasDe(c.id).length > 0);
+/** As categorias do site: as ativas (nem escondidas nem apagadas) com pelo menos uma peça no site. Uma sem peças (as
+ * «Promoções» quando não há nenhuma) não tem página nem aparece nas ligações. */
+export const categorias = todasAsCategorias.filter((c) => R.categoriaAtiva(c) && pecasDe(c.id).length > 0);
 /** A categoria de uma peça (a da ficha, das migalhas, do cartão e do reencaminhamento de uma escondida): a primeira
  * das dela que está no site; undefined se nenhuma está. */
 export const categoriaDa = (p) => categorias.find((c) => c.id === R.categoriasDe(p).find((id) => categorias.some((k) => k.id === id)));
@@ -127,18 +131,34 @@ export function traduzCaminho(caminho, lingua = CFG.lingua) {
   else throw new Error(`Caminho sem tradução: ${caminho}`);
   return PREFIXO[lingua] + out + (hash ? `#${hash}` : '');
 }
-/** Os reencaminhamentos das peças escondidas, numa língua: o endereço da ficha → a categoria dela (ou a loja). Fica de
- * fora um endereço que já é a página de outra peça (um slug_en repetido) ou que não é válido. */
+/** Os reencaminhamentos das peças fora do site (escondidas, ou só em categorias que saíram), numa língua: o endereço da
+ * ficha → a categoria dela (ou a loja). Fica de fora um endereço que já é a página de outra peça (um slug_en repetido)
+ * ou que não é válido. */
 export function reencaminhamentosDasEscondidas(lingua = CFG.lingua) {
   const vistos = new Set(pecas.map((p) => traduzCaminho(`/pecas/${p.id}/`, lingua)));
   const out = [];
-  for (const p of escondidas()) {
+  for (const p of foraDoSite()) {
     if (!R.slugValido(p.id) || (lingua === 'en' && !R.slugValido(R.slugEnDe(p)))) continue;
     const endereco = traduzCaminho(`/pecas/${p.id}/`, lingua);
     if (vistos.has(endereco)) continue;
     vistos.add(endereco);
     const c = categoriaDa(p);
     out.push({ id: p.id, endereco, para: c ? `/loja/${c.id}/` : '/loja/' });
+  }
+  return out;
+}
+/** Os reencaminhamentos das categorias que não estão no site (escondidas, apagadas ou sem peças), numa língua: a
+ * página que teriam → a loja. Fica de fora um id inválido e um endereço que já é uma página. */
+export function reencaminhamentosDasCategorias(lingua = CFG.lingua) {
+  const vistos = new Set(categorias.map((c) => traduzCaminho(`/loja/${c.id}/`, lingua)));
+  const out = [];
+  for (const c of todasAsCategorias) {
+    if (categorias.includes(c) || !R.slugValido(c.id)) continue;
+    if (lingua === 'en' && !R.slugValido(slugCategoriaEn(c))) continue;
+    const endereco = traduzCaminho(`/loja/${c.id}/`, lingua);
+    if (vistos.has(endereco)) continue;
+    vistos.add(endereco);
+    out.push({ id: c.id, endereco, para: '/loja/' });
   }
   return out;
 }

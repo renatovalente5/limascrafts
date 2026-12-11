@@ -14,7 +14,7 @@ import { fileURLToPath } from 'node:url';
 import vm from 'node:vm';
 import { procurarFrasesProibidas, BOTAO_ENCOMENDA } from '../legal-comum/index.mjs';
 import {
-  traduzCaminho, HTML_LANG, PREFIXO, MARCA, pecas, pecasDe, aVenda, categorias, IMAGENS, esgotada, reencaminhamentosDasEscondidas, PORTES, esc,
+  traduzCaminho, HTML_LANG, PREFIXO, MARCA, pecas, pecasDe, aVenda, categorias, IMAGENS, esgotada, reencaminhamentosDasEscondidas, reencaminhamentosDasCategorias, todasAsCategorias, PORTES, esc,
 } from '../src/util.mjs';
 import * as Portes from '../src/lib/portes.mjs';
 import { PAISES_UE } from '../src/lib/paises.mjs';
@@ -43,6 +43,8 @@ const stubsEsperados = new Set(PREFIXOS_ANTIGOS.flatMap((p) => CAMINHOS_ANTIGOS.
 // as peças escondidas: o endereço da ficha (nas duas línguas) leva à categoria
 const dasEscondidas = new Map(['pt', 'en'].flatMap((l) => reencaminhamentosDasEscondidas(l).map((r) => [r.endereco, traduzCaminho(r.para, l)])));
 for (const e of dasEscondidas.keys()) stubsEsperados.add(e);
+// as categorias fora do site (escondidas, apagadas ou sem peças): o endereço leva à loja
+for (const l of ['pt', 'en']) for (const r of reencaminhamentosDasCategorias(l)) stubsEsperados.add(r.endereco);
 for (const e of esperadas.keys()) if (!/^\/(en\/)?([a-z0-9-]+\/)*$|^\/404\.html$/.test(e)) falha(e, 'endereço com letras fora de a-z, 0-9 e «-»');
 
 // ——— o que há na pasta ———
@@ -86,7 +88,11 @@ const PALAVRAS_PT = /\b(peças?|encomendas?|pedido|loja|ver|não|preço|fotograf
 // O inglês das peças é o que o painel grava: traduzido ao gravar, corrigido pela Clarisa, ou a cópia do português
 // quando a tradução falhou («por fazer» no painel). Pode ter português (a cópia, ou um nome próprio como «Corações») e
 // vai assim para o site: esses textos não contam como português esquecido; o resto de cada pedaço conta.
-const DAS_PECAS = [...new Set(pecas.flatMap((p) => [p.nome_en, p.frase_en, p.medidas_en])
+// Os textos das categorias (os campos de PARES_CATEGORIA, nas duas línguas, das que não estão apagadas) são dela como os
+// das peças: no painel, o inglês pode ser a cópia do português («por fazer»).
+const TEXTOS_DAS_CATEGORIAS = todasAsCategorias.filter((c) => !R.categoriaApagada(c)).flatMap((c) => R.PARES_CATEGORIA.flat().map((k) => c[k]));
+const TEXTOS_EN_DAS_CATEGORIAS = todasAsCategorias.filter((c) => !R.categoriaApagada(c)).flatMap((c) => R.PARES_CATEGORIA.map(([, en]) => c[en]));
+const DAS_PECAS = [...new Set([...pecas.flatMap((p) => [p.nome_en, p.frase_en, p.medidas_en]), ...TEXTOS_EN_DAS_CATEGORIAS]
   .filter((x) => typeof x === 'string')
   .flatMap((x) => [x, esc(x)])
   .flatMap((x) => x.split('\n'))
@@ -99,13 +105,16 @@ const semOsDasPecas = (p) => DAS_PECAS.reduce((r, x) => (r.includes(x) ? r.split
 // como ficam na página (escapados ou não, com os espaços juntos); só os de 3 letras ou mais, para um texto curto não
 // apagar o que o site escreve. O telefone e as frases proibidas conferem-se em tudo (as regras escondem a peça).
 const colapsar = (x) => x.replace(/\s+/g, ' ').trim();
-const TEXTOS_DAS_PECAS = [...new Set(pecas.flatMap((p) => R.CAMPOS_DE_TEXTO.map((k) => p[k]))
+const protegidos = (textos) => [...new Set(textos
   .filter((x) => typeof x === 'string')
   .flatMap((x) => [x, esc(x)])
   .flatMap((x) => [x, ...x.split('\n')])
   .map(colapsar)
   .filter((x) => x.length >= 3))]
   .sort((a, b) => b.length - a.length);
+const TEXTOS_DAS_PECAS = protegidos(pecas.flatMap((p) => R.CAMPOS_DE_TEXTO.map((k) => p[k])));
+// os das peças e os das categorias (também dela): é o que as verificações dos textos do site deixam de fora
+const TEXTOS_DELA = protegidos([...pecas.flatMap((p) => R.CAMPOS_DE_TEXTO.map((k) => p[k])), ...TEXTOS_DAS_CATEGORIAS]);
 // o prazo de envio da Clarisa (8 dez 2026: «1 ou 2 dias»; nas encomendas personalizadas diz o prazo na resposta)
 for (const c of ['/termos/', '/como-encomendar/']) {
   for (const [l, frase] of [['pt', '1 a 2 dias úteis'], ['en', '1 to 2 working days']]) {
@@ -139,7 +148,9 @@ for (const c of ['/termos/', '/privacidade/']) {
     .match(/Diz-nos|\bvê o resumo|enviamos|Guardamos|pedir-nos|diga-nos|nós reembolsamos|que nos (envia|deu)|Respondemos|nosso interesse/);
   if (tuNos) falha(c, `ainda trata o cliente por tu ou fala por «nós» («${tuNos[0]}»)`);
 }
-const semOsTextosDasPecas = (s) => TEXTOS_DAS_PECAS.reduce((r, x) => (r.includes(x) ? r.split(x).join(' ') : r), colapsar(s));
+const semOs = (lista) => (s) => lista.reduce((r, x) => (r.includes(x) ? r.split(x).join(' ') : r), colapsar(s));
+const semOsTextosDasPecas = semOs(TEXTOS_DAS_PECAS); // só as peças: o «Prendinhas» tem de ver os nomes das categorias
+const semOsTextosDela = semOs(TEXTOS_DELA);
 // as categorias: na loja, a pastilha de cada categoria que tem peças no site; na página de cada uma, as peças dessa
 // categoria e só essas. A expectativa sai do content/ desta construção, pela regra do gerador (pecasDe), e não nomeia
 // peças: a Clarisa esconde, apaga e muda as peças de categoria no painel, e a versão de 8 dez 2026, com nomes de peças,
@@ -181,10 +192,10 @@ for (const [e, { f, h }] of paginas) {
     if (!canon || canon !== og) falha(f, `o canonical (${canon}) devia ser o endereço da página (${og})`);
   }
   if ((h.match(/<h1[\s>]/g) || []).length !== 1) falha(f, `tem ${(h.match(/<h1[\s>]/g) || []).length} <h1>`);
-  if (/undefined|NaN|\[object /.test(semOsTextosDasPecas(h.replace(/<script[\s\S]*?<\/script>/g, '')))) falha(f, 'texto estragado (undefined/NaN/[object])');
+  if (/undefined|NaN|\[object /.test(semOsTextosDela(h.replace(/<script[\s\S]*?<\/script>/g, '')))) falha(f, 'texto estragado (undefined/NaN/[object])');
   // a Clarisa deixou de querer vender a lojas (8 dez 2026: «já tenho muitas lojas, não quero mais, queria apostar mais
   // na venda direta»): nenhuma página fala em revenda (os textos das peças, que são dela, não contam)
-  const revenda = semOsTextosDasPecas(h.replace(/<script[\s\S]*?<\/script>/g, '')).match(/revenda|para lojas|a lojas|#lojas|wholesale|for shops|to shops/i);
+  const revenda = semOsTextosDela(h.replace(/<script[\s\S]*?<\/script>/g, '')).match(/revenda|para lojas|a lojas|#lojas|wholesale|for shops|to shops/i);
   if (revenda) falha(f, `ainda fala em vender a lojas («${revenda[0]}»)`);
   if (/por confirmar: prazo de envio|to be confirmed: delivery time/.test(h)) falha(f, 'o prazo de envio ainda diz «por confirmar»');
   if (!h.includes(`<html lang="${HTML_LANG[lingua]}"`)) falha(f, `devia ter lang="${HTML_LANG[lingua]}"`);
@@ -253,7 +264,7 @@ for (const [e, { f, h }] of paginas) {
   }
   const texto = h.replace(/<script[\s\S]*?<\/script>|<style[\s\S]*?<\/style>/g, ' ').replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ');
   for (const p of procurarFrasesProibidas(texto)) falha(f, `frase proibida: «${p.frase}»`);
-  const doSite = semOsTextosDasPecas(texto);
+  const doSite = semOsTextosDela(texto);
   for (const fr of ['mudar de ideias', 'sem dar justificação', 'sem indicar o motivo', 'basta dizer', 'Como desistir', 'sem complicações', 'para se arrepender',
     'change your mind', 'no questions asked', 'without giving a reason', 'how to cancel']) if (doSite.toLowerCase().includes(fr.toLowerCase())) falha(f, `frase que empurra a desistir: «${fr}»`);
   if (R.RE_TELEFONE.test(texto)) falha(f, 'número de telefone escrito à vista');
@@ -747,7 +758,7 @@ for (const e of ['/termos/', traduzCaminho('/termos/', 'en')]) {
 // com o pagamento no site, nenhuma página da loja promete «respondo com o total e os portes» (até 10 dez 2026 a frase
 // do cabeçalho da Loja ainda era a do pedido por email)
 if (apiEsperada) for (const [e, { h }] of paginas) {
-  if (/eu respondo com o total e os portes|I’ll reply with the total and the shipping\./.test(semOsTextosDasPecas(h))) falha(e, 'ainda diz que responde com o total e os portes, e o pedido paga-se no site');
+  if (/eu respondo com o total e os portes|I’ll reply with the total and the shipping\./.test(semOsTextosDela(h))) falha(e, 'ainda diz que responde com o total e os portes, e o pedido paga-se no site');
 }
 
 if (erros.length) { console.error(`${erros.length} problema(s):\n` + erros.slice(0, 80).join('\n')); process.exit(1); }

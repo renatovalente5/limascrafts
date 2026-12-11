@@ -1,0 +1,209 @@
+// As categorias que saem do site, e as peças que vão com elas, numa CÓPIA do repositório (um clone APFS numa pasta
+// temporária: o repositório não muda). Cada cenário muda o content/ da cópia, constrói as duas línguas e confere.
+//   node scripts/test-categorias.mjs            (--guardar deixa a cópia para ver à mão)
+// Cenários:
+//   · natal escondido: sem círculo, sem pastilha, sem página; /loja/natal/ e /en/shop/christmas/ reencaminham para a loja
+//     (noindex) e ficam fora do sitemap;
+//   · peças só no natal: sem página (o endereço reencaminha para a loja), fora do pecas.json, do loja.json e do sitemap;
+//   · peça em natal e parede: fica no site, na «Decorações de parede» (migalha e cartão) e no pecas.json;
+//   · natal escondido e reposto: as páginas voltam, sem reencaminhamento;
+//   · apagada: uma categoria nova e depois só { id, slug_en, apagada }: os dois endereços reencaminham para a loja;
+//   · vazia: uma categoria nova sem peças não aparece e os endereços reencaminham para a loja;
+//   · o ficheiro de hoje: as 9 categorias, as 9 páginas nas duas línguas, nenhum reencaminhamento de categoria;
+//   · em todos, o scripts/testar.mjs passa na cópia.
+import { mkdtempSync, readFileSync, writeFileSync, existsSync, rmSync, readdirSync, cpSync } from 'node:fs';
+import { execFileSync } from 'node:child_process';
+import { tmpdir } from 'node:os';
+import { join, dirname } from 'node:path';
+import { fileURLToPath, pathToFileURL } from 'node:url';
+
+const raiz = join(dirname(fileURLToPath(import.meta.url)), '..');
+const pasta = mkdtempSync(join(tmpdir(), 'limascrafts-categorias-'));
+const copia = join(pasta, 'site');
+try { execFileSync('cp', ['-c', '-R', raiz, copia]); } catch { execFileSync('cp', ['-R', raiz, copia]); }
+const original = join(pasta, 'content-original');
+cpSync(join(copia, 'content'), original, { recursive: true });
+
+const correr = (cmd, args) => execFileSync(cmd, args, { cwd: copia, encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] });
+const saidaDe = (e) => `${String(e.stdout || '')}${String(e.stderr || '')}`;
+const fCategorias = join(copia, 'content/categorias.json');
+const lerCategorias = () => JSON.parse(readFileSync(fCategorias, 'utf8'));
+const gravarCategorias = (l) => writeFileSync(fCategorias, JSON.stringify(l, null, 2) + '\n');
+const fPeca = (id) => join(copia, 'content/pecas', `${id}.json`);
+const lerPeca = (id) => JSON.parse(readFileSync(fPeca(id), 'utf8'));
+const gravarPeca = (id, p) => writeFileSync(fPeca(id), JSON.stringify(p, null, 2) + '\n');
+const categoriasDe = (p) => (Array.isArray(p.categorias) ? p.categorias : [p.categoria]).filter(Boolean);
+const idsDasPecas = () => readdirSync(join(copia, 'content/pecas')).filter((n) => n.endsWith('.json')).map((n) => n.slice(0, -5));
+const SO_NO_NATAL = () => idsDasPecas().filter((id) => { const c = categoriasDe(lerPeca(id)); return c.length === 1 && c[0] === 'natal'; });
+
+function reporConteudo() {
+  rmSync(join(copia, 'content'), { recursive: true, force: true });
+  cpSync(original, join(copia, 'content'), { recursive: true });
+}
+function construir() {
+  const comuns = ['--base=', '--site=https://limascrafts.pt', '--saida=_site', '--versao=1'];
+  const pt = correr('node', ['src/build.mjs', '--lingua=pt', '--limpar', ...comuns]);
+  const en = correr('node', ['src/build.mjs', '--lingua=en', ...comuns]);
+  return pt + en;
+}
+/** O que o util.mjs da cópia diz (corre num processo à parte: o util lê o content/ ao carregar). */
+function doUtil(expressao) {
+  const url = pathToFileURL(join(copia, 'src/util.mjs')).href;
+  return JSON.parse(correr('node', ['--input-type=module', '-e', `const U = await import(${JSON.stringify(url)}); console.log(JSON.stringify(${expressao}));`]));
+}
+
+let passou = 0;
+const falhas = [];
+const certo = (cond, msg) => { if (!cond) throw new Error(msg); };
+const prova = (nome, f) => { try { f(); passou++; } catch (e) { falhas.push(`✗ ${nome}\n    ${String(e.message).split('\n').join('\n    ')}`); } };
+const existe = (c) => existsSync(join(copia, '_site', c, c.endsWith('.json') || c.endsWith('.xml') ? '' : 'index.html'));
+const pagina = (c) => { const f = join(copia, '_site', c, c.endsWith('.json') || c.endsWith('.xml') ? '' : 'index.html'); certo(existsSync(f), `falta ${c}`); return readFileSync(f, 'utf8'); };
+const ehStubPara = (h, destino) => h.includes('content="redirect-stub"') && h.includes(`<a id="go" href="${destino}">`) && h.includes('name="robots" content="noindex"') && h.includes(`url=${destino}`);
+const ePagina = (c) => existe(c) && !pagina(c).includes('content="redirect-stub"');
+const stubPara = (c, destino) => certo(existe(c) && ehStubPara(pagina(c), destino), `${c} não é um reencaminhamento (noindex) para ${destino}`);
+const naoNoSitemap = (...partes) => { const s = pagina('sitemap.xml'); for (const p of partes) certo(!s.includes(p), `o sitemap ainda tem ${p}`); };
+const testarNaCopia = () => { try { return correr('node', ['scripts/testar.mjs', '_site']); } catch (e) { return saidaDe(e); } };
+/** Os círculos do início e as pastilhas da loja (os endereços das categorias à vista). */
+const nosCirculos = (id, lingua) => {
+  const h = pagina(lingua === 'en' ? 'en' : '');
+  const e = lingua === 'en' ? new RegExp(`href="/en/shop/[a-z0-9-]+/"`, 'g') : null;
+  return e ? h.includes(`/en/shop/${id}/`) : h.includes(`href="/loja/${id}/"`);
+};
+const SLUG_EN = (id) => lerCategorias().find((c) => c.id === id)?.slug_en;
+
+function cenario(nome, preparar, conferir) {
+  reporConteudo();
+  let preparado;
+  try { preparado = preparar(); construir(); } catch (e) { falhas.push(`✗ ${nome}: a construção falhou\n    ${saidaDe(e).slice(0, 2500).split('\n').join('\n    ')}${e.stdout ? '' : e.message}`); return; }
+  conferir(preparado);
+  prova(`${nome}: o testar.mjs passa na cópia`, () => { const r = testarNaCopia(); certo(r.startsWith('ok:'), r.slice(0, 2500)); });
+}
+const escondidaNoNatal = (v) => { const l = lerCategorias(); l.find((c) => c.id === 'natal').escondida = v; gravarCategorias(l); };
+
+// ——— o ficheiro de hoje: o site fica igual ———
+cenario('o ficheiro de hoje', () => lerCategorias().map((c) => c.id), (ids) => {
+  prova('o ficheiro de hoje: as 9 categorias, no início, na loja e com página nas duas línguas', () => {
+    certo(ids.length === 9, `o ficheiro de hoje devia ter 9 categorias, tem ${ids.length}`);
+    for (const id of ids) {
+      certo(nosCirculos(id, 'pt') && pagina('loja').includes(`href="/loja/${id}/"`), `/${id}/ não está no início ou na loja`);
+      certo(ePagina(`loja/${id}`), `/loja/${id}/ não é uma página`);
+      certo(ePagina(`en/shop/${SLUG_EN(id)}`), `/en/shop/${SLUG_EN(id)}/ não é uma página`);
+    }
+  });
+  prova('o ficheiro de hoje: nenhum reencaminhamento de categoria; os das peças são só os das escondidas', () => {
+    certo(doUtil("U.reencaminhamentosDasCategorias('pt')").length === 0, 'há reencaminhamentos de categorias em pt');
+    certo(doUtil("U.reencaminhamentosDasCategorias('en')").length === 0, 'há reencaminhamentos de categorias em en');
+    const fora = doUtil('U.foraDoSite().map((p) => p.id)').sort();
+    const escondidas = doUtil('U.escondidas().map((p) => p.id)').sort();
+    certo(JSON.stringify(fora) === JSON.stringify(escondidas), `fora do site: ${fora.length}; escondidas: ${escondidas.length}`);
+    certo(doUtil('U.categorias.length') === 9, 'categorias ≠ 9');
+  });
+});
+
+// ——— natal escondido ———
+cenario('natal escondido', () => { escondidaNoNatal(true); return SLUG_EN('natal'); }, (en) => {
+  prova('natal escondido: sem círculo nem pastilha; as páginas viram reencaminhamentos para a loja', () => {
+    certo(en === 'christmas', `slug_en do natal: ${en}`);
+    certo(!pagina('').includes('href="/loja/natal/"'), 'ainda há círculo do natal no início');
+    certo(!pagina('loja').includes('/loja/natal/'), 'ainda há pastilha do natal na loja');
+    certo(!pagina('en').includes('/en/shop/christmas/') && !pagina('en/shop').includes('/en/shop/christmas/'), 'ainda há ligação em inglês');
+    stubPara('loja/natal', '/loja/');
+    stubPara('en/shop/christmas', '/en/shop/');
+    certo(!ePagina('loja/natal') && !ePagina('en/shop/christmas'), 'ainda é uma página');
+  });
+  prova('natal escondido: fora do sitemap', () => naoNoSitemap('/loja/natal/', '/en/shop/christmas/'));
+});
+
+// ——— peças só no natal ———
+cenario('peças só no natal', () => { escondidaNoNatal(true); return SO_NO_NATAL(); }, (ids) => {
+  prova('peças só no natal: sem página, o endereço reencaminha para a loja (pt e en)', () => {
+    certo(ids.length >= 5, `devia haver peças só no natal, há ${ids.length}`);
+    for (const id of ids) {
+      const p = lerPeca(id);
+      stubPara(`pecas/${id}`, '/loja/');
+      stubPara(`en/pieces/${p.slug_en || id}`, '/en/shop/');
+    }
+  });
+  prova('peças só no natal: fora do pecas.json (pt e en), do loja.json e do sitemap', () => {
+    const s = pagina('sitemap.xml');
+    for (const c of ['pecas.json', 'en/pecas.json']) {
+      const txt = pagina(c);
+      for (const id of ids) certo(!txt.includes(`"${id}"`), `${c} tem ${id}`);
+    }
+    const loja = JSON.parse(pagina('loja.json'));
+    for (const id of ids) {
+      certo(!(loja.fotos && id in loja.fotos), `o loja.json tem a foto de ${id}`);
+      certo(!s.includes(`/pecas/${id}/`) && !s.includes(`/${lerPeca(id).slug_en || id}/`), `o sitemap tem ${id}`);
+    }
+  });
+});
+
+// ——— uma peça em natal e parede fica ———
+cenario('peça em natal e parede', () => {
+  escondidaNoNatal(true);
+  const id = 'anjo-com-azevinho';
+  const p = lerPeca(id); delete p.categoria; p.categorias = ['natal', 'parede'];
+  p.estado = 'a-venda';
+  gravarPeca(id, p);
+  return { id, slugEn: p.slug_en || id };
+}, ({ id, slugEn }) => {
+  prova('peça em natal e parede: no site, na «Decorações de parede» (migalha, cartão e pecas.json)', () => {
+    certo(ePagina(`pecas/${id}`), 'a peça não tem página');
+    certo(ePagina(`en/pieces/${slugEn}`), 'a peça não tem página em inglês');
+    const h = pagina(`pecas/${id}`);
+    certo(h.includes('href="/loja/parede/"'), 'a ficha não liga a /loja/parede/');
+    certo(!h.includes('/loja/natal/'), 'a ficha liga ao natal escondido');
+    certo(h.includes('"name":"Decorações de parede"') || h.includes('>Decorações de parede<'), 'a migalha não diz «Decorações de parede»');
+    const cat = pagina('loja/parede');
+    certo(cat.includes(`/pecas/${id}/`), 'o cartão não está em /loja/parede/');
+    const j = JSON.parse(pagina('pecas.json'));
+    const lista = Array.isArray(j) ? j : (j.pecas || Object.values(j));
+    const e = Array.isArray(lista) ? lista.find((x) => x.id === id) : lista[id];
+    certo(e, 'a peça não está no pecas.json');
+    certo(JSON.stringify(e).includes('Decorações de parede'), 'o pecas.json não tem a categoria «Decorações de parede»');
+  });
+});
+
+// ——— escondido e reposto ———
+cenario('natal escondido e reposto', () => { escondidaNoNatal(true); const l = lerCategorias(); delete l.find((c) => c.id === 'natal').escondida; gravarCategorias(l); }, () => {
+  prova('natal reposto: as duas páginas voltam, sem reencaminhamento', () => {
+    certo(ePagina('loja/natal'), '/loja/natal/ não é uma página');
+    certo(ePagina('en/shop/christmas'), '/en/shop/christmas/ não é uma página');
+    certo(pagina('').includes('href="/loja/natal/"'), 'sem círculo do natal');
+    certo(doUtil("U.reencaminhamentosDasCategorias('pt')").length === 0, 'ainda há reencaminhamentos de categorias');
+  });
+});
+
+// ——— apagada ———
+const NOVA = { id: 'ensaio', nome: 'Ensaio', curto: 'Ensaio', frase: 'Peças de ensaio.', foto: '', nome_en: 'Trial', curto_en: 'Trial', frase_en: 'Trial pieces.', slug_en: 'trial' };
+cenario('apagada', () => {
+  const l = lerCategorias();
+  NOVA.foto = lerPeca('anjo-com-azevinho').fotos[0];
+  l.push({ ...NOVA });
+  gravarCategorias(l);
+  l[l.length - 1] = { id: NOVA.id, slug_en: NOVA.slug_en, apagada: true };
+  gravarCategorias(l);
+}, () => {
+  prova('apagada: os dois endereços reencaminham para a loja, fora do início e do sitemap', () => {
+    stubPara('loja/ensaio', '/loja/');
+    stubPara('en/shop/trial', '/en/shop/');
+    certo(!pagina('').includes('/loja/ensaio/'), 'aparece no início');
+    naoNoSitemap('/loja/ensaio/', '/en/shop/trial/');
+  });
+});
+
+// ——— vazia ———
+cenario('vazia', () => { const l = lerCategorias(); NOVA.foto = lerPeca('anjo-com-azevinho').fotos[0]; l.push({ ...NOVA }); gravarCategorias(l); }, () => {
+  prova('vazia: sem círculo nem página; os dois endereços reencaminham para a loja', () => {
+    certo(!pagina('').includes('/loja/ensaio/') && !pagina('loja').includes('/loja/ensaio/'), 'aparece no início ou na loja');
+    stubPara('loja/ensaio', '/loja/');
+    stubPara('en/shop/trial', '/en/shop/');
+    naoNoSitemap('/loja/ensaio/', '/en/shop/trial/');
+  });
+});
+
+for (const f of falhas) console.error(f);
+if (process.argv.includes('--guardar')) console.log(`a cópia ficou em ${copia}`);
+else rmSync(pasta, { recursive: true, force: true });
+console.log(`${falhas.length ? '✗' : 'ok:'} ${passou} provas passaram, ${falhas.length} falharam`);
+process.exit(falhas.length ? 1 : 0);
