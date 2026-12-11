@@ -45,10 +45,11 @@ const CASOS = [
   ['paga', enc()], ['multibanco', pendente()], ['anulada', enc({ estado: 'anulada' })],
   ['pagaDepoisDeAnulada', enc({ estado: 'anulada' })], ['porMarcar', enc()],
   ['atencao', enc()],
+  ['enviada', enc({ estado: 'enviada' })], ['pronta', enc({ estado: 'pronta' })], ['reembolsada', enc({ estado: 'reembolsada' })],
 ];
 const SALTADAS = [{ peca: 'prato', nome: 'Prato', qtd: 1, motivo: 'fora-de-venda' }, { peca: 'caneca', nome: 'Caneca', qtd: 2, motivo: 'faltam', havia: 1 }];
 const todas = () => CASOS.flatMap(([aviso, e]) => ['pt', 'en'].flatMap((lingua) => {
-  const m = mensagens(envFalso(), aviso, { ...e, lingua, verificacao: { em: e.criada, saltadas: SALTADAS } }, { loja: LOJA, saltadas: SALTADAS });
+  const m = mensagens(envFalso(), aviso, { ...e, lingua, verificacao: { em: e.criada, saltadas: SALTADAS } }, { loja: LOJA, saltadas: SALTADAS, nota: 'RR123456789PT' });
   return [['cliente', m.cliente], ['loja', m.loja]].filter(([, x]) => x).map(([quem, x]) => ({ aviso, lingua, quem, ...x }));
 }));
 
@@ -56,7 +57,7 @@ let rede = null;
 afterEach(() => { if (rede) rede.repor(); rede = null; });
 
 test('os avisos da 1.ª entrega: paga (cliente e loja), multibanco (cliente), anulada (cliente)', () => {
-  assert.deepEqual([...Object.keys(AVISOS)].sort(), ['anulada', 'atencao', 'multibanco', 'paga', 'pagaDepoisDeAnulada', 'porMarcar']);
+  assert.deepEqual([...Object.keys(AVISOS)].sort(), ['anulada', 'atencao', 'enviada', 'multibanco', 'paga', 'pagaDepoisDeAnulada', 'porMarcar', 'pronta', 'reembolsada']);
   const env = envFalso();
   const quemRecebe = (aviso, e) => { const m = mensagens(env, aviso, e, { ...EXTRAS, saltadas: SALTADAS }); return [m.cliente ? 'cliente' : null, m.loja ? 'loja' : null].filter(Boolean); };
   assert.deepEqual(quemRecebe('paga', enc()), ['cliente', 'loja']);
@@ -451,4 +452,83 @@ test('a morada diz o país pelo nome, na língua de quem lê («Portugal»; «Es
   assert.ok(en.loja.texto.includes('28001 Madrid, Espanha'));
   // nunca o código sozinho
   for (const t of [pt.cliente.texto, pt.loja.texto, en.cliente.texto, en.loja.texto]) assert.ok(!/, (PT|ES)\b/.test(t), 'a morada leva o código do país');
+});
+
+/* ---------------------------------------------------------------- a 2.ª entrega: enviada, pronta, anulada pelo painel, reembolsada */
+
+test('enviada: a morada e o registo, em PT e em EN', () => {
+  const env = envFalso();
+  const pt = mensagens(env, 'enviada', enc({ estado: 'enviada' }), { ...EXTRAS, nota: 'RR123456789PT' });
+  assert.equal(pt.loja, null, 'a loja não recebe nada');
+  assert.equal(pt.cliente.assunto, 'Enviada — LC-20261207-7K2Q9M');
+  assert.ok(so(pt.cliente.texto).includes('Enviei a sua encomenda para Rua das Flores, 10, 2.º Esq., 2735-000 Agualva-Cacém.'));
+  assert.ok(so(pt.cliente.texto).includes('Registo: RR123456789PT'));
+  assert.ok(so(textoDoHtml(pt.cliente.html)).includes('Registo: RR123456789PT'));
+  const en = mensagens(env, 'enviada', enc({ estado: 'enviada', lingua: 'en' }), { ...EXTRAS, nota: 'RR123456789PT' });
+  assert.equal(en.cliente.assunto, 'Shipped — LC-20261207-7K2Q9M');
+  assert.ok(so(en.cliente.texto).includes("I've sent your order to Rua das Flores"));
+  assert.ok(en.cliente.texto.includes('Tracking number: RR123456789PT'));
+  assert.ok(so(textoDoHtml(en.cliente.html)).includes('Order shipped'));
+  for (const m of [pt.cliente, en.cliente]) for (const parte of [m.assunto, m.texto, textoDoHtml(m.html)]) assert.doesNotMatch(parte, PLURAL);
+  // sem registo, não há linha de registo
+  const sem = mensagens(env, 'enviada', enc({ estado: 'enviada' }), EXTRAS).cliente;
+  assert.ok(!/Registo/.test(sem.texto));
+});
+
+test('pronta: «Combino consigo o dia por mensagem», e a loja não recebe nada', () => {
+  const env = envFalso();
+  const pt = mensagens(env, 'pronta', enc({ estado: 'pronta', entrega: 'atelier' }), EXTRAS);
+  assert.equal(pt.loja, null);
+  assert.equal(pt.cliente.assunto, 'Pronta — LC-20261207-7K2Q9M');
+  assert.ok(pt.cliente.texto.includes('A sua encomenda está pronta. Combino consigo o dia por mensagem.'));
+  assert.ok(so(textoDoHtml(pt.cliente.html)).includes('Encomenda pronta'));
+  const en = mensagens(env, 'pronta', enc({ estado: 'pronta', entrega: 'atelier', lingua: 'en' }), EXTRAS).cliente;
+  assert.equal(en.assunto, 'Ready — LC-20261207-7K2Q9M');
+  assert.ok(en.texto.includes("Your order is ready. I'll arrange the day with you by message."));
+  assert.ok(so(textoDoHtml(en.html)).includes('Order ready'));
+});
+
+test('anulada pelo painel: paga → «vou devolver-lhe o valor»; por pagar → «não precisa de pagar»; com a nota', () => {
+  const env = envFalso();
+  const paga = mensagens(env, 'anulada', enc({ estado: 'anulada' }), { ...EXTRAS, origem: 'painel', nota: 'A peça partiu-se.' });
+  assert.equal(paga.loja, null);
+  assert.ok(paga.cliente.texto.includes('A sua encomenda foi anulada. Como já estava paga, vou devolver-lhe o valor e mando-lhe um email quando estiver feito.'));
+  assert.ok(paga.cliente.texto.includes('A peça partiu-se.'));
+  assert.ok(textoDoHtml(paga.cliente.html).includes('A peça partiu-se.'));
+  const porPagar = mensagens(env, 'anulada', pendente({ estado: 'anulada' }), { ...EXTRAS, origem: 'painel' }).cliente;
+  assert.ok(porPagar.texto.includes('A sua encomenda foi anulada: não precisa de pagar.'));
+  assert.ok(!porPagar.texto.includes('devolver-lhe'));
+  const en = mensagens(env, 'anulada', enc({ estado: 'anulada', lingua: 'en' }), { ...EXTRAS, origem: 'painel' }).cliente;
+  assert.ok(en.texto.includes("Your order has been cancelled. As it was already paid, I'll refund you and email you when it's done."));
+  const enPorPagar = mensagens(env, 'anulada', pendente({ estado: 'anulada', lingua: 'en' }), { ...EXTRAS, origem: 'painel' }).cliente;
+  assert.ok(enPorPagar.texto.includes("Your order has been cancelled: you don't need to pay."));
+  for (const m of [paga.cliente, porPagar, en, enPorPagar]) for (const parte of [m.assunto, m.texto, textoDoHtml(m.html)]) assert.doesNotMatch(parte, PLURAL);
+});
+
+test('anulada sem origem: a frase das reservas fica igual', () => {
+  const env = envFalso();
+  const m = mensagens(env, 'anulada', enc({ estado: 'anulada', ...umaPeca() }), { ...EXTRAS, nota: 'ignorada' }).cliente;
+  assert.ok(m.texto.includes('A sua encomenda foi anulada: a peça já não está disponível e não precisa de pagar.'));
+  assert.ok(!m.texto.includes('ignorada'), 'a nota só conta no painel');
+});
+
+test('reembolsada: o valor devolvido ao cliente, na língua dele, e o «Reembolso feito: LC-… — 12,50 €» à loja', () => {
+  const env = envFalso();
+  const e = enc({ estado: 'reembolsada', stripe: { payment_intent: 'pi_1', metodo: 'mb_way', reembolsado_cents: 1250 } });
+  const pt = mensagens(env, 'reembolsada', e, EXTRAS);
+  assert.equal(pt.cliente.assunto, 'Reembolso feito — LC-20261207-7K2Q9M');
+  assert.ok(so(pt.cliente.texto).includes('Devolvi 12,50 € ao meio de pagamento que usou. O banco pode demorar alguns dias a mostrá-lo.'));
+  assert.ok(so(textoDoHtml(pt.cliente.html)).includes('Reembolso feito'));
+  assert.equal(pt.loja.assunto, 'Reembolso feito: LC-20261207-7K2Q9M — 12,50 €');
+  assert.ok(pt.loja.texto.includes('A Stripe devolveu 12,50 € da encomenda LC-20261207-7K2Q9M ao cliente.'));
+  assert.ok(pt.loja.texto.includes('Pagamento: MB WAY · Stripe: pi_1'));
+  assert.ok(textoDoHtml(pt.loja.html).includes('Reembolso feito'));
+  const en = mensagens(env, 'reembolsada', { ...e, lingua: 'en' }, EXTRAS);
+  assert.equal(en.cliente.assunto, 'Refund made — LC-20261207-7K2Q9M');
+  assert.ok(so(en.cliente.texto).includes("I've refunded €12.50 to the payment method you used. Your bank may take a few days to show it."));
+  assert.equal(en.loja.assunto, 'Reembolso feito: LC-20261207-7K2Q9M — 12,50 €', 'a loja é sempre em português');
+  // sem o valor devolvido, vale o total da encomenda
+  const total = mensagens(env, 'reembolsada', enc({ estado: 'reembolsada' }), EXTRAS);
+  assert.equal(total.loja.assunto, 'Reembolso feito: LC-20261207-7K2Q9M — 35,50 €');
+  assert.ok(total.cliente.texto.includes('Devolvi 35,50 €'));
 });

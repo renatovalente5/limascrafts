@@ -9,7 +9,7 @@
  *   · o Multibanco por pagar: a referência (lê-se o PaymentIntent), a reserva até à validade + 1 h e o «Falta pagar».
  *   · falhou ou expirou: a reserva sai, sem emails.
  *   · o dinheiro numa encomenda anulada: um email à loja, e nada se vende.
- *   · o reembolso: só o estado.
+ *   · o reembolso total: o estado e o «Reembolso feito» (cliente e loja); o parcial, só o histórico.
  * Cada email vai uma vez (a marca enc.avisos); se falhar, 500, e na reentrega só vai a quem falhou. */
 import { livroDe } from './objecto.js';
 import { lerEncomenda, alterarEncomenda, RE_ID, TTL_ENCOMENDA } from './encomenda.js';

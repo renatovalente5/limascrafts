@@ -350,13 +350,13 @@ test('aplicarEvento: uma reentrega do mesmo pagamento não repete o histórico',
   assert.deepEqual(r.avisos, ['paga'], 'o aviso repete-se: quem decide se ainda vai é o Worker, pelo enc.avisos');
 });
 
-test('aplicarEvento: o charge.refunded total dá reembolsada, sem aviso; o parcial é uma nota, uma vez por valor', () => {
+test('aplicarEvento: o charge.refunded total dá reembolsada e o aviso «reembolsada» (também numa reentrega); o parcial é uma nota, sem aviso, uma vez por valor', () => {
   const total = encomenda({ estado: 'enviada', stripe: { payment_intent: 'pi_1' } });
-  assert.deepEqual(aplicarEvento(total, eventoReembolso(ID, { devolvido: 3000, total: 3000 }), EM), { avisos: [] });
+  assert.deepEqual(aplicarEvento(total, eventoReembolso(ID, { devolvido: 3000, total: 3000 }), EM), { avisos: ['reembolsada'] });
   assert.equal(total.estado, 'reembolsada');
   assert.equal(total.stripe.reembolsado_cents, 3000);
-  aplicarEvento(total, eventoReembolso(ID, { devolvido: 3000, total: 3000 }), EM);
-  assert.deepEqual(estados(total), ['pendente', 'reembolsada'], 'a reentrega não repete');
+  assert.deepEqual(aplicarEvento(total, eventoReembolso(ID, { devolvido: 3000, total: 3000 }), EM), { avisos: ['reembolsada'] }, 'a reentrega repete o aviso: o avisarUmaVez é que o trava');
+  assert.deepEqual(estados(total), ['pendente', 'reembolsada'], 'a reentrega não repete o estado');
 
   const parcial = encomenda({ estado: 'paga', stripe: { payment_intent: 'pi_1' } });
   assert.deepEqual(aplicarEvento(parcial, eventoReembolso(ID, { devolvido: 500, total: 3000 }), EM), { avisos: [] });

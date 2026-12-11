@@ -7,8 +7,9 @@
  * vazios): o logótipo e as fotografias das peças vão por endereço absoluto. As notas do cliente e o NIF só vão à loja.
  * A desistência não se empurra: uma frase, a ligação aos Termos e quem vende.
  *
- * Quem chama é o webhook da Stripe e o alarme (paga, multibanco, pagaDepoisDeAnulada, porMarcar, atencao) e a anulação
- * (anulada). avisar() manda e devolve o que aconteceu a cada destinatário ({ em, cliente, loja }); o loja.json (a
+ * Quem chama: o webhook da Stripe e o alarme (paga, multibanco, pagaDepoisDeAnulada, porMarcar, atencao e, no reembolso
+ * feito, reembolsada), a anulação das reservas (anulada) e o painel, pelo ecrã «Encomendas» (enviada, pronta e a
+ * anulada com origem 'painel'; o painel manda a nota: o registo da encomenda enviada, o porquê da anulada). avisar() manda e devolve o que aconteceu a cada destinatário ({ em, cliente, loja }); o loja.json (a
  * empresa, o prazo e as fotografias) lê-se uma vez por aviso, e se falhar os emails vão na mesma, sem essas partes.
  *
  * ENDEREÇOS: o remetente é «Limas'Crafts» <FROM_EMAIL>; ao cliente, o «Responder para» é a loja; à loja, o cliente.
@@ -18,6 +19,7 @@ import { documento, tabelaArtigos, ficha, botao, caixaMultibanco, caixaDeAviso, 
 import { frasesDe, linguaValida, PAGINA_DA_ENCOMENDA } from './lingua.js';
 import { nomeDoPais } from '../../src/lib/paises.mjs';
 import { lerLoja } from './catalogo.js';
+import { foiPaga } from './encomenda.js';
 
 export const MARCA = "Limas'Crafts";
 const PAGINA_DOS_TERMOS = Object.freeze({ pt: '/termos/', en: '/en/terms/' });
@@ -332,17 +334,73 @@ export const AVISOS = {
       loja: null,
     };
   },
-  anulada: (env, enc, { loja }) => {
+  // Pelo painel (extras.origem === 'painel'): a frase diz se há dinheiro a devolver; extras.nota é o porquê, tal e qual.
+  // Sem origem, a anulação das reservas, só com a frase de sempre.
+  anulada: (env, enc, { loja, origem, nota }) => {
     const t = frasesDe(linguaValida(enc.lingua));
+    const doPainel = origem === 'painel';
+    const frase = doPainel
+      ? (foiPaga(enc)
+        ? t('A sua encomenda foi anulada. Como já estava paga, vou devolver-lhe o valor e mando-lhe um email quando estiver feito.')
+        : t('A sua encomenda foi anulada: não precisa de pagar.'))
+      : (variasPecas(enc)
+        ? t('A sua encomenda foi anulada: as peças já não estão disponíveis e não precisa de pagar.')
+        : t('A sua encomenda foi anulada: a peça já não está disponível e não precisa de pagar.'));
     return {
       cliente: emailCliente(env, enc, loja, {
         assunto: `${t('Anulada')} — ${enc.id}`,
         titulo: t('Encomenda anulada'),
-        frase: variasPecas(enc)
-          ? t('A sua encomenda foi anulada: as peças já não estão disponíveis e não precisa de pagar.')
-          : t('A sua encomenda foi anulada: a peça já não está disponível e não precisa de pagar.'),
+        frase,
+        nota: doPainel && typeof nota === 'string' ? nota.trim() : '',
       }),
       loja: null,
+    };
+  },
+  // Pelo painel: a Clarisa marcou a encomenda como enviada. extras.nota é o número de registo (opcional).
+  enviada: (env, enc, { loja, nota }) => {
+    const t = frasesDe(linguaValida(enc.lingua));
+    const registo = typeof nota === 'string' ? nota.trim() : '';
+    const morada = moradaDe(enc.cliente || {}, enc.lingua);
+    return {
+      cliente: emailCliente(env, enc, loja, {
+        assunto: `${t('Enviada')} — ${enc.id}`,
+        titulo: t('Encomenda enviada'),
+        frase: t('Enviei a sua encomenda para {morada}.', { morada }),
+        nota: registo ? t('Registo: {registo}', { registo }) : '',
+      }),
+      loja: null,
+    };
+  },
+  // Pelo painel: pronta para levantar no atelier.
+  pronta: (env, enc, { loja }) => {
+    const t = frasesDe(linguaValida(enc.lingua));
+    return {
+      cliente: emailCliente(env, enc, loja, {
+        assunto: `${t('Pronta')} — ${enc.id}`,
+        titulo: t('Encomenda pronta'),
+        frase: t('A sua encomenda está pronta. Combino consigo o dia por mensagem.'),
+      }),
+      loja: null,
+    };
+  },
+  // O reembolso feito (o charge.refunded total do webhook, venha do painel ou do Dashboard da Stripe): ao cliente e à
+  // loja. O valor é o que a Stripe diz ter devolvido; sem ele, o total da encomenda.
+  reembolsada: (env, enc, { loja }) => {
+    const lingua = linguaValida(enc.lingua);
+    const t = frasesDe(lingua);
+    const devolvido = (enc.stripe || {}).reembolsado_cents;
+    const valor = Number.isFinite(devolvido) && devolvido > 0 ? devolvido : enc.total;
+    return {
+      cliente: emailCliente(env, enc, loja, {
+        assunto: `${t('Reembolso feito')} — ${enc.id}`,
+        titulo: t('Reembolso feito'),
+        frase: t('Devolvi {valor} ao meio de pagamento que usou. O banco pode demorar alguns dias a mostrá-lo.', { valor: eur(valor, lingua) }),
+      }),
+      loja: emailLojaCurto(env, enc, {
+        assunto: `Reembolso feito: ${enc.id} — ${eur(valor)}`,
+        titulo: 'Reembolso feito',
+        frases: [`A Stripe devolveu ${eur(valor)} da encomenda ${enc.id} ao cliente.`, pagamentoTexto(enc)],
+      }),
     };
   },
   // Um pagamento que chega a uma encomenda já anulada não se festeja com o cliente: a loja é que tem de o devolver.

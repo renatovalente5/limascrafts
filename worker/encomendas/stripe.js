@@ -211,8 +211,8 @@ function marcarPaga(enc, obj, em, avisos) {
 }
 
 /* Aplica um evento à encomenda (muda-a no sítio) e devolve os avisos que ele pede: 'paga', 'pagaDepoisDeAnulada' ou
-   'multibanco'. Quem decide se cada aviso ainda vai (já foi mandado por um evento anterior?) é o webhook, pela marca
-   enc.avisos. O «falhou», o «expirou» e os reembolsos não mandam avisos. Pode repetir-se com o mesmo evento (uma
+   'multibanco' (e 'reembolsada', no reembolso total). Quem decide se cada aviso ainda vai (já foi mandado por um evento anterior?) é o webhook, pela marca
+   enc.avisos. O «falhou», o «expirou» e o reembolso parcial não mandam avisos. Pode repetir-se com o mesmo evento (uma
    reentrega, ou outra escrita entretanto): o resultado é o mesmo. */
 export function aplicarEvento(enc, evento, em = new Date().toISOString()) {
   const obj = (evento.data && evento.data.object) || {};
@@ -268,6 +268,9 @@ export function aplicarEvento(enc, evento, em = new Date().toISOString()) {
       enc.stripe.reembolsado_cents = Math.max(antes, devolvido);
       if (devolvido >= total) {
         if (enc.estado !== 'reembolsada') mudarEstado(enc, 'reembolsada', { por: 'stripe', em });
+        // O «Reembolso feito» também numa reentrega (e com a encomenda já «reembolsada»): o avisarUmaVez não o repete,
+        // e um email que falhou vai na reentrega.
+        avisos.push('reembolsada');
       } else if (devolvido > antes) {
         // Um reembolso parcial é informação, não um estado: fica no histórico (uma vez por valor: uma reentrega não
         // o repete).

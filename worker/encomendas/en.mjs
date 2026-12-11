@@ -67,6 +67,19 @@ export default {
   'Qualquer dúvida, responda a este email.': 'If you have any questions, just reply to this email.',
   'Recebeu este email porque fez uma encomenda em {dominio}. É sobre a sua encomenda, não é publicidade.': 'You are receiving this email because you placed an order at {dominio}. It is about your order, not advertising.',
 
+  // email.js (a 2.ª entrega: enviada, pronta, anulada pelo painel, reembolsada)
+  'Enviada': 'Shipped',
+  'Encomenda enviada': 'Order shipped',
+  'Enviei a sua encomenda para {morada}.': "I've sent your order to {morada}.",
+  'Registo: {registo}': 'Tracking number: {registo}',
+  'Pronta': 'Ready',
+  'Encomenda pronta': 'Order ready',
+  'A sua encomenda está pronta. Combino consigo o dia por mensagem.': "Your order is ready. I'll arrange the day with you by message.",
+  'A sua encomenda foi anulada. Como já estava paga, vou devolver-lhe o valor e mando-lhe um email quando estiver feito.': "Your order has been cancelled. As it was already paid, I'll refund you and email you when it's done.",
+  'A sua encomenda foi anulada: não precisa de pagar.': "Your order has been cancelled: you don't need to pay.",
+  'Reembolso feito': 'Refund made',
+  'Devolvi {valor} ao meio de pagamento que usou. O banco pode demorar alguns dias a mostrá-lo.': "I've refunded {valor} to the payment method you used. Your bank may take a few days to show it.",
+
   // index.js (as rotas públicas)
   'O pagamento no site ainda não está ligado.': 'Payment on the site is not switched on yet.',
   'Não consegui confirmar os preços agora. Tente daqui a um minuto.': 'I could not confirm the prices just now. Please try again in a minute.',

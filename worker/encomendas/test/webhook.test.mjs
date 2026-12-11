@@ -363,7 +363,7 @@ test('uma marca velha que guarda um «falhou»: só se reenvia a quem falhou; co
   assert.deepEqual([marca.cliente, marca.loja, marca.a_enviar], ['enviado', 'enviado', undefined]);
 });
 
-test('o reembolso (charge.refunded): a encomenda fica «reembolsada», sem emails, e o livro não mexe', async (t) => {
+test('o reembolso (charge.refunded): a encomenda fica «reembolsada», e o livro não mexe', async (t) => {
   relogio(t);
   const env = cenario();
   const x = await encomendar(worker, env);
@@ -373,9 +373,62 @@ test('o reembolso (charge.refunded): a encomenda fica «reembolsada», sem email
   const r = await webhook(worker, env, eventoReembolso(x.encomenda, { devolvido: 1700, total: 1700 }));
   assert.equal(r.status, 200, r.texto);
   assert.equal((await lerEncomenda(env, x.encomenda)).estado, 'reembolsada');
-  assert.equal(env.EMAIL.enviados.length, 2, 'só os do pagamento');
+  assert.equal(env.EMAIL.enviados.length, 4, 'os do pagamento e os do reembolso');
   assert.deepEqual(await lerLivro(env), livro);
   assert.equal(await alarmeDoLivro(env), null);
+});
+
+test('charge.refunded total: passa a reembolsada e manda o «Reembolso feito» ao cliente e à loja, uma vez', async (t) => {
+  relogio(t);
+  const env = cenario();
+  const x = await encomendar(worker, env);
+  await webhook(worker, env, eventoDaSessao('completed', x.encomenda, x.sessao, { paga: true }));
+  const antes = env.EMAIL.enviados.length;
+  const reembolso = eventoReembolso(x.encomenda, { devolvido: 1700, total: 1700 });
+  const r = await webhook(worker, env, reembolso);
+  assert.equal(r.status, 200, r.texto);
+  assert.equal((await lerEncomenda(env, x.encomenda)).estado, 'reembolsada');
+  const novos = assuntos(env).slice(antes);
+  assert.deepEqual(novos.sort(), [`${CLIENTE} | Reembolso feito — ${x.encomenda}`, `${LOJA_EMAIL} | Reembolso feito: ${x.encomenda} — 17,00 €`].sort());
+  const marca = (await lerEncomenda(env, x.encomenda)).avisos.reembolsada;
+  assert.deepEqual([marca.cliente, marca.loja], ['enviado', 'enviado']);
+  // o mesmo evento outra vez (e outro evento do mesmo reembolso, já «reembolsada»): nenhum email novo
+  await webhook(worker, env, reembolso);
+  await webhook(worker, env, eventoReembolso(x.encomenda, { devolvido: 1700, total: 1700 }));
+  assert.equal(env.EMAIL.enviados.length, antes + 2, 'dois emails, e não quatro nem seis');
+});
+
+test('charge.refunded parcial: só o histórico, sem email', async (t) => {
+  relogio(t);
+  const env = cenario();
+  const x = await encomendar(worker, env);
+  await webhook(worker, env, eventoDaSessao('completed', x.encomenda, x.sessao, { paga: true }));
+  const antes = env.EMAIL.enviados.length;
+  const r = await webhook(worker, env, eventoReembolso(x.encomenda, { devolvido: 500, total: 1700 }));
+  assert.equal(r.status, 200, r.texto);
+  const enc = await lerEncomenda(env, x.encomenda);
+  assert.equal(enc.estado, 'paga');
+  assert.match(enc.historico.at(-1).nota, /Reembolso parcial: 5,00 €/);
+  assert.equal(enc.avisos.reembolsada, undefined);
+  assert.equal(env.EMAIL.enviados.length, antes);
+});
+
+test('o «Reembolso feito» que falhou vai na reentrega do evento', async (t) => {
+  relogio(t);
+  silenciar(t);
+  const env = cenario();
+  const x = await encomendar(worker, env);
+  await webhook(worker, env, eventoDaSessao('completed', x.encomenda, x.sessao, { paga: true }));
+  const antes = env.EMAIL.enviados.length;
+  const reembolso = eventoReembolso(x.encomenda, { devolvido: 1700, total: 1700 });
+  env.EMAIL.falhar = () => true;
+  const r1 = await webhook(worker, env, reembolso);
+  assert.equal(r1.status, 500, r1.texto);
+  assert.equal((await lerEncomenda(env, x.encomenda)).estado, 'reembolsada', 'o estado já mudou');
+  env.EMAIL.falhar = null;
+  const r2 = await webhook(worker, env, reembolso);
+  assert.equal(r2.status, 200, r2.texto);
+  assert.equal(env.EMAIL.enviados.length - antes, 2, 'agora foram os dois');
 });
 
 test('um pagamento repetido depois de o livro esquecer a venda gravada (24 h) não a volta a pôr por gravar', async (t) => {
