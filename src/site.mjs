@@ -7,11 +7,12 @@
 // t() e o tx()).
 import {
   MARCA, CFG, ANO, esc, url, urlNaLingua, foto, proporcao, preco, icone, logotipo, categorias, categoriaDa, pecasDe, preferidas, urlCategoria,
-  urlPeca, peca, altPeca, t, tx, emIngles, HTML_LANG, esgotada,
+  urlPeca, peca, altPeca, t, tx, emIngles, HTML_LANG, esgotada, IMAGENS, estiloDoCirculo, colunasDoInicio,
 } from './util.mjs';
 import {
   INICIO, ENCOMENDAR, POR_ENCOMENDA, SOBRE, CONTACTOS, ERRO, LEMA, canalHtml, redesHtml, livro, identificacao,
 } from './conteudo.mjs';
+import { enquadramentoDe } from './lib/regras.mjs';
 import { cartaoPeca, formularioPeca, fichaEsgotada, miolosDoPedido, formularioEncomenda, etiquetaUnica } from './partes.mjs';
 
 const EN = emIngles();
@@ -150,11 +151,21 @@ const cabeca = (titulo, frase = '') => `<header class="cabeca">
   ${frase ? `<p>${frase}</p>` : ''}
 </header>`;
 
+/** A caixa que recorta o círculo (.circulo) com a fotografia da categoria, no enquadramento dela (foco e zoom); o
+ * sizes cresce com o zoom. Sem fotografia que exista (apagada, ou o nome não está nas imagens) o círculo vai vazio. */
+function circuloDaCategoria(c, lado, atributos = '') {
+  if (!c.foto || !IMAGENS[c.foto]) return '<span class="circulo"></span>';
+  const estilo = estiloDoCirculo(c);
+  const zoom = enquadramentoDe(c).zoom;
+  const img = foto(c.foto, { alt: '', sizes: `${Math.ceil(lado * zoom)}px`, atributos: [atributos, estilo ? `style="${estilo}"` : ''].filter(Boolean).join(' ') });
+  return `<span class="circulo">${img}</span>`;
+}
+
 /** As pastilhas redondas das categorias (fotografia + nome). Na loja levam data-separadores e o «Tudo». */
 function pastilhasCategorias(atualCat, { loja = false } = {}) {
   const item = (href, nome, fotoHtml, ativo) => `<li><a class="tipo" href="${href}"${ativo ? ' aria-current="page"' : ''}><span class="tipo__foto">${fotoHtml}</span><span class="tipo__nome">${esc(nome)}</span></a></li>`;
   /* A fotografia redonda de cada categoria é a «foto» do content/categorias.json: a mesma que o painel mostra. */
-  const fotoCat = (c) => foto(c.foto, { alt: '', sizes: '56px', atributos: 'loading="eager"' });
+  const fotoCat = (c) => circuloDaCategoria(c, 56, 'loading="eager"');
   const tudo = loja ? item(url('/loja/'), t('Tudo'), logotipo('simbolo', { classe: 'tipo__simbolo', alt: '' }), !atualCat) : '';
   return `<nav class="tipos${loja ? ' tipos--loja' : ''}" aria-label="${loja ? t('Categorias da loja') : t('Categorias')}"${loja ? ' data-separadores' : ''}>
   <ul class="tipos__fila">
@@ -168,10 +179,10 @@ function pastilhasCategorias(atualCat, { loja = false } = {}) {
  * encontrar as categorias»): a fotografia redonda e o nome por baixo, 3 por linha no telemóvel e as 9 numa linha no
  * computador, com o título «Categorias». A loja continua com as pastilhas (pastilhasCategorias). */
 function categoriasDoInicio() {
-  const item = (c) => `<li><a class="cat" href="${urlCategoria(c)}"><span class="cat__foto">${foto(c.foto, { alt: '', sizes: '120px' })}</span><span class="cat__nome">${esc(tx(c, 'nome'))}</span></a></li>`;
+  const item = (c) => `<li><a class="cat" href="${urlCategoria(c)}"><span class="cat__foto">${circuloDaCategoria(c, 120)}</span><span class="cat__nome">${esc(tx(c, 'nome'))}</span></a></li>`;
   return `<section class="seccao categorias" aria-labelledby="t-cats">
   <h2 id="t-cats" class="seccao__titulo categorias__titulo">${t('Categorias')}</h2>
-  <ul class="cats">
+  <ul class="cats" style="--colunas: ${colunasDoInicio(categorias.length)}">
     ${categorias.map(item).join('\n    ')}
   </ul>
 </section>`;

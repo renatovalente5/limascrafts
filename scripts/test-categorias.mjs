@@ -205,6 +205,83 @@ cenario('vazia', () => { const l = lerCategorias(); NOVA.foto = umaFoto(); l.pus
   });
 });
 
+// ——— o enquadramento nos círculos, o círculo sem fotografia e as colunas do início ———
+/** O <a> do círculo de uma categoria no início (.cat) ou na loja (.tipo), em PT. */
+const circulo = (html, classe, id) => { const m = html.match(new RegExp(`<a class="${classe}" href="/loja/${id}/"[^>]*>[\\s\\S]*?</a>`)); certo(m, `sem círculo ${classe} de ${id}`); return m[0]; };
+const imgDe = (a) => a.match(/<img\b[^>]*>/)?.[0] || '';
+const estiloDe = (img) => img.match(/\sstyle="([^"]*)"/)?.[1];
+const sizesDe = (img) => img.match(/\ssizes="([^"]*)"/)?.[1];
+const colunasDe = (h) => h.match(/<ul class="cats"[^>]*>/)?.[0];
+const enquadrar = (id, extra) => { const l = lerCategorias(); Object.assign(l.find((c) => c.id === id), extra); gravarCategorias(l); };
+
+cenario('enquadramento', () => enquadrar('parede', { foco: '50% 38%', zoom: 1.25 }), () => {
+  prova('enquadramento: o círculo da parede leva foco e zoom (início e loja) e o sizes cresce com o zoom', () => {
+    const E = 'object-position: 50% 38%; transform: scale(1.25); transform-origin: 50% 38%';
+    const ini = imgDe(circulo(pagina(''), 'cat', 'parede')), loja = imgDe(circulo(pagina('loja'), 'tipo', 'parede'));
+    certo(estiloDe(ini) === E, `início: style=${estiloDe(ini)}`);
+    certo(estiloDe(loja) === E, `loja: style=${estiloDe(loja)}`);
+    certo(sizesDe(ini) === '150px', `início: sizes=${sizesDe(ini)}`);
+    certo(sizesDe(loja) === '70px', `loja: sizes=${sizesDe(loja)}`);
+    certo(circulo(pagina(''), 'cat', 'parede').includes('<span class="circulo">'), 'a imagem não está dentro de .circulo');
+    for (const c of lerCategorias().filter((x) => x.id !== 'parede')) {
+      certo(estiloDe(imgDe(circulo(pagina(''), 'cat', c.id))) === undefined, `${c.id} tem style no início`);
+      certo(estiloDe(imgDe(circulo(pagina('loja'), 'tipo', c.id))) === undefined, `${c.id} tem style na loja`);
+    }
+  });
+});
+
+cenario('foco nos cantos', () => enquadrar('parede', { foco: '0% 100%', zoom: 3 }), () => {
+  prova('foco nos cantos: object-position 0% 100% e scale(3)', () => {
+    const E = 'object-position: 0% 100%; transform: scale(3); transform-origin: 0% 100%';
+    certo(estiloDe(imgDe(circulo(pagina(''), 'cat', 'parede'))) === E, 'início');
+    certo(estiloDe(imgDe(circulo(pagina('loja'), 'tipo', 'parede'))) === E, 'loja');
+    certo(sizesDe(imgDe(circulo(pagina(''), 'cat', 'parede'))) === '360px', 'sizes do início');
+  });
+});
+
+cenario('só o foco, sem zoom', () => enquadrar('parede', { foco: '20% 70%' }), () => {
+  prova('só o foco: só object-position, sem transform', () => {
+    certo(estiloDe(imgDe(circulo(pagina(''), 'cat', 'parede'))) === 'object-position: 20% 70%', 'início');
+    certo(sizesDe(imgDe(circulo(pagina(''), 'cat', 'parede'))) === '120px', 'sizes');
+  });
+});
+
+cenario('sem fotografia', () => enquadrar('pratos', { foto: 'nao-existe-nenhuma-foto' }), () => {
+  prova('sem fotografia: a construção não pára e o círculo dos pratos está lá, vazio', () => {
+    for (const [pg, classe] of [['', 'cat'], ['loja', 'tipo']]) {
+      const a = circulo(pagina(pg), classe, 'pratos');
+      certo(/<span class="circulo"><\/span>/.test(a), `${pg || 'início'}: o círculo não está vazio: ${a.slice(0, 200)}`);
+      certo(!a.includes('<img'), `${pg || 'início'}: tem <img>`);
+    }
+    certo(imgDe(circulo(pagina(''), 'cat', 'parede')) !== '', 'as outras perderam a imagem');
+  });
+});
+
+const comNCategorias = (ocultar) => { for (const id of ocultar) enquadrar(id, { escondida: true }); };
+cenario('colunas: 8', () => comNCategorias(['natal']), () => {
+  prova('colunas: com 8 categorias à vista, --colunas: 8', () => certo(colunasDe(pagina('')) === '<ul class="cats" style="--colunas: 8">', colunasDe(pagina(''))));
+});
+cenario('colunas: 10', () => {
+  const l = lerCategorias();
+  const id = escolher('(para a categoria nova)', () => true);
+  l.push({ ...NOVA, foto: umaFoto() }); gravarCategorias(l);
+  const p = lerPeca(id); p.categorias = [...categoriasDe(p), NOVA.id]; delete p.categoria; gravarPeca(id, p);
+}, () => {
+  prova('colunas: com 10 categorias à vista, --colunas: 5', () => {
+    certo(colunasDe(pagina('')) === '<ul class="cats" style="--colunas: 5">', colunasDe(pagina('')));
+    certo(pagina('').includes('href="/loja/ensaio/"'), 'a nova não está à vista');
+  });
+});
+cenario('o ficheiro de hoje (círculos)', () => 0, () => {
+  prova('o ficheiro de hoje: nenhum style nos círculos e --colunas: 9', () => {
+    certo(colunasDe(pagina('')) === '<ul class="cats" style="--colunas: 9">', colunasDe(pagina('')));
+    for (const c of lerCategorias()) {
+      certo(estiloDe(imgDe(circulo(pagina(''), 'cat', c.id))) === undefined, `${c.id} início`);
+      certo(estiloDe(imgDe(circulo(pagina('loja'), 'tipo', c.id))) === undefined, `${c.id} loja`);
+    }
+  });
+});
+
 for (const f of falhas) console.error(f);
 if (process.argv.includes('--guardar')) console.log(`a cópia ficou em ${copia}`);
 else rmSync(pasta, { recursive: true, force: true });

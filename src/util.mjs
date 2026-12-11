@@ -220,6 +220,15 @@ export function foto(nome, { alt = '', sizes = '100vw', classe = '', prioridade 
   const srcset = srcsetDe(nome) + (grande && m.grande ? `, ${asset(ficheiroImg(nome, m.grande))} ${m.grande}w` : '');
   return `<img${classe ? ` class="${classe}"` : ''} src="${asset(ficheiroImg(nome, media))}" srcset="${srcset}" sizes="${sizes}" width="${m.w}" height="${m.h}" alt="${esc(alt)}"${preguica} decoding="async"${atributos ? ' ' + atributos.replace('data-sem-preguica', '').trim() : ''}>`;
 }
+/** O enquadramento de uma categoria no <img> do círculo (o mesmo CSS do painel): '' com o de sempre; senão
+ * object-position e, com zoom > 1, transform: scale + transform-origin no mesmo ponto. */
+export function estiloDoCirculo(c) {
+  const { foco, zoom } = R.enquadramentoDe(c);
+  if (foco === '50% 50%' && zoom === 1) return '';
+  return `object-position: ${foco}${zoom > 1 ? `; transform: scale(${zoom}); transform-origin: ${foco}` : ''}`;
+}
+/** As colunas da página inicial no computador: uma por categoria até 9; depois, duas linhas. */
+export const colunasDoInicio = (n) => (n <= 9 ? n : Math.ceil(n / 2));
 export const fotoUrl = (nome, w) => {
   const m = versao(nome);
   return asset(ficheiroImg(nome, m.larguras.find((x) => x >= w) || m.larguras.at(-1)));

@@ -603,11 +603,11 @@ for (const pasta of ['assets/css', 'assets/fontes']) {
   }
 }
 // a fotografia redonda de cada categoria (as pastilhas do início e da loja) é a «foto» do content/categorias.json: a
-// mesma que o painel mostra (as que a Clarisa escolheu a 9 dez 2026)
-for (const c of categorias) if (!c.foto || !IMAGENS[c.foto]) falha('content/categorias.json', `a categoria «${c.id}» não tem uma fotografia que exista (${c.foto || 'nenhuma'})`);
+// mesma que o painel mostra (as que a Clarisa escolheu a 9 dez 2026). Uma categoria sem fotografia que exista leva o
+// círculo vazio (o painel avisa); aqui só se confere o que se mostra.
 let pastilhas = 0;
 for (const [, { f, h }] of paginas) {
-  for (const [, href, src] of h.matchAll(/<a class="tipo" href="([^"]+)"[^>]*><span class="tipo__foto"><img\b[^>]*?\ssrc="([^"]+)"/g)) {
+  for (const [, href, src] of h.matchAll(/<a class="tipo" href="([^"]+)"[^>]*><span class="tipo__foto">(?:<span class="circulo">)?<img\b[^>]*?\ssrc="([^"]+)"/g)) {
     const c = categorias.find((x) => ['pt', 'en'].some((l) => semBase(href) === traduzCaminho(`/loja/${x.id}/`, l)));
     if (!c) continue;
     pastilhas++;
