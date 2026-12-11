@@ -54,7 +54,7 @@ if (limpar) {
   if (existsSync(saida)) rmSync(saida, { recursive: true, force: true });
   mkdirSync(saida, { recursive: true });
   const restos = join(raiz, 'assets', 'img');   // imagens antigas que tenham ficado na pasta (já não vão no git)
-  cpSync(join(raiz, 'assets'), join(saida, 'assets'), { recursive: true, filter: (f) => !f.endsWith('.DS_Store') && f !== restos && !f.startsWith(restos + '/') });
+  cpSync(join(raiz, 'assets'), join(saida, 'assets'), { recursive: true, filter: (f) => !f.endsWith('.DS_Store') && !f.toLowerCase().endsWith('.md') && f !== restos && !f.startsWith(restos + '/') });
   // as versões web das fotografias (scripts/imagens.py): só as do manifesto (as da cache que já não são de nenhuma
   // fotografia ficam de fora)
   const cache = join(raiz, '.cache', 'imagens');

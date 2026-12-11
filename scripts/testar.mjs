@@ -53,6 +53,13 @@ const ficheiros = [];
     if (statSync(f).isDirectory()) { if (n !== 'assets') andar(f); } else if (n.endsWith('.html')) ficheiros.push(f);
   }
 })(site);
+// as notas de trabalho (o LEIA.md dos logótipos dos pagamentos e afins) ficam no repositório, nunca no site publicado
+(function semNotas(d) {
+  for (const n of readdirSync(d)) {
+    const f = join(d, n);
+    if (statSync(f).isDirectory()) semNotas(f); else if (n.toLowerCase().endsWith('.md')) falha(f, 'nota de trabalho (.md) publicada no site');
+  }
+})(site);
 const endereco = (f) => { const r = f.slice(site.length); return r.endsWith('/index.html') ? r.slice(0, -'index.html'.length) : r; };
 const ehStub = (h) => h.includes('<meta name="generator" content="redirect-stub">');
 const paginas = new Map(); const stubs = new Map();
