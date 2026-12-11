@@ -9,6 +9,8 @@
  *                                        encomenda; nunca se escreve no registo).
  *   listarEncomendas(filtro)             { encomendas, pagina, paginas, total }: o filtro é { estados, q, pagina }; 100
  *                                        por página, das mais recentes (painel.js; só dos metadados do KV).
+ *   mudarEstado(id, pedido)              { ok: true, encomenda, email } ou { ok: false, motivo, estado?, erro? }: o pedido é
+ *                                        { estado, de, nota, por } (painel.js; o `de` é o estado que o ecrã mostrou).
  *   verEncomenda(id)                     a encomenda de agora, sem a `chave`; null se o id é inválido ou não existe.
  *
  * Cada encomenda só se anula com a certeza de que a Stripe fechou a página de pagamento (a sessão expirada, ou o
@@ -16,11 +18,9 @@
  * vez» e não grava); o que já se anulou fica anulado, e a repetição salta-o. Uma encomenda paga nunca se anula. */
 import { WorkerEntrypoint } from 'cloudflare:workers';
 import { livroDe } from './objecto.js';
-import { lerEncomenda, alterarEncomenda, mudarEstado, foiPaga } from './encomenda.js';
-import { fecharPagamento } from './stripe.js';
-import { avisarUmaVez } from './webhook.js';
+import { anularPendente } from './anular.js';
 import { RE_PECA } from './validar.js';
-import { listarEncomendas, verEncomenda } from './painel.js';
+import { listarEncomendas, verEncomenda, mudarNoPainel } from './painel.js';
 
 const MAX_IDS = 50;
 const limpar = (por) => (typeof por === 'string' ? por.trim().slice(0, 160) : '') || 'painel';
@@ -46,6 +46,10 @@ export class Loja extends WorkerEntrypoint {
     return verEncomenda(this.env, id);
   }
 
+  async mudarEstado(id, pedido) {
+    return mudarNoPainel(this.env, id, pedido || {});
+  }
+
   async anularPendentesDe(peca, cabem, por) {
     const livro = livroDe(this.env);
     const pendentes = await livro.pendentesDe(peca);
@@ -54,33 +58,11 @@ export class Loja extends WorkerEntrypoint {
     let resto = pendentes.reduce((n, p) => n + p.qtd, 0);   // o que ainda conta como reservado ou vendido
     for (const { encomenda, qtd } of pendentes) {
       if (resto <= cabem) break;
-      const enc = await lerEncomenda(this.env, encomenda);
-      if (!enc) continue;   // um /checkout a meio: fica a contar, e o alarme do livro liberta-a à hora dela
-      if (foiPaga(enc)) { pagas.push(encomenda); continue; }
-      if (enc.estado !== 'pendente') { await livro.libertar(encomenda); resto -= qtd; continue; }
-      const sessao = enc.stripe && enc.stripe.session_id;
-      if (!sessao) continue;   // ainda sem página da Stripe (um /checkout a meio): não há nada a fechar, fica a contar
-      if ((await fecharPagamento(this.env, sessao)) === 'paga') { pagas.push(encomenda); continue; }
-      const r = await alterarEncomenda(this.env, encomenda, (x) => {
-        if (x.estado !== 'pendente') return { parar: true };
-        mudarEstado(x, 'anulada', { por: limpar(por), nota: NOTA });
-        return { anulada: true };
-      });
-      if (!r.anulada) {
-        // Mudou entretanto: paga (fica) ou outro estado final (a reserva sai).
-        if (foiPaga(r.enc)) { pagas.push(encomenda); continue; }
-        await livro.libertar(encomenda);
-        resto -= qtd;
-        continue;
-      }
-      await livro.libertar(encomenda);
-      resto -= qtd;
-      anuladas.push(encomenda);
-      try {
-        await avisarUmaVez(this.env, encomenda, 'anulada', r.enc);
-      } catch (e) {
-        console.error('EMAIL «ANULADA» POR ENVIAR', encomenda, e && e.message);
-      }
+      const r = await anularPendente(this.env, encomenda, { por: limpar(por), nota: NOTA });
+      if (r === 'paga') pagas.push(encomenda);
+      else if (r === 'anulada') { resto -= qtd; anuladas.push(encomenda); }
+      else if (r === 'ja-nao-pendente') resto -= qtd;
+      // 'nao-existe' e 'sem-pagina': um /checkout a meio, fica a contar
     }
     return { anuladas, pagas };
   }

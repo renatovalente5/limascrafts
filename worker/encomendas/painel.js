@@ -1,10 +1,12 @@
-/* O QUE O PAINEL LÊ: a lista das encomendas e a ficha de uma. São funções (a entrada `Loja` chama-as por RPC): não há
+/* O QUE O PAINEL LÊ E MUDA: a lista das encomendas, a ficha de uma e a mudança de estado. São funções (a entrada `Loja` chama-as por RPC): não há
  * HTTP nem segredo aqui.
  *
  * A LISTA faz-se SÓ dos metadados das chaves `order:` do KV (o `metadadosDe`): ler cada encomenda esgotava os
  * subpedidos de um pedido. Por isso uma mudança de estado pode levar até um minuto a chegar à lista. A FICHA lê a
  * encomenda de agora e nunca leva a `chave` (a da página pública). */
-import { ESTADOS, RE_ID, lerEncomenda } from './encomenda.js';
+import { ESTADOS, RE_ID, lerEncomenda, alterarEncomenda, mudarEstado, razaoParaNao } from './encomenda.js';
+import { anularPendente } from './anular.js';
+import { avisarUmaVez } from './webhook.js';
 
 export const POR_PAGINA = 100;
 const MAX_PROCURA = 120;
@@ -78,4 +80,65 @@ export async function verEncomenda(env, id) {
   if (!enc) return null;
   const { chave, ...resto } = enc;   // a chave é a da página pública: nunca sai para o painel
   return resto;
+}
+
+/* ---------------------------------------------------------------- mudar o estado */
+
+/* Os estados que os botões do ecrã marcam (a «paga» e a «reembolsada» são da Stripe). */
+export const ESTADOS_DO_ECRA = Object.freeze(['pronta', 'enviada', 'entregue', 'anulada']);
+const MAX_NOTA = 300;
+
+/* A nota: sem caracteres de controlo (as quebras de linha ficam), até 300 caracteres. */
+const limparNota = (n) => (typeof n === 'string' ? n.replace(/\r\n?/g, '\n').replace(/[\u0000-\u0009\u000b-\u001f\u007f]/g, '').trim().slice(0, MAX_NOTA) : '');
+/* Quem marcou: o email da sessão do painel (vai ao histórico, nunca ao registo). */
+const limparPor = (por) => (typeof por === 'string' ? por.trim().slice(0, 160) : '') || 'painel';
+const semChave = (enc) => { const { chave, ...resto } = enc; return resto; };
+
+/* → { ok: true, encomenda, email } ou { ok: false, motivo, estado?, erro? }. `de` é o estado que o ecrã mostrou: se a
+   encomenda já é outra (outro aparelho, um pagamento que chegou), recusa-se com 'mudou' e o estado de agora, sem
+   gravar nem mandar email. O email (uma vez só, pelo avisarUmaVez) sai depois de gravar; um que falha não desfaz a
+   mudança: vem `email: 'falhou'`. O «entregue» não manda nada (email: null). */
+export async function mudarNoPainel(env, id, pedido) {
+  const { estado, de, nota: nota0, por: por0 } = pedido && typeof pedido === 'object' ? pedido : {};
+  if (!ESTADOS_DO_ECRA.includes(estado) || !ESTADOS.includes(de)) return { ok: false, motivo: 'valor' };
+  if (typeof id !== 'string' || !RE_ID.test(id)) return { ok: false, motivo: 'nao-existe' };
+  const nota = limparNota(nota0);
+  const por = limparPor(por0);
+  const atual = await lerEncomenda(env, id);
+  if (!atual) return { ok: false, motivo: 'nao-existe' };
+  if (atual.estado !== de) return { ok: false, motivo: 'mudou', estado: atual.estado };
+  const razao = razaoParaNao(atual, estado);
+  if (razao) return { ok: false, motivo: 'transicao', erro: razao };
+
+  // Uma por pagar: fecha a página da Stripe, liberta a reserva e avisa (o mesmo que a peça vendida fora do site).
+  if (de === 'pendente' && estado === 'anulada') {
+    const saida = {};
+    const r = await anularPendente(env, id, { por, nota, origem: 'painel', saida });
+    if (r === 'paga') return { ok: false, motivo: 'mudou', estado: 'paga' };
+    if (r === 'sem-pagina') return { ok: false, motivo: 'transicao', erro: 'Esta encomenda ainda está a abrir a página de pagamento. Tenta daqui a um minuto.' };
+    if (r === 'nao-existe') return { ok: false, motivo: 'nao-existe' };
+    const agora = await lerEncomenda(env, id);
+    if (r !== 'anulada') return { ok: false, motivo: 'mudou', estado: agora ? agora.estado : null };
+    return { ok: true, encomenda: semChave(agora), email: saida.email || null };
+  }
+
+  const r = await alterarEncomenda(env, id, (x) => {
+    if (x.estado !== de) return { parar: true, motivo: 'mudou' };
+    const porque = razaoParaNao(x, estado);
+    if (porque) return { parar: true, motivo: 'transicao', erro: porque };
+    mudarEstado(x, estado, { por, nota });
+    return { mudou: true };
+  });
+  if (!r.enc) return { ok: false, motivo: 'nao-existe' };
+  if (!r.mudou) return r.motivo === 'transicao' ? { ok: false, motivo: 'transicao', erro: r.erro } : { ok: false, motivo: 'mudou', estado: r.enc.estado };
+  let email = null;
+  if (estado !== 'entregue') {
+    try {
+      email = await avisarUmaVez(env, id, estado, r.enc, { origem: 'painel', nota });
+    } catch (e) {
+      console.error('EMAIL POR ENVIAR', estado, id, e && e.message);
+      email = 'falhou';
+    }
+  }
+  return { ok: true, encomenda: semChave((await lerEncomenda(env, id)) || r.enc), email };
 }
