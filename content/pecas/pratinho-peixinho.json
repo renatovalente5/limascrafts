@@ -1,0 +1,25 @@
+{
+  "id": "pratinho-peixinho",
+  "nome": "Pratinho peixinho",
+  "nome_en": "Little fish plate",
+  "categorias": [
+    "pratos",
+    "promocoes"
+  ],
+  "preco": 10,
+  "unica": true,
+  "estado": "a-venda",
+  "frase": "Um prato que aprendeu a nadar. A seu pedido, pode ser adaptado para o pendurar na parede.\nMaterial: faiança vidrada a 1000°C.",
+  "frase_en": "A plate that learned how to swim. Upon request, it can be adapted to hang on the wall.\nMaterial: glazed earthenware fired at 1000°C.",
+  "medidas": "19cm",
+  "medidas_en": "19cm",
+  "peso": 450,
+  "fotos": [
+    "peca-83afabe4",
+    "peca-970adfe3",
+    "peca-fed205aa"
+  ],
+  "data": "2026-12-12T15:17",
+  "slug_en": "little-fish-plate",
+  "ingles": "automatico"
+}
