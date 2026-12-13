@@ -97,5 +97,18 @@
     "curto_en": "Sale",
     "frase_en": "Pieces at a special price, while they last.",
     "slug_en": "sale"
+  },
+  {
+    "id": "saboneteiras",
+    "nome": "Saboneteiras",
+    "curto": "Saboneteiras",
+    "frase": "Saboneteira é o sítio em que dorme o sabonete.",
+    "foto": "saboneteiras-af2249ed",
+    "foco": "50% 52%",
+    "nome_en": "Soap dishes",
+    "curto_en": "Soap dishes",
+    "frase_en": "A soap dish is where the soap sleeps.",
+    "slug_en": "soap-dishes",
+    "ingles": "automatico"
   }
 ]
