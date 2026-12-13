@@ -1,0 +1,26 @@
+{
+  "id": "saboneteira-peixe-com-amonite",
+  "nome": "Saboneteira Peixe com amonite",
+  "nome_en": "Fish and ammonite soap dish",
+  "categorias": [
+    "nauticas",
+    "saboneteiras"
+  ],
+  "preco": 13,
+  "unica": true,
+  "estado": "a-venda",
+  "frase": "Um peixinho para o seu lavatório. A peça tem 4 pézinhos e alguma personalidade. O sabonete não está incluído. Material: faiança vidrada a 1000°",
+  "frase_en": "A little fish for your sink. The piece has 4 little feet and quite a bit of personality. Soap is not included. Material: glazed earthenware at 1000°",
+  "medidas": "19cmx9cm",
+  "medidas_en": "19cm x 9cm",
+  "peso": 200,
+  "fotos": [
+    "peca-a338cd55",
+    "saboneteira-peixe-com-amonite-f1c06944",
+    "saboneteira-peixe-com-amonite-41396e1f",
+    "saboneteira-peixe-com-amonite-691f7423"
+  ],
+  "data": "2026-12-13T12:54",
+  "slug_en": "fish-and-ammonite-soap-dish",
+  "ingles": "automatico"
+}
