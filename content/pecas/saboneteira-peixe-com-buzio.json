@@ -1,0 +1,26 @@
+{
+  "id": "saboneteira-peixe-com-buzio",
+  "nome": "Saboneteira Peixe com búzio",
+  "nome_en": "Fish and seashell soap dish",
+  "categorias": [
+    "nauticas",
+    "saboneteiras"
+  ],
+  "preco": 13,
+  "unica": true,
+  "estado": "a-venda",
+  "frase": "Um peixinho para o seu lavatório. A peça tem 4 pézinhos e alguma personalidade. O sabonete não está incluído. Material: faiança vidrada a 1000°. Peça 100% feita à mão.",
+  "frase_en": "A little fish for your washbasin. The piece has 4 little feet and quite a bit of personality. Soap is not included. Material: glazed earthenware at 1000°. 100% handmade piece.",
+  "medidas": "17.50cmx9.30cm",
+  "medidas_en": "17.50cm x 9.30cm",
+  "peso": 200,
+  "fotos": [
+    "peca-3c611dba",
+    "saboneteira-peixe-com-d2b43770",
+    "saboneteira-peixe-com-97954d45",
+    "saboneteira-peixe-com-buzio-5b582dec"
+  ],
+  "data": "2026-12-13T13:04",
+  "slug_en": "fish-and-seashell-soap-dish",
+  "ingles": "automatico"
+}
