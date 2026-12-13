@@ -1,0 +1,27 @@
+{
+  "id": "saboneteira-peixe-com-ondas",
+  "nome": "Saboneteira Peixe com ondas",
+  "nome_en": "Fish with waves soap dish",
+  "categorias": [
+    "nauticas",
+    "saboneteiras"
+  ],
+  "preco": 13,
+  "unica": true,
+  "estado": "a-venda",
+  "frase": "Um peixinho para o seu lavatório. A peça tem 4 pézinhos e alguma personalidade. O sabonete não está incluído.\nMaterial: faiança vidrada a 1000°C.",
+  "frase_en": "A little fish for your sink. The piece has 4 little feet and quite a bit of personality. Soap is not included.\nMaterial: glazed earthenware fired at 1000°C.",
+  "medidas": "18cm x 9cm",
+  "medidas_en": "18cm x 9cm",
+  "peso": 200,
+  "fotos": [
+    "peca-9242bfbd",
+    "peca-c4cd20e4",
+    "peca-7de4a832",
+    "peca-3b607f1d",
+    "peca-933c9e73"
+  ],
+  "data": "2026-12-13T12:46",
+  "slug_en": "fish-with-waves-soap-dish",
+  "ingles": "automatico"
+}
