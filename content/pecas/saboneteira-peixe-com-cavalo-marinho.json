@@ -1,0 +1,26 @@
+{
+  "id": "saboneteira-peixe-com-cavalo-marinho",
+  "nome": "Saboneteira Peixe com cavalo marinho",
+  "nome_en": "Fish and seahorse soap dish",
+  "categorias": [
+    "nauticas",
+    "saboneteiras"
+  ],
+  "preco": 13,
+  "unica": true,
+  "estado": "a-venda",
+  "frase": "Um peixinho para o seu lavatório. A peça tem 4 pézinhos e alguma personalidade. O sabonete não está incluído. Material: faiança vidrada a 1000°. Peça 100% feita à mão.",
+  "frase_en": "A little fish for your washbasin. The piece has 4 little feet and quite a bit of personality. Soap is not included. Material: glazed earthenware at 1000°. 100% handmade piece.",
+  "medidas": "18cm x 9cm",
+  "medidas_en": "18cm x 9cm",
+  "peso": 200,
+  "fotos": [
+    "peca-56ce1d48",
+    "peca-8aa2b4b9",
+    "sabon-0e826319",
+    "sabonete-f61479d8"
+  ],
+  "data": "2026-12-13T13:14",
+  "slug_en": "fish-and-seahorse-soap-dish",
+  "ingles": "automatico"
+}
