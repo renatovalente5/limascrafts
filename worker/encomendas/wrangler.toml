@@ -64,6 +64,13 @@ binding = "PAINEL"
 service = "limascrafts-painel"
 entrypoint = "Stock"
 
+# O site é o Worker limascrafts-site (rota limascrafts.pt/*), na mesma zona que este: um fetch() não lhe chegaria
+# (iria à origem dos registos A). O loja.json pede-se por esta ligação (catalogo.js). Só em produção: o ensaio lê-o
+# pelo CATALOGO_URL, de outra zona.
+[[services]]
+binding = "SITE"
+service = "limascrafts-site"
+
 # Os emails pela Cloudflare (Email Sending): só este remetente.
 [[send_email]]
 name = "EMAIL"

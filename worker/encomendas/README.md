@@ -53,6 +53,11 @@ sério (`$WR d1 migrations apply limascrafts-visitas --remote --config worker/en
 publicar o Worker que conta) só acontecem nas tarefas de publicação, com o «sim» expresso do dono do projeto. Nada disto
 se faz a partir daqui.
 
+**O `loja.json` lê-se pela ligação de serviço `SITE`** (→ `limascrafts-site`, o Worker do site, na rota
+`limascrafts.pt/*`): na mesma zona, um `fetch()` para o domínio do site nunca chega a um Worker de rota (iria à origem
+dos registos A). Por isso o `limascrafts-site` tem de existir antes de se publicar este Worker. O ensaio não tem esta
+ligação: lê o `loja.json` pelo `CATALOGO_URL`, a partir de outra zona.
+
 **O painel usa este Worker pela ligação de serviço `ENCOMENDAS`** (um `[[services]]` → `limascrafts-encomendas`,
 entrada `Loja`, que o `scripts/test-config.mjs` do painel confere): para as reservas e para as encomendas. Por isso este
 Worker publica-se antes do painel: o wrangler recusa publicar um service binding para um Worker que ainda não existe, e

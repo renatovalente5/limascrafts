@@ -12,10 +12,16 @@ const eObjecto = (x) => x !== null && typeof x === 'object' && !Array.isArray(x)
 
 export const urlDaLoja = (env) => env.CATALOGO_URL || `${String(env.SITE_URL || '').replace(/\/+$/, '')}/loja.json`;
 
+/* O SITE é um Worker (limascrafts-site, na rota limascrafts.pt/*) e este está num domínio próprio da MESMA zona: aí um
+   fetch() nunca chega a um Worker de rota (vai à origem dos registos A, e não há nenhuma). Por isso, com a ligação de
+   serviço SITE, o loja.json pede-se por ela (direto ao Worker do site, sem cache: são só ficheiros); com um CATALOGO_URL
+   (o ensaio, que vive noutra zona) lê-se pela rede, como antes. */
+const pedirLoja = (env, url) => (env.SITE && !env.CATALOGO_URL ? env.SITE.fetch(new Request(url)) : fetch(url, { ...CACHE }));
+
 /* Lança com a razão se a resposta não for 200, não for JSON, a versão for outra ou faltar empresa.nome. */
 export async function lerLoja(env) {
   const url = urlDaLoja(env);
-  const r = await fetch(url, { ...CACHE });
+  const r = await pedirLoja(env, url);
   if (r.status !== 200) throw new Error(`loja.json ${url}: HTTP ${r.status}`);
   let loja;
   try { loja = await r.json(); } catch { throw new Error(`loja.json ${url}: não é JSON`); }

@@ -78,10 +78,12 @@ test('a D1 das visitas: VISITAS → limascrafts-visitas, com as migrações em m
   assert.deepEqual(fs.readdirSync(pasta).filter((f) => f.endsWith('.sql')).sort(), ['0001_visitas.sql']);
 });
 
-test('o PAINEL é a entrada Stock do limascrafts-painel, nos dois ambientes', () => {
-  for (const [nome, amb] of [['produção', T], ['ensaio', ENSAIO]]) {
-    assert.deepEqual(amb.services, [{ binding: 'PAINEL', service: 'limascrafts-painel', entrypoint: 'Stock' }], nome);
-  }
+test('o PAINEL é a entrada Stock do limascrafts-painel, nos dois ambientes; o SITE (o Worker do site) só em produção', () => {
+  assert.deepEqual(T.services, [
+    { binding: 'PAINEL', service: 'limascrafts-painel', entrypoint: 'Stock' },
+    { binding: 'SITE', service: 'limascrafts-site' },
+  ], 'produção');
+  assert.deepEqual(ENSAIO.services, [{ binding: 'PAINEL', service: 'limascrafts-painel', entrypoint: 'Stock' }], 'ensaio (lê o catálogo pelo CATALOGO_URL, noutra zona)');
 });
 
 test('o ensaio: workers.dev, ENSAIO=1, STOCK_RAMO=ensaio-loja, SITE_URL http://127.0.0.1:8957, sem STORE_EMAIL no ficheiro', () => {
