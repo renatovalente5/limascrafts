@@ -36,10 +36,10 @@ const RAL = {
 };
 
 const DPF = 'USA: listed on the Data Privacy Framework List (European Commission adequacy decision).';
-// Com a compra no site (paga): a Cloudflare (o DNS e o Worker das encomendas) e a Stripe entram, como no português.
+// A Cloudflare aloja o site (desde 14 dez 2026) e tem o DNS; com a compra no site (paga), também o Worker das encomendas,
+// e a Stripe entra, como no português.
 const DESTINATARIOS = (paga) => `<ul class="destinatarios">
-<li><strong>GitHub, Inc.</strong> (USA) — hosting of the site and its files; technical access logs. ${DPF}</li>${paga ? `
-<li><strong>Cloudflare, Inc.</strong> (USA) — the domain’s DNS; storing the orders made on the site and sending their emails; counting the visits to the site, without cookies. ${DPF}</li>` : ''}
+<li><strong>Cloudflare, Inc.</strong> (USA) — hosting and delivery of the site; technical access logs; the domain’s DNS${paga ? '; storing the orders made on the site and sending their emails; counting the visits to the site, without cookies' : ''}. ${DPF}</li>
 <li><strong>Google LLC (EU contracting party: Google Ireland Ltd.)</strong> (USA / Ireland) — mailbox (Gmail): the emails you send me and my replies. ${DPF}</li>${paga ? `
 <li><strong>Stripe Payments Europe, Ltd. (Ireland) and Stripe, LLC (USA)</strong> (Ireland / USA) — online payments (your payment details go directly to Stripe). ${DPF}</li>` : ''}
 <li><strong>Meta Platforms, Inc. (EU contracting party: Meta Platforms Ireland Ltd.)</strong> (USA / Ireland) — Instagram and Facebook messages, and the statistics of the Instagram profile and the Facebook page (joint controllership for ‘Page Insights’). ${DPF}</li>

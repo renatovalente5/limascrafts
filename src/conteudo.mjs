@@ -242,10 +242,10 @@ ${ralHtml({ ambito: 'nacional' })}
 <p>Pode também usar o <a href="${LIVRO_URL}" rel="noopener" target="_blank">Livro de Reclamações Eletrónico</a>.</p>`,
 };
 
-// A Cloudflare tem o DNS e o Worker das encomendas (worker/encomendas): guarda as encomendas feitas no site e manda os
+// A Cloudflare aloja o site (desde 14 dez 2026, o Worker limascrafts-site), tem o DNS e o Worker das encomendas (worker/encomendas): guarda as encomendas feitas no site e manda os
 // emails delas (Email Sending). Esta finalidade a legal-comum ainda não tem; entra pela linha do DNS, como na Chama & Calma.
 const destinatariosDaCompra = () => {
-  const h = destinatariosHtml({ alojamento: 'github-pages', dns: 'cloudflare', email: 'google', pagamentos: ['stripe'], instagram: true, facebookPage: true }, { formato: 'lista' });
+  const h = destinatariosHtml({ alojamento: 'cloudflare', dns: 'cloudflare', email: 'google', pagamentos: ['stripe'], instagram: true, facebookPage: true }, { formato: 'lista' });
   if (!h.includes('DNS do domínio.')) throw new Error('legal-comum: a linha da Cloudflare mudou; rever src/conteudo.mjs');
   return h.replace('DNS do domínio.', 'DNS do domínio; guardar as encomendas feitas no site e enviar os emails delas; contar as visitas ao site, sem cookies.');
 };
@@ -263,7 +263,7 @@ ${PAGA ? `  <li><strong>Encomendas:</strong> nome, email, telefone, morada de en
   <li><strong>Este site</strong> não usa cookies. Para saber quantas visitas tem, conto as páginas vistas no próprio site, sem guardar nada no seu browser nem o endereço IP: só a página, de onde veio a visita (por exemplo, do Google) e o país (interesse legítimo). O pedido fica guardado só no seu browser (armazenamento local), para não se perder de página para página; não me chega nada até ${PAGA ? 'encomendar' : 'o enviar'}.</li>
 </ul>
 <h2>A quem os dou</h2>
-${naVozDela(PAGA ? destinatariosDaCompra() : destinatariosHtml({ alojamento: 'github-pages', email: 'google', instagram: true, facebookPage: true }, { formato: 'lista' }), [['os emails que nos envia', 'os emails que me envia']])}
+${naVozDela(PAGA ? destinatariosDaCompra() : destinatariosHtml({ alojamento: 'cloudflare', dns: 'cloudflare', email: 'google', instagram: true, facebookPage: true }, { formato: 'lista' }), [['os emails que nos envia', 'os emails que me envia']])}
 <p>Para as entregas, o nome e a morada seguem para a transportadora ou para os CTT — Correios de Portugal.</p>
 <h2>Os seus direitos</h2>
 ${naVozDela(direitosHtml({ email: MARCA.email }), [['Respondemos no prazo', 'Respondo no prazo'], ['os dados que nos deu', 'os dados que me deu'], ['no nosso interesse legítimo', 'no meu interesse legítimo'],

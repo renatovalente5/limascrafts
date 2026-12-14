@@ -1,6 +1,8 @@
-# O site da Limas'Crafts no GitHub Pages, no domínio https://limascrafts.pt (o DNS está na Cloudflare, com os registos
-# do GitHub Pages em «DNS only»). O endereço antigo, https://renatovalente5.github.io/limascrafts/…, reencaminha para
-# lá com o caminho.
+# O site da Limas'Crafts num Worker da Cloudflare só de ficheiros (limascrafts-site, na rota limascrafts.pt/*), a cada
+# envio para a main (e à mão: «Run workflow»). Uma loja nunca fica no GitHub Pages: os termos dele não a deixam (o Pages
+# serviu-a até 14 dez 2026). A Cloudflare: o segredo CLOUDFLARE_API_TOKEN (só Workers Scripts: Edit e Account
+# Settings: Read na conta, e Workers Routes: Edit na zona limascrafts.pt) e as variáveis CLOUDFLARE_ACCOUNT_ID e
+# CLOUDFLARE_ZONE_ID. O Worker das encomendas lê o loja.json por uma ligação de serviço a este (mesma zona).
 #
 # Cada envio para a main constrói o site em português (na raiz) e em inglês (/en/), com os reencaminhamentos dos
 # links das propostas antigas (/propostas/b/ e /propostas/c/). Desde 11 dez 2026 está ABERTO ao Google (o «sim» do
@@ -9,6 +11,11 @@
 # toda (fetch-depth: 0): as datas do sitemap.xml vêm do git. Depois de publicar, à mão: node scripts/indexnow.mjs.
 # As versões web das fotografias fazem-se aqui (scripts/imagens.py, no construir.sh, com cache entre publicações: só se
 # refaz o que mudou); os logótipos já vão feitos no repositório (_cliente/ferramentas/, à mão).
+#
+# DOIS JOBS: o «construir» (sem segredos: constrói, testa e embrulha a _site num artefacto) e o «publicar» (só ele tem
+# o token: sem checkout, confere o embrulho, escreve a configuração do wrangler aqui e publica). Um commit no
+# repositório nunca chega ao token por outro caminho. O PAINEL acompanha as corridas deste workflow (o SITE_WORKFLOW do
+# wrangler.toml dele) e os nomes dos jobs e dos passos estão nas baterias dele.
 name: Publicar o site
 
 on:
@@ -67,20 +74,72 @@ jobs:
           grep -q '<meta property="og:url" content="https://limascrafts.pt/en/">' _site/en/index.html || { echo "o endereço do site tem de ser https://limascrafts.pt/en/"; exit 1; }
           if grep -rl 'renatovalente5.github.io' _site; then echo "sobrou o endereço do github.io"; exit 1; fi
           echo "ok: $(find _site -type f | wc -l | tr -d ' ') ficheiros"
-      - uses: actions/configure-pages@983d7736d9b0ae728b81ab479565c72886d7745b # v5
-      - uses: actions/upload-pages-artifact@56afc609e74202658d3ffba0e8f6dda462b719fa # v3
+      - name: Preparar para a Cloudflare
+        run: bash scripts/preparar-cloudflare.sh _site
+      - name: Embrulhar o site
+        run: tar -czf site.tgz -C _site .
+      - name: Guardar o site construído
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         with:
-          path: ./_site
+          name: site
+          path: site.tgz
+          if-no-files-found: error
+          retention-days: 7
 
   publicar:
     needs: construir
     runs-on: ubuntu-latest
-    permissions:
-      pages: write
-      id-token: write
-    environment:
-      name: github-pages
-      url: ${{ steps.publicacao.outputs.page_url }}
+    permissions: {}
     steps:
-      - id: publicacao
-        uses: actions/deploy-pages@d6db90164ac5ed86f2b6aed7e0febac5b3c0c03e # v4
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with:
+          node-version: 22
+      - name: Buscar o site construído
+        uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4
+        with:
+          name: site
+      - name: Preparar o site
+        env:
+          ZONA_ID: ${{ vars.CLOUDFLARE_ZONE_ID }}
+        run: |
+          set -euo pipefail
+          test "$(ls -A)" = "site.tgz" || { echo "o artefacto traz mais do que o site.tgz: $(ls -A | tr '\n' ' ')"; exit 1; }
+          tar -tzf site.tgz > nomes.txt
+          tar -tvzf site.tgz > tipos.txt
+          if grep -Eq '(^/|(^|/)\.\.(/|$))' nomes.txt; then echo "caminhos proibidos no embrulho"; exit 1; fi
+          if grep -Evq '^[-d]' tipos.txt; then echo "ligações ou ficheiros especiais no embrulho"; grep -Ev '^[-d]' tipos.txt; exit 1; fi
+          rm nomes.txt tipos.txt
+          mkdir _site && tar -xzf site.tgz -C _site && rm site.tgz
+          test -f _site/index.html  || { echo "FALTA _site/index.html"; exit 1; }
+          test -f _site/404.html    || { echo "FALTA _site/404.html"; exit 1; }
+          test -f _site/loja.json   || { echo "FALTA _site/loja.json (o Worker das encomendas lê-o)"; exit 1; }
+          test -f _site/_redirects  || { echo "FALTA _site/_redirects"; exit 1; }
+          test -z "$(find _site -name '*.md')" || { echo ".md NÃO devia ser publicado"; exit 1; }
+          for x in .git .github scripts src content media worker node_modules wrangler.json wrangler.jsonc wrangler.toml .dev.vars .env; do
+            test ! -e "_site/$x" || { echo "$x NÃO devia ser publicado"; exit 1; }
+          done
+          if [ -n "${ZONA_ID:-}" ]; then
+            [[ "$ZONA_ID" =~ ^[0-9a-f]{32}$ ]] || { echo "CLOUDFLARE_ZONE_ID não parece um id de zona"; exit 1; }
+            ZONA="\"zone_id\": \"$ZONA_ID\""
+          else
+            ZONA='"zone_name": "limascrafts.pt"'
+          fi
+          cat > wrangler.json <<JSON
+          {
+            "name": "limascrafts-site",
+            "compatibility_date": "2026-12-01",
+            "assets": { "directory": "./_site", "html_handling": "none", "not_found_handling": "404-page" },
+            "routes": [ { "pattern": "limascrafts.pt/*", $ZONA } ],
+            "workers_dev": false,
+            "preview_urls": false
+          }
+          JSON
+          cat wrangler.json
+          echo "ok: $(find _site -type f | wc -l | tr -d ' ') ficheiros"
+      - name: Publicar na Cloudflare
+        uses: cloudflare/wrangler-action@9acf94ace14e7dc412b076f2c5c20b8ce93c79cd # v3
+        with:
+          apiToken: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          accountId: ${{ vars.CLOUDFLARE_ACCOUNT_ID }}
+          wranglerVersion: '4.145.0'
+          command: deploy --config wrangler.json

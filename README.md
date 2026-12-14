@@ -5,9 +5,10 @@ Site da **Limas'Crafts** (@limascrafts): cerâmica artística feita à mão por 
 ao pedido e o pedido segue já escrito por email (ou é copiado para a conversa do Instagram); a Clarisa responde com o
 total, os portes e a forma de pagamento.
 
-- Site: https://limascrafts.pt (GitHub Pages; DNS na Cloudflare, registos «DNS only»), em português, e em inglês em
-  `/en/`. AINDA em pré-visualização (noindex). O endereço antigo, https://renatovalente5.github.io/limascrafts/,
-  reencaminha para o domínio.
+- Site: https://limascrafts.pt, em português, e em inglês em `/en/`; aberto ao Google desde 11 dez 2026. Desde 14 dez
+  2026 é um Worker da Cloudflare só de ficheiros (`limascrafts-site`, na rota `limascrafts.pt/*`), publicado pelo
+  `.github/workflows/publicar.yml` (o `scripts/preparar-cloudflare.sh` faz o `_redirects` e o `_headers`); antes era o
+  GitHub Pages, que uma loja não pode usar. O Worker das encomendas lê o `loja.json` por uma ligação de serviço a ele.
   É a proposta C «Marafada», a que a Clarisa escolheu (2 dez 2026), com o logótipo DELA (o sol com o coração e a
   espiral, das etiquetas e do carimbo) melhorado; Shantell Sans + Signika. Os links das propostas B e C que ela
   recebeu (`/propostas/b/…`, `/propostas/c/…`) levam à mesma página do site (`src/reencaminhar.mjs`).
