@@ -1,0 +1,24 @@
+{
+  "id": "pinheiro-festivo",
+  "nome": "Pinheiro festivo",
+  "nome_en": "Festive pine tree",
+  "categorias": [
+    "natal"
+  ],
+  "preco": 12,
+  "unica": false,
+  "quantidade": 2,
+  "estado": "a-venda",
+  "frase": "Pinheiro festivo, com furinhos. Material: faiança vidrada a 1000°C. Peça feita à mão.",
+  "frase_en": "Festive pine tree, with pierced details. Material: glazed earthenware fired at 1000°C. Piece made by hand.",
+  "medidas": "15cm altura, aprox. 7cm diâmetro",
+  "medidas_en": "15cm height, approx. 7cm diameter",
+  "peso": 200,
+  "fotos": [
+    "peca-c2396100",
+    "peca-d45077bf"
+  ],
+  "data": "2026-12-14T16:32",
+  "slug_en": "festive-pine-tree",
+  "ingles": "automatico"
+}
