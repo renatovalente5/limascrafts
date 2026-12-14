@@ -247,7 +247,7 @@ ${ralHtml({ ambito: 'nacional' })}
 const destinatariosDaCompra = () => {
   const h = destinatariosHtml({ alojamento: 'github-pages', dns: 'cloudflare', email: 'google', pagamentos: ['stripe'], instagram: true, facebookPage: true }, { formato: 'lista' });
   if (!h.includes('DNS do domínio.')) throw new Error('legal-comum: a linha da Cloudflare mudou; rever src/conteudo.mjs');
-  return h.replace('DNS do domínio.', 'DNS do domínio; guardar as encomendas feitas no site e enviar os emails delas.');
+  return h.replace('DNS do domínio.', 'DNS do domínio; guardar as encomendas feitas no site e enviar os emails delas; contar as visitas ao site, sem cookies.');
 };
 const PRIVACIDADE_PT = {
   titulo: 'Política de privacidade',
@@ -260,7 +260,7 @@ ${identificacao()}
   <li><strong>Mensagens e pedidos:</strong> o nome, o contacto e o que me escreve por email, no Instagram ou no Facebook, para responder e tratar da encomenda (12 meses).</li>
 ${PAGA ? `  <li><strong>Encomendas:</strong> nome, email, telefone, morada de entrega e NIF (se o der), guardados para a encomenda, para a enviar e faturar (execução do contrato e obrigações fiscais). As encomendas ficam guardadas 10 anos, como a lei fiscal obriga.</li>
   <li><strong>Pagamentos:</strong> fazem-se na página segura da Stripe (cartão, MB WAY ou Multibanco); eu não vejo os dados do cartão.</li>` : `  <li><strong>Encomendas:</strong> nome, morada de entrega, contacto e NIF (se o der), para enviar e faturar a encomenda (execução do contrato e obrigações fiscais). As encomendas ficam guardadas 10 anos, como a lei fiscal obriga.</li>`}
-  <li><strong>Este site</strong> não usa cookies nem estatísticas. O pedido fica guardado só no seu browser (armazenamento local), para não se perder de página para página; não me chega nada até ${PAGA ? 'encomendar' : 'o enviar'}.</li>
+  <li><strong>Este site</strong> não usa cookies. Para saber quantas visitas tem, uso a contagem da Cloudflare, que não guarda nada no seu browser nem identifica quem visita: só conta as páginas vistas, de onde veio a visita (por exemplo, do Google) e o país (interesse legítimo). O pedido fica guardado só no seu browser (armazenamento local), para não se perder de página para página; não me chega nada até ${PAGA ? 'encomendar' : 'o enviar'}.</li>
 </ul>
 <h2>A quem os dou</h2>
 ${naVozDela(PAGA ? destinatariosDaCompra() : destinatariosHtml({ alojamento: 'github-pages', email: 'google', instagram: true, facebookPage: true }, { formato: 'lista' }), [['os emails que nos envia', 'os emails que me envia']])}

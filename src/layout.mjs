@@ -11,6 +11,12 @@ function alternativas(pg) {
   ].join('\n');
 }
 
+/* A CONTAGEM DE VISITAS (14 dez 2026, a Clarisa quer ver as visitas do site; o Renato: «Sim, avança»): a Cloudflare Web
+ * Analytics, sem cookies e sem guardar nada no browser. Só no site a sério (--final=sim): a pré-visualização e o
+ * servidor de ensaio não contam. O token é público (vai em todas as páginas); o painel lê os números com outra chave,
+ * só de leitura, guardada no Worker do painel. */
+const CONTAGEM_DE_VISITAS = `<script type="module" src="https://static.cloudflareinsights.com/beacon.min.js" data-cf-beacon='{"token": "b0aacc1cf8f24be5a01b3e56987ab7d6"}'></script>`;
+
 export function documento(v, pg) {
   const nome = MARCA.nome;
   const lingua = CFG.lingua;
@@ -54,7 +60,7 @@ ${v.fontes.map((f) => `<link rel="preload" href="${asset('/assets/fontes/' + f)}
 <link rel="stylesheet" href="${asset('/assets/css/comum.css')}${q}">
 <link rel="stylesheet" href="${asset('/assets/css/site.css')}${q}">
 ${pg.id === 'pedido' ? `<script src="${asset('/assets/js/portes.js')}${q}" defer></script>\n` : ''}<script src="${asset('/assets/js/site.js')}${q}" defer></script>
-${ld}
+${CFG.previa ? '' : CONTAGEM_DE_VISITAS + '\n'}${ld}
 </head>
 <body class="pg-${esc(pg.id)}${pg.classe ? ' ' + pg.classe : ''}" data-pagina="${esc(pg.id)}">
 <a class="saltar" href="#conteudo">${t('Saltar para o conteúdo')}</a>

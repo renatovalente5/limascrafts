@@ -39,7 +39,7 @@ const DPF = 'USA: listed on the Data Privacy Framework List (European Commission
 // Com a compra no site (paga): a Cloudflare (o DNS e o Worker das encomendas) e a Stripe entram, como no português.
 const DESTINATARIOS = (paga) => `<ul class="destinatarios">
 <li><strong>GitHub, Inc.</strong> (USA) — hosting of the site and its files; technical access logs. ${DPF}</li>${paga ? `
-<li><strong>Cloudflare, Inc.</strong> (USA) — the domain’s DNS; storing the orders made on the site and sending their emails. ${DPF}</li>` : ''}
+<li><strong>Cloudflare, Inc.</strong> (USA) — the domain’s DNS; storing the orders made on the site and sending their emails; counting the visits to the site, without cookies. ${DPF}</li>` : ''}
 <li><strong>Google LLC (EU contracting party: Google Ireland Ltd.)</strong> (USA / Ireland) — mailbox (Gmail): the emails you send me and my replies. ${DPF}</li>${paga ? `
 <li><strong>Stripe Payments Europe, Ltd. (Ireland) and Stripe, LLC (USA)</strong> (Ireland / USA) — online payments (your payment details go directly to Stripe). ${DPF}</li>` : ''}
 <li><strong>Meta Platforms, Inc. (EU contracting party: Meta Platforms Ireland Ltd.)</strong> (USA / Ireland) — Instagram and Facebook messages, and the statistics of the Instagram profile and the Facebook page (joint controllership for ‘Page Insights’). ${DPF}</li>
@@ -116,7 +116,7 @@ ${identificacao()}
   <li><strong>Messages and orders:</strong> your name, your contact details and what you write to me by email, on Instagram or on Facebook, so that I can reply and handle the order (12 months).</li>
 ${paga ? `  <li><strong>Orders:</strong> name, email, phone number, delivery address and tax number (NIF, if you give it), kept for the order, to send and invoice it (performance of the contract and tax obligations). Orders are kept for 10 years, as tax law requires.</li>
   <li><strong>Payments:</strong> you pay on Stripe’s secure page (card, MB WAY or Multibanco); I don’t see your card details.</li>` : `  <li><strong>Orders:</strong> name, delivery address, contact details and tax number (NIF, if you give it), to send and invoice the order (performance of the contract and tax obligations). Orders are kept for 10 years, as tax law requires.</li>`}
-  <li><strong>This site</strong> doesn’t use cookies or analytics. Your order is kept only in your browser (local storage), so that you don’t lose it between pages; nothing reaches me until you ${paga ? 'place the order' : 'send it'}.</li>
+  <li><strong>This site</strong> doesn’t use cookies. To know how many visits it gets, I use Cloudflare’s visit count, which stores nothing in your browser and doesn’t identify who visits: it only counts the pages viewed, where the visit came from (for example, Google) and the country (legitimate interest). Your order is kept only in your browser (local storage), so that you don’t lose it between pages; nothing reaches me until you ${paga ? 'place the order' : 'send it'}.</li>
 </ul>
 <h2>Who I share it with</h2>
 ${DESTINATARIOS(paga)}

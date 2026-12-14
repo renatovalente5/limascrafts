@@ -411,6 +411,13 @@ for (const [f, { h }] of paginas) {
   }
   const desescapar = (s) => s.replace(/&quot;/g, '"').replace(/&#0*39;|&apos;/g, "'").replace(/&lt;/g, '<').replace(/&gt;/g, '>')
     .replace(/&#(\d+);/g, (_, n) => String.fromCharCode(+n)).replace(/&amp;/g, '&');
+  // A contagem das visitas (Cloudflare Web Analytics): uma vez em cada página do site a sério, logo a seguir ao site.js;
+  // nenhuma na pré-visualização (não conta as visitas de ensaio).
+  const CONTAGEM = /<script src="[^"]*\/assets\/js\/site\.js\?v=[^"]*" defer><\/script>\n<script type="module" src="https:\/\/static\.cloudflareinsights\.com\/beacon\.min\.js" data-cf-beacon='\{"token": "[0-9a-f]{32}"\}'><\/script>\n/;
+  for (const [, { f, h }] of paginas) {
+    const n = (h.match(/cloudflareinsights/g) || []).length;
+    if (final ? (n !== 1 || !CONTAGEM.test(h)) : n !== 0) falha(f, final ? 'a contagem das visitas tem de estar uma vez, logo a seguir ao site.js' : 'a pré-visualização não pode contar visitas');
+  }
   const SCRIPTS = /<script src="[^"]*\/assets\/js\/portes\.js\?v=[^"]*" defer><\/script>\n<script src="[^"]*\/assets\/js\/site\.js\?v=[^"]*" defer><\/script>/;
   for (const [e, { f, h }] of paginas) {
     const doPedido = esperadas.get(e)?.caminho === '/pedido/';
