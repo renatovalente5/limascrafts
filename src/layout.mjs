@@ -11,11 +11,11 @@ function alternativas(pg) {
   ].join('\n');
 }
 
-/* A CONTAGEM DE VISITAS (14 dez 2026, a Clarisa quer ver as visitas do site; o Renato: «Sim, avança»): a Cloudflare Web
- * Analytics, sem cookies e sem guardar nada no browser. Só no site a sério (--final=sim): a pré-visualização e o
- * servidor de ensaio não contam. O token é público (vai em todas as páginas); o painel lê os números com outra chave,
- * só de leitura, guardada no Worker do painel. */
-const CONTAGEM_DE_VISITAS = `<script type="module" src="https://static.cloudflareinsights.com/beacon.min.js" data-cf-beacon='{"token": "b0aacc1cf8f24be5a01b3e56987ab7d6"}'></script>`;
+/* A CONTAGEM DAS VISITAS (14 dez 2026: a Clarisa quer ver as visitas do site; o Renato aprovou um contador próprio, com
+ * números exatos, sem cookies, sem nada guardado no browser e sem o IP). Só no site a sério (--final=sim) e com o Worker
+ * das encomendas (CFG.api): o <body> leva data-contar com o endereço do /visita, e o site.js manda-lhe um beacon por
+ * página carregada (o caminho e de onde a pessoa veio). A pré-visualização e o servidor de ensaio não contam. */
+const contarEm = () => (!CFG.previa && CFG.api ? ` data-contar="${esc(CFG.api + '/visita')}"` : '');
 
 export function documento(v, pg) {
   const nome = MARCA.nome;
@@ -60,9 +60,9 @@ ${v.fontes.map((f) => `<link rel="preload" href="${asset('/assets/fontes/' + f)}
 <link rel="stylesheet" href="${asset('/assets/css/comum.css')}${q}">
 <link rel="stylesheet" href="${asset('/assets/css/site.css')}${q}">
 ${pg.id === 'pedido' ? `<script src="${asset('/assets/js/portes.js')}${q}" defer></script>\n` : ''}<script src="${asset('/assets/js/site.js')}${q}" defer></script>
-${CFG.previa ? '' : CONTAGEM_DE_VISITAS + '\n'}${ld}
+${ld}
 </head>
-<body class="pg-${esc(pg.id)}${pg.classe ? ' ' + pg.classe : ''}" data-pagina="${esc(pg.id)}">
+<body class="pg-${esc(pg.id)}${pg.classe ? ' ' + pg.classe : ''}" data-pagina="${esc(pg.id)}"${contarEm()}>
 <a class="saltar" href="#conteudo">${t('Saltar para o conteúdo')}</a>
 ${v.cabecalho(pg)}
 <main id="conteudo">

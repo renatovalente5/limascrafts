@@ -411,12 +411,16 @@ for (const [f, { h }] of paginas) {
   }
   const desescapar = (s) => s.replace(/&quot;/g, '"').replace(/&#0*39;|&apos;/g, "'").replace(/&lt;/g, '<').replace(/&gt;/g, '>')
     .replace(/&#(\d+);/g, (_, n) => String.fromCharCode(+n)).replace(/&amp;/g, '&');
-  // A contagem das visitas (Cloudflare Web Analytics): uma vez em cada página do site a sério, logo a seguir ao site.js;
-  // nenhuma na pré-visualização (não conta as visitas de ensaio).
-  const CONTAGEM = /<script src="[^"]*\/assets\/js\/site\.js\?v=[^"]*" defer><\/script>\n<script type="module" src="https:\/\/static\.cloudflareinsights\.com\/beacon\.min\.js" data-cf-beacon='\{"token": "[0-9a-f]{32}"\}'><\/script>\n/;
+  // A contagem das visitas (o contador próprio, 14 dez 2026): no site a sério (--final) com o Worker das encomendas, o
+  // <body> de todas as páginas leva data-contar com o /visita do Worker (o site.js manda-lhe o beacon); na
+  // pré-visualização, nenhuma (não conta as visitas de ensaio). Nenhuma página carrega a contagem da Cloudflare.
+  const contarEsperado = final && apiEsperada ? `${apiEsperada}/visita` : '';
   for (const [, { f, h }] of paginas) {
-    const n = (h.match(/cloudflareinsights/g) || []).length;
-    if (final ? (n !== 1 || !CONTAGEM.test(h)) : n !== 0) falha(f, final ? 'a contagem das visitas tem de estar uma vez, logo a seguir ao site.js' : 'a pré-visualização não pode contar visitas');
+    if (/cloudflareinsights/i.test(h)) falha(f, 'tem a contagem da Cloudflare (cloudflareinsights): as visitas contam-se no Worker das encomendas');
+    const n = (h.match(/\sdata-contar=/g) || []).length;
+    const noBody = h.match(/<body\b[^>]*?\sdata-contar="([^"]*)"/);
+    if (!contarEsperado) { if (n) falha(f, final ? 'sem o Worker das encomendas não se contam visitas (data-contar)' : 'a pré-visualização não pode contar visitas (data-contar)'); continue; }
+    if (n !== 1 || !noBody || desescapar(noBody[1]) !== contarEsperado) falha(f, `o <body> tem de levar data-contar="${contarEsperado}", uma vez`);
   }
   const SCRIPTS = /<script src="[^"]*\/assets\/js\/portes\.js\?v=[^"]*" defer><\/script>\n<script src="[^"]*\/assets\/js\/site\.js\?v=[^"]*" defer><\/script>/;
   for (const [e, { f, h }] of paginas) {
