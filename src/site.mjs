@@ -362,7 +362,7 @@ const porEncomenda = () => `
 const sobre = () => `
 <div class="pagina">
   <div class="sobre">
-    <figure class="sobre__foto">${foto('clarisa', { alt: t('A Clarisa a sorrir, no campo'), sizes: '(min-width: 861px) 380px, 240px', prioridade: true })}</figure>
+    <figure class="sobre__foto">${foto('clarisa-taca', { alt: t('A Clarisa a sorrir, atrás de uma taça de cerâmica rendilhada'), sizes: '(min-width: 861px) 380px, 260px', prioridade: true })}</figure>
     <div class="sobre__texto">
       <h1>${esc(SOBRE.titulo)}</h1>
       <p class="sobre__entrada">${esc(SOBRE.texto[0])}</p>

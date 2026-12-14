@@ -36,6 +36,7 @@ export const EN = {
   'As preferidas': 'Favourites',
   'Ver a loja toda': 'See the whole shop',
   'A Clarisa a sorrir, no campo': 'Clarisa smiling in the countryside',
+  'A Clarisa a sorrir, atrás de uma taça de cerâmica rendilhada': 'Clarisa smiling behind an openwork ceramic bowl',
   // a galeria do Sobre
   'O meu dia a dia': 'My day-to-day',
   'A Clarisa com um gato ao ombro': 'Clarisa with a cat on her shoulder',
