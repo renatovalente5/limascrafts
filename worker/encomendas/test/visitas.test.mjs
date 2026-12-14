@@ -97,6 +97,17 @@ test('a navegação dentro do site conta a página e não a visita (limascrafts.
   ]);
 });
 
+test('quem volta da página de pagamento da Stripe conta a página e não uma visita nova', async (t) => {
+  relogio(t);
+  const env = cenario();
+  for (const o of ['checkout.stripe.com', 'stripe.com', 'hooks.stripe.com']) await beacon(env, { c: '/encomenda/', o });
+  await beacon(env, { c: '/', o: 'naostripe.com' });
+  assert.deepEqual(env.VISITAS.linhas(), [
+    linha({ caminho: '/', origem: 'naostripe.com' }),
+    linha({ caminho: '/encomenda/', origem: '', paginas: 3, visitas: 0 }),
+  ]);
+});
+
 test("sem referrer (o '') a origem é «direto»; um nome estranho é «outro»", async (t) => {
   relogio(t);
   const env = cenario();

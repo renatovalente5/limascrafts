@@ -27,6 +27,9 @@ export const LIMITES = Object.freeze({ paginas: 40, origens: 10, paises: 10 });
 const RE_CAMINHO = /^\/[a-z0-9/._-]{0,150}$/;
 const RE_ORIGEM = /^[a-z0-9.-]{1,100}$/;
 const RE_PAIS = /^[A-Z]{2}$/;
+/* A página de pagamento da Stripe (checkout.stripe.com e afins): quem volta dela para a encomenda já estava no site, por
+   isso conta como navegação interna, não como uma visita nova «vinda da Stripe». */
+const DO_PAGAMENTO = /(^|\.)stripe\.com$/;
 const ROBOS = /bot|crawl|spider|slurp|preview|facebookexternalhit|headless|lighthouse/i;
 const DIA_MS = 86_400_000;
 
@@ -59,13 +62,13 @@ function nomesDoSite(env) {
   return new Set([nome, `www.${nome}`]);
 }
 
-/* De onde veio a página vista: { origem, visita }. '' → «direto»; o próprio site → a navegação interna (origem '', não é
-   visita); outro → o nome do sítio em minúsculas, sem «www.» (um nome estranho → «outro»). null se não é texto. */
+/* De onde veio a página vista: { origem, visita }. '' → «direto»; o próprio site ou a página de pagamento da Stripe → a
+   navegação interna (origem '', não é visita); outro → o nome do sítio em minúsculas, sem «www.» (um nome estranho → «outro»). null se não é texto. */
 export function origemDe(o, doSite) {
   if (typeof o !== 'string') return null;
   const nome = o.toLowerCase();
   if (nome === '') return { origem: 'direto', visita: true };
-  if (doSite.has(nome)) return { origem: '', visita: false };
+  if (doSite.has(nome) || DO_PAGAMENTO.test(nome)) return { origem: '', visita: false };
   const semWww = nome.replace(/^www\./, '');
   return { origem: RE_ORIGEM.test(semWww) ? semWww : 'outro', visita: true };
 }
