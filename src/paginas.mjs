@@ -22,7 +22,7 @@ const descricaoDaPeca = (nome, frase) => {
 
 /** Os portes de uma peça (uma unidade) para Portugal continental, como o pedido os conta: '0.00' com os portes grátis,
  * null quando a conta não dá (sem peso, acima do último escalão). Vão nos dados estruturados da ficha. */
-const portesDeUma = (p) => {
+export const portesDeUma = (p) => {
   const c = calcularPortes(PORTES, [{ peso: p.peso, qtd: 1, preco: p.preco }], 'pt');
   return c.estado === 'gratis' ? '0.00' : c.estado === 'ok' ? c.preco.toFixed(2) : null;
 };

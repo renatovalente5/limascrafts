@@ -774,6 +774,35 @@ for (const p of pecas) for (const f of [...p.fotos, ...(p.opcoes?.valores || [])
       if (esperado !== null && o.shippingDetails?.shippingDestination?.addressCountry !== 'PT') falha(e, 'os portes deviam ser para PT');
     }
   }
+  // O FICHEIRO DAS PEÇAS PARA O GOOGLE (o Merchant Center da Clarisa vai buscá-lo todos os dias, para o Shopping): uma
+  // entrada por peça do site com preço, nenhuma de fora, e o endereço, a fotografia, o preço, o estado e os portes iguais
+  // aos dados estruturados da ficha portuguesa (o Google compara os dois e recusa a peça quando não batem)
+  const fG = '/google-produtos.xml';
+  const xml = existsSync(join(site, fG)) ? readFileSync(join(site, fG), 'utf8') : '';
+  if (!xml.startsWith('<?xml') || !xml.includes('<rss version="2.0" xmlns:g="http://base.google.com/ns/1.0">')) falha(fG, 'falta o ficheiro das peças para o Google');
+  else {
+    if (/&(?!amp;|lt;|gt;|quot;|#39;)/.test(xml)) falha(fG, 'tem um «&» por escapar');
+    const itens = new Map([...xml.matchAll(/<item>([\s\S]*?)<\/item>/g)].map((m) => [m[1].match(/<g:id>([^<]*)<\/g:id>/)?.[1], m[1]]));
+    const comPreco = pecas.filter((p) => typeof p.preco === 'number');
+    if (itens.size !== comPreco.length) falha(fG, `devia ter ${comPreco.length} peças e tem ${itens.size}`);
+    for (const p of comPreco) {
+      const it = itens.get(p.id);
+      if (!it) { falha(fG, `falta a peça ${p.id}`); continue; }
+      const prod = lds(paginas.get(`/pecas/${p.id}/`)?.h || '').find((j) => j?.['@type'] === 'Product');
+      const o = prod?.offers || {};
+      const campo = (n) => it.match(new RegExp(`<${n}>([^<]*)</${n}>`))?.[1];
+      if (campo('link') !== o.url) falha(fG, `${p.id}: o endereço devia ser ${o.url}`);
+      if (campo('g:image_link') !== prod?.image?.[0]) falha(fG, `${p.id}: a fotografia devia ser a da ficha`);
+      if (campo('g:price') !== `${o.price} EUR`) falha(fG, `${p.id}: o preço devia ser ${o.price} EUR`);
+      const estado = o.availability === 'https://schema.org/SoldOut' ? 'out_of_stock' : 'in_stock';
+      if (campo('g:availability') !== estado) falha(fG, `${p.id}: devia estar ${estado}`);
+      if (!campo('title') || !campo('description')) falha(fG, `${p.id}: falta o nome ou a descrição`);
+      if (campo('g:condition') !== 'new' || campo('g:identifier_exists') !== 'no') falha(fG, `${p.id}: devia dizer nova e sem código de barras`);
+      const portes = o.shippingDetails?.shippingRate?.value ?? null;
+      const envio = it.match(/<g:shipping><g:country>PT<\/g:country><g:price>([^<]*)<\/g:price><\/g:shipping>/)?.[1] ?? null;
+      if (envio !== (portes === null ? null : `${portes} EUR`)) falha(fG, `${p.id}: os portes para Portugal deviam ser ${portes} (são ${envio})`);
+    }
+  }
 }
 
 // o formulário de livre resolução leva os dados dela: o modelo da lei traz o espaço do vendedor por preencher, e o

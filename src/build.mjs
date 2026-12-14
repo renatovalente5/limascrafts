@@ -126,6 +126,10 @@ if (CFG.lingua === 'pt') {
   // a posse no Bing Webmaster Tools por ficheiro (a meta-etiqueta falhava com o noindex, noutro site) e a chave do IndexNow
   escrever('/BingSiteAuth.xml', `<?xml version="1.0"?>\n<users>\n\t<user>${VERIFICACOES['msvalidate.01']}</user>\n</users>\n`);
   escrever(`/${INDEXNOW}.txt`, INDEXNOW);
+  // as peças para o Merchant Center da Clarisa (o Shopping do Google): o src/google.mjs
+  // (importado aqui, como o site.mjs e o layout.mjs: o paginas.mjs que ele usa lê a língua quando carrega)
+  const { feedGoogle } = await import('./google.mjs');
+  escrever('/google-produtos.xml', feedGoogle());
 }
 
 /** Um reencaminhamento (noindex): `endereco` → a página `para` (o caminho português), na língua `lingua`. */
