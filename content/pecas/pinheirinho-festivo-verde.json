@@ -1,0 +1,22 @@
+{
+  "id": "pinheirinho-festivo-verde",
+  "nome": "Pinheirinho festivo verde",
+  "nome_en": "Festive green little pine tree",
+  "categorias": [
+    "natal"
+  ],
+  "preco": 12,
+  "unica": true,
+  "estado": "a-venda",
+  "frase": "Pinheiro festivo, com furinhos. Material: faiança vidrada a 1000°C. Peça feita à mão.",
+  "frase_en": "Festive pine tree, with pierced details. Material: glazed earthenware fired at 1000°C. Piece made by hand.",
+  "medidas": "15cm altura, aprox. 7cm diâmetro",
+  "medidas_en": "15cm height, approx. 7cm diameter",
+  "peso": 200,
+  "fotos": [
+    "peca-057cec53"
+  ],
+  "data": "2026-12-14T16:33",
+  "slug_en": "festive-green-little-pine-tree",
+  "ingles": "automatico"
+}
