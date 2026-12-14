@@ -1,0 +1,25 @@
+{
+  "id": "prato-pinheirinho",
+  "nome": "Prato Pinheirinho",
+  "nome_en": "Little Pine Tree plate",
+  "categorias": [
+    "pratos",
+    "natal"
+  ],
+  "preco": 17,
+  "unica": false,
+  "quantidade": 2,
+  "estado": "a-venda",
+  "frase": "Um pratinho para as suas Festas Felizes. Material: faiança vidrada a 1000°C. Peça feita à mão.",
+  "frase_en": "A little plate for your Happy Holidays. Material: glazed earthenware fired at 1000°C. Piece made by hand.",
+  "medidas": "20cm x 20cm",
+  "medidas_en": "20cm x 20cm",
+  "peso": 450,
+  "fotos": [
+    "peca-241b82d0",
+    "peca-be5e985e"
+  ],
+  "data": "2026-12-14T16:28",
+  "slug_en": "little-pine-tree-plate",
+  "ingles": "automatico"
+}
