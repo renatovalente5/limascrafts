@@ -1,6 +1,6 @@
 /* A ENTRADA `Loja`, a que o painel chama (ligação de serviço, RPC): o painel pergunta que peças estão reservadas por
- * quem paga no site, lê a lista e a ficha das encomendas, muda o estado de uma, pede o reembolso à Stripe e, quando a
- * Clarisa vende uma peça por outro lado, anula as encomendas pendentes que já não cabem.
+ * quem paga no site, lê a lista e a ficha das encomendas, muda o estado de uma, pede o reembolso à Stripe, lê as visitas
+ * do site e, quando a Clarisa vende uma peça por outro lado, anula as encomendas pendentes que já não cabem.
  *
  *   reservasDe(ids)                      { [peca]: { qtd, ate } } só das peças com reservas pendentes (as vendidas não
  *                                        contam); até 50 ids, os inválidos e os repetidos saem.
@@ -14,6 +14,9 @@
  *   reembolsar(id, pedido)               { ok: true, encomenda } ou { ok: false, motivo, erro? }: o pedido é { por };
  *                                        pede à Stripe tudo o que falta devolver (painel.js; o estado só muda no webhook).
  *   verEncomenda(id)                    a encomenda de agora, sem a `chave`; null se o id é inválido ou não existe.
+ *   visitas(dias)                        as visitas do site nos últimos 7, 30 ou 90 dias (outro valor → null): { dias,
+ *                                        desde, ate, inicio, total, porDia, paginas, origens, paises } (visitas.js). Sem
+ *                                        a D1 VISITAS, ou se ela falha, atira (o painel diz que não estão disponíveis).
  *
  * Cada encomenda só se anula com a certeza de que a Stripe fechou a página de pagamento (a sessão expirada, ou o
  * PaymentIntent do Multibanco cancelado). Se a Stripe deixa isso por saber, atira-se o erro (o painel diz «tenta outra
@@ -23,6 +26,7 @@ import { livroDe } from './objecto.js';
 import { anularPendente } from './anular.js';
 import { RE_PECA } from './validar.js';
 import { listarEncomendas, verEncomenda, mudarNoPainel, reembolsarNoPainel } from './painel.js';
+import { lerVisitas } from './visitas.js';
 
 const MAX_IDS = 50;
 const limpar = (por) => (typeof por === 'string' ? por.trim().slice(0, 160) : '') || 'painel';
@@ -54,6 +58,10 @@ export class Loja extends WorkerEntrypoint {
 
   async reembolsar(id, pedido) {
     return reembolsarNoPainel(this.env, id, pedido || {});
+  }
+
+  async visitas(dias) {
+    return lerVisitas(this.env, dias);
   }
 
   async anularPendentesDe(peca, cabem, por) {

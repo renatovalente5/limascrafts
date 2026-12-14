@@ -1,4 +1,5 @@
-/* O wrangler.toml: o domínio, o travão do /checkout, a entrada Stock do painel, o remetente e o ensaio. */
+/* O wrangler.toml: o domínio, os travões do /checkout e do /visita, a D1 das visitas, a entrada Stock do painel, o
+   remetente e o ensaio. */
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
@@ -55,9 +56,26 @@ test('sem cron (a conta está no teto: 5 de 5)', () => {
   assert.doesNotMatch(TEXTO, /crons/);
 });
 
-test('o travão do /checkout: 5 por minuto, namespace 1107, e 1108 no ensaio', () => {
-  assert.deepEqual(T.ratelimits, [{ name: 'TRAVAO_CHECKOUT', namespace_id: '1107', simple: { limit: 5, period: 60 } }]);
-  assert.deepEqual(ENSAIO.ratelimits, [{ name: 'TRAVAO_CHECKOUT', namespace_id: '1108', simple: { limit: 5, period: 60 } }]);
+test('os travões: o do /checkout 5 por minuto (1107, 1108 no ensaio) e o do /visita 60 por minuto (1111, 1112 no ensaio)', () => {
+  assert.deepEqual(T.ratelimits, [
+    { name: 'TRAVAO_CHECKOUT', namespace_id: '1107', simple: { limit: 5, period: 60 } },
+    { name: 'TRAVAO_VISITAS', namespace_id: '1111', simple: { limit: 60, period: 60 } },
+  ]);
+  assert.deepEqual(ENSAIO.ratelimits, [
+    { name: 'TRAVAO_CHECKOUT', namespace_id: '1108', simple: { limit: 5, period: 60 } },
+    { name: 'TRAVAO_VISITAS', namespace_id: '1112', simple: { limit: 60, period: 60 } },
+  ]);
+});
+
+test('a D1 das visitas: VISITAS → limascrafts-visitas, com as migrações em migracoes/; o ensaio tem a sua', () => {
+  assert.deepEqual(T.d1_databases, [{ binding: 'VISITAS', database_name: 'limascrafts-visitas', database_id: '28c26108-12f2-4ccb-a63d-023835eeba8c', migrations_dir: 'migracoes' }]);
+  assert.equal(ENSAIO.d1_databases.length, 1);
+  const e = ENSAIO.d1_databases[0];
+  assert.deepEqual([e.binding, e.database_name, e.migrations_dir], ['VISITAS', 'limascrafts-visitas-ensaio', 'migracoes']);
+  assert.match(e.database_id, /^([0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}|POR-CRIAR)$/);
+  assert.notEqual(e.database_id, T.d1_databases[0].database_id, 'o ensaio não conta nas visitas a sério');
+  const pasta = path.resolve(AQUI, '..', T.d1_databases[0].migrations_dir);
+  assert.deepEqual(fs.readdirSync(pasta).filter((f) => f.endsWith('.sql')).sort(), ['0001_visitas.sql']);
 });
 
 test('o PAINEL é a entrada Stock do limascrafts-painel, nos dois ambientes', () => {
@@ -121,5 +139,7 @@ test('o index.js exporta as duas classes dos objetos duráveis (a do livro com o
   for (const nome of ['reservar', 'estender', 'libertar', 'vender', 'gravada', 'estado', 'pendentesDe', 'alarm']) {
     assert.equal(typeof m.LivroDasReservas.prototype[nome], 'function', nome);
   }
-  for (const nome of ['reservasDe', 'anularPendentesDe']) assert.equal(typeof m.Loja.prototype[nome], 'function', nome);
+  for (const nome of ['reservasDe', 'anularPendentesDe', 'listarEncomendas', 'verEncomenda', 'mudarEstado', 'reembolsar', 'visitas']) {
+    assert.equal(typeof m.Loja.prototype[nome], 'function', nome);
+  }
 });

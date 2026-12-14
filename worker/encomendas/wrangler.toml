@@ -42,6 +42,22 @@ name = "TRAVAO_CHECKOUT"
 namespace_id = "1107"
 simple = { limit = 5, period = 60 }
 
+# O travão do /visita (a contagem das visitas do site): 60 pedidos por minuto por IP; quem passa dele não conta. O IP é
+# só a chave: nunca se guarda. Namespace 1111 aqui, 1112 no ensaio.
+[[ratelimits]]
+name = "TRAVAO_VISITAS"
+namespace_id = "1111"
+simple = { limit = 60, period = 60 }
+
+# As visitas do site (a D1 limascrafts-visitas, na Europa Ocidental): uma linha por dia, página, origem e país, sem IP.
+# A tabela está em migracoes/; aplicá-la na base a sério (wrangler d1 migrations apply --remote) é das tarefas de
+# publicação, como o resto.
+[[d1_databases]]
+binding = "VISITAS"
+database_name = "limascrafts-visitas"
+database_id = "28c26108-12f2-4ccb-a63d-023835eeba8c"
+migrations_dir = "migracoes"
+
 # O stock e as vendas vivem no painel: o Worker fala com ele pela entrada Stock (sem passar pela internet).
 [[services]]
 binding = "PAINEL"
@@ -109,6 +125,18 @@ new_sqlite_classes = ["Encomenda", "LivroDasReservas"]
 name = "TRAVAO_CHECKOUT"
 namespace_id = "1108"
 simple = { limit = 5, period = 60 }
+
+[[env.ensaio.ratelimits]]
+name = "TRAVAO_VISITAS"
+namespace_id = "1112"
+simple = { limit = 60, period = 60 }
+
+# O ensaio conta numa base sua, nunca nas visitas a sério (POR-CRIAR: cria-se nas tarefas de publicação, como os KV).
+[[env.ensaio.d1_databases]]
+binding = "VISITAS"
+database_name = "limascrafts-visitas-ensaio"
+database_id = "POR-CRIAR"
+migrations_dir = "migracoes"
 
 [[env.ensaio.services]]
 binding = "PAINEL"

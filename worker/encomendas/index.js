@@ -8,6 +8,8 @@
  *                              «expirou» e a reserva sai (sem emails). Com `trocar: true` (o «Pagar de outra forma» da
  *                              página da encomenda) cancela também a referência Multibanco já emitida.
  *   POST /stripe/webhook       os eventos da Stripe (assinados): o estado da encomenda, o livro e os emails.
+ *   POST /visita               a contagem das visitas do site (o beacon das páginas do site a sério): responde sempre 204
+ *                              e conta na D1 VISITAS depois da resposta (visitas.js).
  *
  * A base é o Worker da Chama & Calma, sem códigos de desconto. Cada peça é única: quem a reserva primeiro leva-a, e o
  * livro (livro.js) é o único sítio que o decide; o alarme dele vê as reservas que passaram da hora e grava as vendas no
@@ -23,6 +25,7 @@ import { criarEncomenda, idLivre, novaChave, lerEncomenda, gravarEncomenda, alte
 import { criarSessao, expiraEmDaSessao, expirarSessao, lerSessao, multibancoDe, verificarAssinatura, fecharPagamento } from './stripe.js';
 import { tratarEvento } from './webhook.js';
 import { frasesDe, linguaValida } from './lingua.js';
+import { visita } from './visitas.js';
 
 export { LivroDasReservas, Encomenda };
 export { Loja } from './loja.js';
@@ -377,11 +380,11 @@ async function webhook(request, env) {
 
 /* ---------------------------------------------------------------- o encaminhador */
 
-const PUBLICAS = Object.freeze(['/checkout', '/disponivel', '/encomenda', '/encomenda/desistir']);
+const PUBLICAS = Object.freeze(['/checkout', '/disponivel', '/encomenda', '/encomenda/desistir', '/visita']);
 const naoPermitido = (cors) => json({ erro: 'Método não permitido.' }, 405, cors);
 
 export default {
-  async fetch(request, env) {
+  async fetch(request, env, ctx) {
     const url = new URL(request.url);
     const caminho = url.pathname.replace(/\/+$/, '') || '/';
     let cors = {};
@@ -395,6 +398,7 @@ export default {
       if (caminho === '/checkout') return request.method === 'POST' ? await checkout(request, env, cors) : naoPermitido(cors);
       if (caminho === '/encomenda') return request.method === 'GET' ? await encomenda(url, env, cors) : naoPermitido(cors);
       if (caminho === '/encomenda/desistir') return request.method === 'POST' ? await desistir(request, env, cors) : naoPermitido(cors);
+      if (caminho === '/visita') return request.method === 'POST' ? await visita(request, env, ctx, cors) : naoPermitido(cors);
       if (caminho === '/') return json({ ok: true, servico: 'limascrafts-encomendas' }, 200, cors);
       return json({ erro: 'Rota desconhecida.' }, 404, cors);
     } catch (e) {

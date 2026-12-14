@@ -33,12 +33,25 @@ Para o ambiente de ensaio: `--env=ensaio --outdir worker/encomendas/.wrangler/dr
 refletir uma mudança), `verEncomenda(id)` (a encomenda de agora, sem a `chave`), `mudarEstado(id, { estado, de, nota, por })`
 (pronta, enviada, entregue ou anulada; o `de` é o estado que o ecrã mostrou, e o email ao cliente sai daqui) e
 `reembolsar(id, { por })` (pede à Stripe o que falta devolver; só o webhook põe a encomenda «reembolsada»). Está tudo
-no `loja.js` e no `painel.js`.
+no `loja.js` e no `painel.js`. Para o ecrã «Visitas»: `visitas(dias)` (7, 30 ou 90; outro valor dá `null`), no
+`visitas.js`.
+
+## As visitas do site (`POST /visita`)
+
+As páginas do site a sério (o `<body>` com `data-contar`) mandam um `sendBeacon` por página carregada: `{ c, o }`, o
+caminho e o nome do sítio de onde a pessoa veio. O Worker responde sempre 204 e conta depois da resposta
+(`ctx.waitUntil`) na D1 `VISITAS` (base `limascrafts-visitas`): uma linha por dia de Lisboa, caminho, origem e país, com
+as páginas vistas e as visitas (as que vieram de fora do site). Sem cookies e sem IP: o IP é só a chave do travão
+`TRAVAO_VISITAS` (60 por minuto). Os robôs, os pedidos inválidos e os travados não contam. A tabela está em
+`migracoes/0001_visitas.sql`; os testes correm o SQL de verdade no SQLite do Node (`test/d1-falsa.mjs`).
 
 ## Publicar
 
-Uma publicação a sério, os segredos (`wrangler secret`) e a criação dos KV (`id = "POR-CRIAR"` no `wrangler.toml`) só
-acontecem nas tarefas de publicação, com o «sim» expresso do dono do projeto. Nada disto se faz a partir daqui.
+Uma publicação a sério, os segredos (`wrangler secret`), a criação dos KV e das D1 (`id = "POR-CRIAR"` e
+`database_id = "POR-CRIAR"` no `wrangler.toml`; a D1 das visitas do ensaio está assim) e as migrações da D1 na base a
+sério (`$WR d1 migrations apply limascrafts-visitas --remote --config worker/encomendas/wrangler.toml --env=""`, antes de
+publicar o Worker que conta) só acontecem nas tarefas de publicação, com o «sim» expresso do dono do projeto. Nada disto
+se faz a partir daqui.
 
 **O painel usa este Worker pela ligação de serviço `ENCOMENDAS`** (um `[[services]]` → `limascrafts-encomendas`,
 entrada `Loja`, que o `scripts/test-config.mjs` do painel confere): para as reservas e para as encomendas. Por isso este
