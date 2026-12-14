@@ -91,6 +91,8 @@ export function ldInicio() {
         '@type': 'MerchantReturnPolicy', applicableCountry: 'PT',
         returnPolicyCategory: 'https://schema.org/MerchantReturnFiniteReturnWindow', merchantReturnDays: 14,
         returnMethod: 'https://schema.org/ReturnByMail', merchantReturnLink: `${absoluto('/termos/')}#livre-resolucao`,
+        // os portes da devolução são do cliente (a Clarisa, 14 dez 2026), como dizem os termos
+        returnFees: 'https://schema.org/ReturnFeesCustomerResponsibility',
       },
     },
   ];

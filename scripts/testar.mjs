@@ -756,6 +756,8 @@ for (const p of pecas) for (const f of [...p.fotos, ...(p.opcoes?.valores || [])
     if (!loja) { falha(e, 'falta a loja (OnlineStore) nos dados estruturados'); continue; }
     const d = loja.hasMerchantReturnPolicy;
     if (d?.merchantReturnDays !== 14 || d?.returnPolicyCategory !== 'https://schema.org/MerchantReturnFiniteReturnWindow') falha(e, 'a loja devia ter a devolução em 14 dias');
+    // os portes da devolução são do cliente (a Clarisa, 14 dez 2026): os termos dizem-no e o Google também o lê
+    if (d?.returnFees !== 'https://schema.org/ReturnFeesCustomerResponsibility') falha(e, 'a loja devia dizer que os portes da devolução são do cliente');
   }
   for (const p of pecas) {
     for (const l of ['pt', 'en']) {
@@ -810,6 +812,12 @@ for (const p of pecas) for (const f of [...p.fotos, ...(p.opcoes?.valores || [])
 for (const e of ['/termos/', traduzCaminho('/termos/', 'en')]) {
   const h = paginas.get(e)?.h || '';
   if (/\[nome, endereço geográfico|\[name, geographic address/i.test(h)) falha(e, 'o formulário de livre resolução tem o espaço do vendedor por preencher');
+}
+// os portes da devolução são do cliente, e os termos têm de o dizer antes da compra (DL 24/2014, art. 13.º: se não o
+// disserem, pagam-se pela loja); a frase vai na secção da livre resolução, nas duas línguas
+for (const [e, frase] of [['/termos/', 'Os portes para me devolver o bem são por sua conta.'], [traduzCaminho('/termos/', 'en'), 'You pay the cost of sending the goods back to me.']]) {
+  const sec = (paginas.get(e)?.h || '').split('id="livre-resolucao"')[1]?.split('<h2')[0] || '';
+  if (!sec.includes(frase)) falha(e, `a livre resolução devia dizer «${frase}»`);
 }
 
 // com o pagamento no site, nenhuma página da loja promete «respondo com o total e os portes» (até 10 dez 2026 a frase

@@ -230,7 +230,7 @@ ${PAGA
 <h2>4. Entregas</h2>
 <p>${esc(MARCA.envios)} Portes: ${portesHtml()}. Prazo: ${prazoHtml()}. Também pode levantar a encomenda no atelier, em Paderne, combinando antes.</p>
 <h2 id="livre-resolucao">5. Direito de livre resolução</h2>
-<p>${esc(naVozDela(LIVRE_RESOLUCAO, [['diga-nos por email', 'diga-me por email'], ['e nós reembolsamos tudo', 'e eu reembolso tudo']]))}</p>
+<p>${esc(naVozDela(LIVRE_RESOLUCAO, [['diga-nos por email', 'diga-me por email'], ['e nós reembolsamos tudo', 'e eu reembolso tudo']]))} Os portes para me devolver o bem são por sua conta.</p>
 <p>${esc(SEM_LIVRE_RESOLUCAO_PERSONALIZADO)}</p>
 ${PAGA ? `<p>As peças da loja não são personalizadas, por isso tem os 14 dias. A exclusão aplica-se às peças feitas segundo as suas ideias, na página <a href="${url('/por-encomenda/')}">Por encomenda</a>.</p>
 ` : ''}<p>Pode dizer-me por email para ${emailHtml} ou usar este formulário:</p>

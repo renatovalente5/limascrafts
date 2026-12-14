@@ -89,7 +89,7 @@ ${paga
 <h2>4. Delivery</h2>
 <p>${esc(envios)} Delivery costs: ${portesHtml()}. Delivery time: ${prazoHtml()}. You can also collect your order at the studio in Paderne, by arrangement.</p>
 <h2 id="livre-resolucao">5. Right of withdrawal</h2>
-<p>${LIVRE_RESOLUCAO}</p>
+<p>${LIVRE_RESOLUCAO} You pay the cost of sending the goods back to me.</p>
 <p>${SEM_LIVRE_RESOLUCAO}</p>
 ${paga ? `<p>The pieces in the shop aren’t personalised, so the 14 days apply to them. The exclusion applies to pieces made from your own ideas, on the <a href="${esc(urlPorEncomenda)}">Custom orders</a> page.</p>
 ` : ''}<p>You can tell me by email to ${emailHtml} or use this form:</p>
