@@ -737,7 +737,9 @@ for (const p of pecas) for (const f of [...p.fotos, ...(p.opcoes?.valores || [])
     if (d && !/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}([+-]\d{2}:\d{2}|Z)$/.test(d)) falha('/sitemap.xml', `${u}: a data «${d}» não é ISO com hora`);
   }
   const inicio = paginas.get('/')?.h || '';
-  if (!inicio.includes(`<meta name="google-site-verification" content="${VERIFICACOES['google-site-verification']}">`)) falha('/', 'falta a verificação do Search Console');
+  for (const c of VERIFICACOES['google-site-verification']) {
+    if (!inicio.includes(`<meta name="google-site-verification" content="${c}">`)) falha('/', `falta a verificação do Google ${c.slice(0, 6)}…`);
+  }
   const bing = existsSync(join(site, 'BingSiteAuth.xml')) ? readFileSync(join(site, 'BingSiteAuth.xml'), 'utf8') : '';
   if (!bing.includes(`<user>${VERIFICACOES['msvalidate.01']}</user>`)) falha('/BingSiteAuth.xml', 'falta a verificação do Bing');
   const chave = join(site, `${INDEXNOW}.txt`);

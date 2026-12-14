@@ -39,7 +39,7 @@ export function documento(v, pg) {
 <title>${esc(titulo)}</title>
 <meta name="description" content="${esc(descricao)}">
 ${indexar ? `<link rel="canonical" href="${absoluto(pg.caminho)}">` : '<meta name="robots" content="noindex, nofollow">'}
-${alternativas(pg)}${pg.inicio ? `\n<meta name="google-site-verification" content="${VERIFICACOES['google-site-verification']}">` : ''}
+${alternativas(pg)}${pg.inicio ? VERIFICACOES['google-site-verification'].map((c) => `\n<meta name="google-site-verification" content="${c}">`).join('') : ''}
 <meta property="og:type" content="${pg.peca ? 'product' : 'website'}">
 <meta property="og:locale" content="${OG_LOCALE[lingua]}">
 <meta property="og:locale:alternate" content="${OG_LOCALE[outra]}">

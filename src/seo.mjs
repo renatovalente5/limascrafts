@@ -3,7 +3,12 @@
 // o BingSiteAuth.xml e o ficheiro da chave estão no site); o do Bing é o da conta, o mesmo em todos os sites dela.
 
 export const VERIFICACOES = Object.freeze({
-  'google-site-verification': 'XNglVeTzK24db_B8ntCggzQvwcUbCb5Xn_0-vNaFexY', // propriedade https://limascrafts.pt/
+  // Uma meta-etiqueta por código: o do Search Console (propriedade https://limascrafts.pt/) e o do Merchant Center
+  // da Clarisa (a conta limascrafts@gmail.com, para o Google Shopping).
+  'google-site-verification': Object.freeze([
+    'XNglVeTzK24db_B8ntCggzQvwcUbCb5Xn_0-vNaFexY',
+    'OTCApdyYYUUo010XVHfFOc_ej18jV58dMKST3sNAotg',
+  ]),
   'msvalidate.01': 'DE1BA388910A8DC62D873CAEEF7B2BB8',
 });
 
