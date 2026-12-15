@@ -1,0 +1,25 @@
+{
+  "id": "presepio-de-pendurar-2",
+  "nome": "Presépio de pendurar",
+  "nome_en": "Hanging nativity",
+  "categorias": [
+    "natal",
+    "promocoes"
+  ],
+  "preco": 10,
+  "unica": true,
+  "estado": "a-venda",
+  "frase": "Uma pequena peça a representar a sagrada família, em faiança vidrada a 1000°C. O disco está vidrado, mas as figuras não. Peça 100% feita à mão.",
+  "frase_en": "A small piece representing the holy family, in earthenware glazed at 1000°C. The disc is glazed, but the figures are not. A 100% handmade piece.",
+  "medidas": "9cm",
+  "medidas_en": "9cm",
+  "peso": 120,
+  "fotos": [
+    "peca-b73455dd",
+    "peca-47e2c0c8",
+    "prese-bed8bfa5"
+  ],
+  "data": "2026-12-15T10:59",
+  "slug_en": "hanging-nativity-3",
+  "ingles": "automatico"
+}
