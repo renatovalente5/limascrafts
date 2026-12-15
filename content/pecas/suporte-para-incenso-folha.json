@@ -1,0 +1,24 @@
+{
+  "id": "suporte-para-incenso-folha",
+  "nome": "Suporte para incenso folha",
+  "nome_en": "Leaf incense holder",
+  "categorias": [
+    "incenso",
+    "prendinhas"
+  ],
+  "preco": 13,
+  "unica": true,
+  "estado": "a-venda",
+  "frase": "Suporte para pauzinho de incenso feito a partir duma folha de nespereira. Material: faiança vidrada a 1000°C.",
+  "frase_en": "An incense stick holder made from a loquat leaf. Material: glazed earthenware fired at 1000°C.",
+  "medidas": "19cmx7.50cm",
+  "medidas_en": "19cm x 7.50cm",
+  "peso": 250,
+  "fotos": [
+    "peca-fb895db4",
+    "peca-c05d8461"
+  ],
+  "data": "2026-12-15T11:21",
+  "slug_en": "leaf-incense-holder",
+  "ingles": "automatico"
+}
