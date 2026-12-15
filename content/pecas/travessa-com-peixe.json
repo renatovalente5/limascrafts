@@ -1,0 +1,24 @@
+{
+  "id": "travessa-com-peixe",
+  "nome": "Travessa com peixe",
+  "nome_en": "Fish platter",
+  "categorias": [
+    "nauticas",
+    "pratos",
+    "promocoes"
+  ],
+  "preco": 12,
+  "unica": true,
+  "estado": "a-venda",
+  "frase": "Travessa em que alguém comeu um peixe e deixou só o esqueleto. Está com um preço mais baixo por ter umas pintinhas no vidrado (faça zoom). Material: faiança vidrada a 1000°C.",
+  "frase_en": "A platter where someone ate a fish and left only the skeleton. It is at a lower price because it has some tiny spots in the glaze (please zoom in). Material: glazed earthenware fired at 1000°C.",
+  "medidas": "30cm x 13.50cm",
+  "medidas_en": "30cm x 13.50cm",
+  "peso": 450,
+  "fotos": [
+    "peca-09726a78"
+  ],
+  "data": "2026-12-15T11:07",
+  "slug_en": "fish-platter",
+  "ingles": "automatico"
+}
