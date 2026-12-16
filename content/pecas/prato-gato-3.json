@@ -1,0 +1,25 @@
+{
+  "id": "prato-gato-3",
+  "nome": "Prato gato",
+  "nome_en": "Cat plate",
+  "categorias": [
+    "pratos",
+    "promocoes"
+  ],
+  "preco": 10,
+  "unica": true,
+  "estado": "a-venda",
+  "frase": "Um prato original, o último da sua coleção. Material: faiança vidrada a 1000°C. Peça feita à mão.",
+  "frase_en": "An original plate, the last one in its collection. Material: glazed earthenware fired at 1000°C. Piece made by hand.",
+  "medidas": "23cm x 14cm",
+  "medidas_en": "23cm x 14cm",
+  "peso": 320,
+  "fotos": [
+    "peca-7f604d84",
+    "peca-9a2637fe",
+    "peca-0685f31f"
+  ],
+  "data": "2026-12-16T12:37",
+  "slug_en": "cat-plate-2",
+  "ingles": "automatico"
+}
