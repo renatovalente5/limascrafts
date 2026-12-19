@@ -23,6 +23,16 @@ h1, h2, h3, p, ul, ol, figure, blockquote { margin: 0; }
 .aviso { position: fixed; left: 50%; bottom: 24px; z-index: 60; transform: translate(-50%, 12px); max-width: min(92vw, 420px); padding: 12px 18px; border-radius: 14px; background: #1d1d1f; color: #fff; font-size: 15px; line-height: 1.35; box-shadow: 0 10px 30px rgba(0,0,0,.18); opacity: 0; transition: opacity .25s, transform .25s; }
 .aviso--visivel { opacity: 1; transform: translate(-50%, 0); }
 
+/* as coisas aparecem ao descer (o Renato, 19 dez 2026: «quero que o site seja mais animado e as coisas apareçam quando
+   se desce na página»): o site.js põe .revelar no que está abaixo do ecrã quando a página abre, e .revelado quando chega
+   ao ecrã; entra a subir 32 px e a acender, devagar e a abrandar no fim (--atraso: a escada dos cartões). Mexe com o
+   «translate», à parte do «transform» que algumas fotografias já levam (inclinadas, ou a crescer com o rato por cima).
+   Sem JavaScript, com «reduzir movimento» e a imprimir, nada fica escondido. */
+.revelar { opacity: 0; translate: 0 32px; }
+.revelar.revelado { opacity: 1; translate: 0 0; transition: opacity .9s cubic-bezier(.2, .65, .3, 1) var(--atraso, 0s), translate .9s cubic-bezier(.2, .65, .3, 1) var(--atraso, 0s); }
+@media (prefers-reduced-motion: reduce) { .revelar { opacity: 1; translate: none; } }
+@media print { .revelar { opacity: 1 !important; translate: none !important; } }
+
 
 /* as páginas legais (o texto da legal-comum) */
 .legal-texto { max-width: 720px; }

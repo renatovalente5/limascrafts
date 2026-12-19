@@ -1,7 +1,7 @@
 /* Limas'Crafts — o que mexe no site: o pedido (guardado só neste browser, o mesmo nas duas línguas), as opções da ficha,
    os separadores da loja (mudam no sítio), o envio do pedido e da encomenda por email ou pelo Instagram, as
-   fotografias que passam na capa do início, e a lista das línguas e o menu do telemóvel (fecham com Escape e com um
-   toque fora).
+   fotografias que passam na capa do início, as coisas que entram ao descer na página, e a lista das línguas e o menu do
+   telemóvel (fecham com Escape e com um toque fora).
    Os textos saem na língua da página (<html lang>): português ou inglês. */
 (function () {
   'use strict';
@@ -729,6 +729,75 @@
     });
   });
 
+  // ——— as coisas aparecem ao descer (o Renato, 19 dez 2026: «quero que o site seja mais animado e as coisas apareçam
+  // quando se desce na página»). O que está abaixo do ecrã quando a página abre fica à espera (.revelar) e entra a subir
+  // e a acender quando chega ao ecrã (.revelado). As faixas que deslizam de lado entram inteiras, um cartão a seguir ao
+  // outro (os que estão fora, à direita, nunca chegariam ao ecrã); nas grelhas, cada cartão entra quando chega. Os que
+  // chegam juntos entram em escada, da esquerda para a direita, e do primeiro ao último nunca passa meio segundo.
+  // O primeiro ecrã nunca se esconde (nada pisca nem espera pelo JavaScript); com «reduzir movimento» nada mexe; quando
+  // acaba de entrar, o elemento fica sem classe nenhuma. Os separadores da loja voltam a olhar para o painel novo. ———
+  var aoDescer = null;
+  if (!(window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches) && 'IntersectionObserver' in window) {
+    var SOZINHOS = '.seccao__cabeca, .seccao > .seccao__titulo, .prateleira__cabeca, .painel__cabeca, .ola__foto, .ola__texto, .convite__dentro, .sobre__texto, .ideia, .condicoes, .atelier';
+    var UM_A_UM = '.cats > li, .grelha > *, .exemplos > li, .galeria__fotos > li, .passos > li, .canais > *';
+    var FILAS = '.faixa';
+    var ALVOS = SOZINHOS + ', ' + UM_A_UM + ', ' + FILAS;
+    var ESCADA = 90, ESCADA_MAX = 540; // ms entre um e o seguinte; do primeiro ao último dos que chegam juntos
+    var noEcraDeLado = function (el) { var r = el.getBoundingClientRect(); return r.left < innerWidth && r.right > 0; };
+    var entrar = function (el, atraso) {
+      if (atraso) el.style.setProperty('--atraso', atraso + 'ms');
+      el.classList.add('revelado');
+      var feito = false;
+      var fim = function (e) {
+        if (feito || (e && (e.target !== el || e.propertyName !== 'opacity'))) return;
+        feito = true;
+        el.removeEventListener('transitionend', fim);
+        el.classList.remove('revelar', 'revelado');
+        el.style.removeProperty('--atraso');
+        if (!el.getAttribute('style')) el.removeAttribute('style');
+      };
+      el.addEventListener('transitionend', fim);
+      setTimeout(fim, 1500 + atraso); // se o transitionend não vier (separador escondido, «reduzir movimento» a meio)
+    };
+    var io = new IntersectionObserver(function (entradas) {
+      var chegaram = entradas.filter(function (en) { return en.isIntersecting; }).map(function (en) { return en.target; });
+      if (!chegaram.length) return;
+      chegaram.sort(function (a, b) {
+        var ra = a.getBoundingClientRect(), rb = b.getBoundingClientRect();
+        return ra.top - rb.top || ra.left - rb.left;
+      });
+      var lista = [];
+      chegaram.forEach(function (el) {
+        io.unobserve(el);
+        if (el.matches(FILAS)) Array.prototype.push.apply(lista, Array.prototype.filter.call(el.children, function (f) { return f.classList.contains('revelar'); }));
+        else lista.push(el);
+      });
+      var vistos = lista.filter(noEcraDeLado).length;
+      var passo = vistos > 1 ? Math.min(ESCADA, ESCADA_MAX / (vistos - 1)) : 0;
+      var k = 0;
+      lista.forEach(function (el) {
+        // os de uma faixa que estão fora do ecrã, à direita, entram com o último que se vê
+        entrar(el, Math.round(passo * (noEcraDeLado(el) ? k++ : Math.max(vistos - 1, 0))));
+      });
+    }, { rootMargin: '0px 0px -8% 0px' });
+    aoDescer = {
+      ver: function (raiz) {
+        $$(ALVOS, raiz).forEach(function (el) {
+          if (el.parentElement && el.parentElement.closest(ALVOS)) return; // dentro de outro: entra com ele
+          var r = el.getBoundingClientRect();
+          if (!r.width || r.top < innerHeight) return; // o que já se vê (ou não se desenha) nunca se esconde
+          if (el.matches(FILAS)) {
+            if (!el.children.length) return;
+            Array.prototype.forEach.call(el.children, function (f) { f.classList.add('revelar'); });
+          } else el.classList.add('revelar');
+          io.observe(el);
+        });
+      },
+      esquecer: function (raiz) { $$(ALVOS, raiz).forEach(function (el) { io.unobserve(el); }); },
+    };
+    aoDescer.ver(document);
+  }
+
   // ——— os separadores da loja: trocam só o painel, sem saltar para o topo ———
   function trocar(href, empurrar) {
     var painel = $('[data-painel-loja]');
@@ -738,6 +807,7 @@
       var d = new DOMParser().parseFromString(h, 'text/html');
       var novo = $('[data-painel-loja]', d);
       if (!novo) throw 0;
+      if (aoDescer) aoDescer.esquecer(painel);
       painel.innerHTML = novo.innerHTML;
       painel.removeAttribute('aria-busy');
       document.title = d.title;
@@ -752,6 +822,7 @@
         if (a.getAttribute('href') === href) a.setAttribute('aria-current', 'page'); else a.removeAttribute('aria-current');
       });
       mostrarSeparador();
+      if (aoDescer) aoDescer.ver(painel);
       if (empurrar) history.pushState({ loja: href }, '', href);
     }).catch(function () { location.href = href; });
   }
