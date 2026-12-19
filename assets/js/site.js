@@ -795,7 +795,12 @@
       },
       esquecer: function (raiz) { $$(ALVOS, raiz).forEach(function (el) { io.unobserve(el); }); },
     };
-    aoDescer.ver(document);
+    // as medidas só contam com o CSS: o Safari pode correr este script antes de o CSS chegar, e numa página sem ele as
+    // fotografias têm o tamanho do ficheiro e o que vai ficar no primeiro ecrã parece estar muito abaixo (escondia-se e
+    // entrava logo ao abrir); então espera pelo «load», quando o CSS já chegou
+    var cssPronto = $$('link[rel="stylesheet"]').every(function (l) { return !!l.sheet; });
+    if (cssPronto) aoDescer.ver(document);
+    else window.addEventListener('load', function () { aoDescer.ver(document); });
   }
 
   // ——— os separadores da loja: trocam só o painel, sem saltar para o topo ———
