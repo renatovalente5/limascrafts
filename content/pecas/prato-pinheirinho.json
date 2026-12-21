@@ -4,9 +4,10 @@
   "nome_en": "Pine tree plate",
   "categorias": [
     "pratos",
-    "natal"
+    "natal",
+    "promocoes"
   ],
-  "preco": 17,
+  "preco": 12,
   "unica": false,
   "quantidade": 1,
   "estado": "a-venda",
