@@ -1,0 +1,24 @@
+{
+  "id": "cavalinho-de-baloico-4",
+  "nome": "Cavalinho de baloiço",
+  "nome_en": "Rocking horse",
+  "categorias": [
+    "prendinhas"
+  ],
+  "preco": 19,
+  "unica": true,
+  "estado": "a-venda",
+  "frase": "Um objeto ternurento, a lembrar a infância. Pode ser uma prenda engraçada para quem quer acolher em casa a inocência ou para colecionadores de peças com o tema dos cavalos.\nPara personalizar com o nome duma criança, contactem-me.",
+  "frase_en": "A tender object, reminiscent of childhood. It can be a lovely gift for those who want to welcome innocence into their home, or for collectors of horse-themed pieces.\nTo personalise with a child’s name, please contact me.",
+  "medidas": "15cm x 13cm de altura",
+  "medidas_en": "15cm x 13cm in height",
+  "peso": 350,
+  "fotos": [
+    "peca-99f0c33a",
+    "peca-4a268f27",
+    "caval-04593e30"
+  ],
+  "data": "2026-12-22T13:05",
+  "slug_en": "rocking-horse-4",
+  "ingles": "automatico"
+}
