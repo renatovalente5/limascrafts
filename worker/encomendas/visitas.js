@@ -31,6 +31,8 @@ const RE_PAIS = /^[A-Z]{2}$/;
 /* A página de pagamento da Stripe (checkout.stripe.com e afins): quem volta dela para a encomenda já estava no site, por
    isso conta como navegação interna, não como uma visita nova «vinda da Stripe». */
 const DO_PAGAMENTO = /(^|\.)stripe\.com$/;
+/* O painel da R-Digital: abrir o site a partir dele também não é uma visita. */
+const PAINEL_DA_R_DIGITAL = 'painel.r-digital.pt';
 const ROBOS = /bot|crawl|spider|slurp|preview|facebookexternalhit|headless|lighthouse/i;
 const DIA_MS = 86_400_000;
 
@@ -64,13 +66,14 @@ function nomesDoSite(env) {
   return new Set([nome, `www.${nome}`, `backoffice.${nome}`]);
 }
 
-/* De onde veio a página vista: { origem, visita }. '' → «direto»; o próprio site ou a página de pagamento da Stripe → a
-   navegação interna (origem '', não é visita); outro → o nome do sítio em minúsculas, sem «www.» (um nome estranho → «outro»). null se não é texto. */
+/* De onde veio a página vista: { origem, visita }. '' → «direto»; o próprio site, um dos painéis ou a página de pagamento
+   da Stripe → a navegação interna (origem '', não é visita); outro → o nome do sítio em minúsculas, sem «www.» (um nome
+   estranho → «outro»). null se não é texto. */
 export function origemDe(o, doSite) {
   if (typeof o !== 'string') return null;
   const nome = o.toLowerCase();
   if (nome === '') return { origem: 'direto', visita: true };
-  if (doSite.has(nome) || DO_PAGAMENTO.test(nome)) return { origem: '', visita: false };
+  if (doSite.has(nome) || nome === PAINEL_DA_R_DIGITAL || DO_PAGAMENTO.test(nome)) return { origem: '', visita: false };
   const semWww = nome.replace(/^www\./, '');
   return { origem: RE_ORIGEM.test(semWww) ? semWww : 'outro', visita: true };
 }
