@@ -56,11 +56,12 @@ export function caminhoDe(c) {
   return RE_CAMINHO.test(caminho) ? caminho : null;
 }
 
-/* Os nomes do próprio site (o do SITE_URL, com e sem «www.»): quem vem deles está a andar pelo site. */
+/* Os nomes do próprio site (o do SITE_URL, com e sem «www.», e o do painel, backoffice.<domínio>): quem vem deles está a
+   andar pelo site, ou abriu-o a partir do painel. */
 function nomesDoSite(env) {
   let nome = 'limascrafts.pt';
   try { nome = new URL(env.SITE_URL).hostname.toLowerCase().replace(/^www\./, '') || nome; } catch { /* fica o de sempre */ }
-  return new Set([nome, `www.${nome}`]);
+  return new Set([nome, `www.${nome}`, `backoffice.${nome}`]);
 }
 
 /* De onde veio a página vista: { origem, visita }. '' → «direto»; o próprio site ou a página de pagamento da Stripe → a

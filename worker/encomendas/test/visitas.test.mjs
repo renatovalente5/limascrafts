@@ -97,6 +97,18 @@ test('a navegação dentro do site conta a página e não a visita (limascrafts.
   ]);
 });
 
+test('quem abre o site a partir do painel (backoffice.limascrafts.pt) conta a página e não a visita', async (t) => {
+  relogio(t);
+  const env = cenario();
+  for (const o of ['backoffice.limascrafts.pt', 'Backoffice.LimasCrafts.PT']) await beacon(env, { c: '/pecas/taca/', o });
+  // o de outro sítio é uma visita como as outras
+  await beacon(env, { c: '/', o: 'backoffice.outraloja.exemplo' });
+  assert.deepEqual(env.VISITAS.linhas(), [
+    linha({ caminho: '/', origem: 'backoffice.outraloja.exemplo' }),
+    linha({ caminho: '/pecas/taca/', origem: '', paginas: 2, visitas: 0 }),
+  ]);
+});
+
 test('quem volta da página de pagamento da Stripe conta a página e não uma visita nova', async (t) => {
   relogio(t);
   const env = cenario();
