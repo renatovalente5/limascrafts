@@ -39,7 +39,8 @@ no `loja.js` e no `painel.js`. Para o ecrã «Visitas»: `visitas(dias)` (7, 30 
 ## As visitas do site (`POST /visita`)
 
 As páginas do site a sério (o `<body>` com `data-contar`) mandam um `sendBeacon` por página carregada: `{ c, o }`, o
-caminho e o nome do sítio de onde a pessoa veio. O Worker responde sempre 204 e conta depois da resposta
+caminho e o nome do sítio de onde a pessoa veio (o do próprio site, se recarregou ou voltou atrás: não é outra visita; a
+prova é o `scripts/test-visitas.mjs`). O Worker responde sempre 204 e conta depois da resposta
 (`ctx.waitUntil`) na D1 `VISITAS` (base `limascrafts-visitas`): uma linha por dia de Lisboa, caminho, origem e país, com
 as páginas vistas e as visitas (as que vieram de fora: quem vem do próprio site, do painel ou da página de pagamento
 conta só a página). Sem cookies e sem IP: o IP é só a chave do travão `TRAVAO_VISITAS` (60 por minuto) e não fica nos

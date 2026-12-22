@@ -190,13 +190,16 @@
 
   // ——— a contagem das visitas: só no site a sério (o <body> traz data-contar, o /visita do Worker das encomendas). Uma
   // vez por página carregada, o caminho e o nome do sítio de onde a pessoa veio ('' sem referrer); sem cookies e sem nada
-  // guardado no browser. Os browsers comandados por programas (navigator.webdriver) não contam. Vem antes do resto, e
-  // nunca estraga a página. ———
+  // guardado no browser. Recarregar ou voltar atrás não é outra visita: a página diz o próprio site. Os browsers
+  // comandados por programas (navigator.webdriver) não contam. Vem antes do resto, e nunca estraga a página. ———
   try {
     var contarEm = document.body && document.body.dataset.contar;
     if (contarEm && navigator.sendBeacon && !navigator.webdriver) {
       var veioDe = '';
-      try { veioDe = document.referrer ? new URL(document.referrer).hostname : ''; } catch (e) { veioDe = ''; }
+      try {
+        var chegou = (performance.getEntriesByType('navigation')[0] || {}).type;
+        veioDe = /^(reload|back_forward)$/.test(chegou) ? location.hostname : document.referrer ? new URL(document.referrer).hostname : '';
+      } catch (e) { veioDe = ''; }
       navigator.sendBeacon(contarEm, new Blob([JSON.stringify({ c: location.pathname, o: veioDe })], { type: 'text/plain' }));
     }
   } catch (e) { /* a contagem nunca estraga a página */ }
