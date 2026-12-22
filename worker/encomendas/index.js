@@ -29,6 +29,8 @@ import { visita } from './visitas.js';
 
 export { LivroDasReservas, Encomenda };
 export { Loja } from './loja.js';
+// O que o painel da R-Digital lê: só totais (resumo.js).
+export { Resumo } from './resumo.js';
 
 const RE_SESSAO = /^cs_[A-Za-z0-9_]{10,}$/;
 const MAX_IDS = 30;
