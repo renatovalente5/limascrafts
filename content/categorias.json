@@ -89,14 +89,15 @@
   },
   {
     "id": "promocoes",
-    "nome": "Promoções",
-    "curto": "Promoções",
+    "nome": "Oportunidades",
+    "curto": "Oportunidades",
     "frase": "Peças a preço especial, enquanto houver.",
     "foto": "peca-2d86e023",
-    "nome_en": "Sale",
-    "curto_en": "Sale",
+    "nome_en": "Opportunities",
+    "curto_en": "Opportunities",
     "frase_en": "Pieces at a special price, while they last.",
-    "slug_en": "sale"
+    "slug_en": "sale",
+    "ingles": "automatico"
   },
   {
     "id": "saboneteiras",
