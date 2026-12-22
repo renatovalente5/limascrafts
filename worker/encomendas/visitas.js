@@ -13,7 +13,8 @@
  * e não uma visita, com a origem ''. Os dias são os de Lisboa.
  *
  * O IP serve só de chave do travão (TRAVAO_VISITAS, 60 por minuto; no IPv6 conta a rede /64, como no /checkout): nunca
- * se guarda nem se escreve no registo. O registo também não leva o caminho, a origem nem o país de uma página vista. */
+ * se guarda nem se escreve no registo (e o wrangler.toml desliga a linha que a Cloudflare escrevia por cada pedido, com
+ * o IP nos cabeçalhos). O registo também não leva o caminho, a origem nem o país de uma página vista. */
 import { lerTextoComLimite } from './http.js';
 import { redeDoIp } from './validar.js';
 

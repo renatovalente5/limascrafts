@@ -13,8 +13,12 @@ preview_urls = false
 pattern = "encomendas.limascrafts.pt"
 custom_domain = true
 
-[observability]
+# Os registos: só as linhas que o código escreve (console.*), com a rota e sem os cabeçalhos. Sem a linha de cada pedido
+# (invocation_logs), que guardava até 7 dias o IP de quem visita o site: a política de privacidade diz que não se
+# guarda. As encomendas veem-se no painel, e os pagamentos e as entregas do webhook na Stripe.
+[observability.logs]
 enabled = true
+invocation_logs = false
 
 # As encomendas (o KV limascrafts-encomendas-ORDERS).
 [[kv_namespaces]]

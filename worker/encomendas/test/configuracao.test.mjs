@@ -45,9 +45,13 @@ test('produção: só o domínio encomendas.limascrafts.pt, sem workers.dev nem 
   assert.equal(T.workers_dev, false);
   assert.equal(T.preview_urls, false);
   assert.deepEqual(T.routes, [{ pattern: 'encomendas.limascrafts.pt', custom_domain: true }]);
-  assert.deepEqual(T.observability, { enabled: true });
   assert.deepEqual(T.durable_objects.bindings.map((b) => [b.name, b.class_name]), [['ENCOMENDA', 'Encomenda'], ['STOCK', 'LivroDasReservas']]);
   assert.deepEqual(T.migrations, [{ tag: 'v1', new_sqlite_classes: ['Encomenda', 'LivroDasReservas'] }]);
+});
+
+test('os registos: só as linhas que o código escreve, sem a de cada pedido (guardava o IP de quem visita o site)', () => {
+  assert.deepEqual(T.observability, { logs: { enabled: true, invocation_logs: false } });
+  assert.equal(ENSAIO.observability, undefined, 'o ensaio herda esta escolha');
 });
 
 test('sem cron (a conta está no teto: 5 de 5)', () => {

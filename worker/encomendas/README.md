@@ -42,8 +42,10 @@ As páginas do site a sério (o `<body>` com `data-contar`) mandam um `sendBeaco
 caminho e o nome do sítio de onde a pessoa veio. O Worker responde sempre 204 e conta depois da resposta
 (`ctx.waitUntil`) na D1 `VISITAS` (base `limascrafts-visitas`): uma linha por dia de Lisboa, caminho, origem e país, com
 as páginas vistas e as visitas (as que vieram de fora do site). Sem cookies e sem IP: o IP é só a chave do travão
-`TRAVAO_VISITAS` (60 por minuto). Os robôs, os pedidos inválidos e os travados não contam. A tabela está em
-`migracoes/0001_visitas.sql`; os testes correm o SQL de verdade no SQLite do Node (`test/d1-falsa.mjs`).
+`TRAVAO_VISITAS` (60 por minuto) e não fica nos registos da Cloudflare. Para isso o `wrangler.toml` tem
+`invocation_logs = false`: sem ele, guardava-se até 7 dias uma linha por pedido, com os cabeçalhos e o IP. Ficam as linhas
+do código (`console.*`), que levam a rota e nunca os cabeçalhos. Os robôs, os pedidos inválidos e os travados não contam. A
+tabela está em `migracoes/0001_visitas.sql`; os testes correm o SQL de verdade no SQLite do Node (`test/d1-falsa.mjs`).
 
 ## Publicar
 
