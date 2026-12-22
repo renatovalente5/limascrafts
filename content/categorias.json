@@ -88,15 +88,15 @@
     "slug_en": "little-gifts"
   },
   {
-    "id": "promocoes",
-    "nome": "Oportunidades",
-    "curto": "Oportunidades",
-    "frase": "Peças a preço especial, enquanto houver.",
+    "id": "ultimas-pecas",
+    "nome": "Últimas peças",
+    "curto": "Últimas peças",
+    "frase": "Peças feitas à mão, enquanto houver.",
     "foto": "peca-2d86e023",
-    "nome_en": "Opportunities",
-    "curto_en": "Opportunities",
-    "frase_en": "Pieces at a special price, while they last.",
-    "slug_en": "sale",
+    "nome_en": "Last pieces",
+    "curto_en": "Last pieces",
+    "frase_en": "Handmade pieces, while they last.",
+    "slug_en": "last-pieces",
     "ingles": "automatico"
   },
   {
@@ -111,5 +111,10 @@
     "frase_en": "A soap dish is where the soap sleeps.",
     "slug_en": "soap-dishes",
     "ingles": "automatico"
+  },
+  {
+    "id": "promocoes",
+    "slug_en": "sale",
+    "apagada": true
   }
 ]

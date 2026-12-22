@@ -1,6 +1,8 @@
 // As categorias que saem do site, e as peças que vão com elas, numa CÓPIA do repositório (um clone APFS numa pasta
 // temporária: o repositório não muda). Cada cenário muda o content/ da cópia, constrói as duas línguas e confere.
 //   node scripts/test-categorias.mjs            (--guardar deixa a cópia para ver à mão)
+//   node scripts/test-categorias.mjs --parte=1/3   só uma parte dos cenários: as três ao mesmo tempo, cada uma na sua cópia
+// As categorias contam-se no content/ da cópia (nenhum número fixo): a Clarisa cria, esconde e apaga categorias no painel.
 // Cenários:
 //   · natal escondido: sem círculo, sem pastilha, sem página; /loja/natal/ e /en/shop/christmas/ reencaminham para a loja
 //     (noindex) e ficam fora do sitemap;
@@ -9,7 +11,7 @@
 //   · natal escondido e reposto: as páginas voltam, sem reencaminhamento;
 //   · apagada: uma categoria nova e depois só { id, slug_en, apagada }: os dois endereços reencaminham para a loja;
 //   · vazia: uma categoria nova sem peças não aparece e os endereços reencaminham para a loja;
-//   · o ficheiro de hoje: as 9 categorias, as 9 páginas nas duas línguas, nenhum reencaminhamento de categoria;
+//   · o ficheiro de hoje: as categorias à vista com página nas duas línguas; só reencaminham as que não estão à vista;
 //   · em todos, o scripts/testar.mjs passa na cópia.
 import { mkdtempSync, readFileSync, writeFileSync, existsSync, rmSync, readdirSync, cpSync } from 'node:fs';
 import { execFileSync } from 'node:child_process';
@@ -41,6 +43,12 @@ const escolher = (descricao, serve) => {
   return id;
 };
 const SO_NO_NATAL = () => idsDasPecas().filter((id) => { const c = categoriasDe(lerPeca(id)); return c.length === 1 && c[0] === 'natal'; });
+/** As categorias à vista: nem apagadas nem escondidas, e com pelo menos uma peça que esteja no site. */
+const aVista = () => {
+  const comPecas = new Set(idsDasPecas().map(lerPeca).filter((p) => p.estado !== 'escondida').flatMap(categoriasDe));
+  return lerCategorias().filter((c) => !c.apagada && !c.escondida && comPecas.has(c.id));
+};
+const enquadrada = (c) => Boolean((c.foco && c.foco !== '50% 50%') || (c.zoom && c.zoom !== 1));
 const umaFoto = () => lerPeca(escolher('(com fotografia)', () => true)).fotos[0];
 
 function reporConteudo() {
@@ -59,6 +67,9 @@ function doUtil(expressao) {
   return JSON.parse(correr('node', ['--input-type=module', '-e', `const U = await import(${JSON.stringify(url)}); console.log(JSON.stringify(${expressao}));`]));
 }
 
+const [PARTE, PARTES] = (process.argv.find((a) => a.startsWith('--parte='))?.slice(8) ?? '1/1').split('/').map(Number);
+if (!(PARTE >= 1 && PARTE <= PARTES)) throw new Error('--parte=<qual>/<quantas>, por exemplo --parte=1/3');
+let cenarios = 0;
 let passou = 0;
 const falhas = [];
 const certo = (cond, msg) => { if (!cond) throw new Error(msg); };
@@ -75,6 +86,7 @@ const nosCirculos = (id, lingua) => pagina(lingua === 'en' ? 'en' : '').includes
 const SLUG_EN = (id) => lerCategorias().find((c) => c.id === id)?.slug_en;
 
 function cenario(nome, preparar, conferir) {
+  if (cenarios++ % PARTES !== PARTE - 1) return;
   reporConteudo();
   let preparado;
   try { preparado = preparar(); construir(); } catch (e) { falhas.push(`✗ ${nome}: a construção falhou\n    ${saidaDe(e).slice(0, 2500).split('\n').join('\n    ')}${e.stdout ? '' : e.message}`); return; }
@@ -84,22 +96,26 @@ function cenario(nome, preparar, conferir) {
 const escondidaNoNatal = (v) => { const l = lerCategorias(); l.find((c) => c.id === 'natal').escondida = v; gravarCategorias(l); };
 
 // ——— o ficheiro de hoje: o site fica igual ———
-cenario('o ficheiro de hoje', () => lerCategorias().map((c) => c.id), (ids) => {
-  prova('o ficheiro de hoje: as 9 categorias, no início, na loja e com página nas duas línguas', () => {
-    certo(ids.length === 9, `o ficheiro de hoje devia ter 9 categorias, tem ${ids.length}`);
+cenario('o ficheiro de hoje', () => aVista().map((c) => c.id), (ids) => {
+  prova('o ficheiro de hoje: as categorias à vista, no início, na loja e com página nas duas línguas', () => {
+    certo(ids.length > 0, 'o ficheiro de hoje não tem nenhuma categoria à vista');
     for (const id of ids) {
       certo(nosCirculos(id, 'pt') && pagina('loja').includes(`href="/loja/${id}/"`), `/${id}/ não está no início ou na loja`);
       certo(ePagina(`loja/${id}`), `/loja/${id}/ não é uma página`);
       certo(ePagina(`en/shop/${SLUG_EN(id)}`), `/en/shop/${SLUG_EN(id)}/ não é uma página`);
     }
   });
-  prova('o ficheiro de hoje: nenhum reencaminhamento de categoria; os das peças são só os das escondidas', () => {
-    certo(doUtil("U.reencaminhamentosDasCategorias('pt')").length === 0, 'há reencaminhamentos de categorias em pt');
-    certo(doUtil("U.reencaminhamentosDasCategorias('en')").length === 0, 'há reencaminhamentos de categorias em en');
+  prova('o ficheiro de hoje: só reencaminham as categorias que não estão à vista; os das peças são só os das escondidas', () => {
+    const semPagina = lerCategorias().filter((c) => !ids.includes(c.id));
+    for (const lingua of ['pt', 'en']) {
+      const r = doUtil(`U.reencaminhamentosDasCategorias('${lingua}').map((x) => x.id)`);
+      certo(JSON.stringify(r) === JSON.stringify(semPagina.map((c) => c.id)), `reencaminhamentos de categorias em ${lingua}: ${r.join(', ') || 'nenhum'}`);
+    }
+    for (const c of semPagina) { stubPara(`loja/${c.id}`, '/loja/'); stubPara(`en/shop/${c.slug_en || c.id}`, '/en/shop/'); }
     const fora = doUtil('U.foraDoSite().map((p) => p.id)').sort();
     const escondidas = doUtil('U.escondidas().map((p) => p.id)').sort();
     certo(JSON.stringify(fora) === JSON.stringify(escondidas), `fora do site: ${fora.length}; escondidas: ${escondidas.length}`);
-    certo(doUtil('U.categorias.length') === 9, 'categorias ≠ 9');
+    certo(doUtil('U.categorias.length') === ids.length, `categorias ≠ ${ids.length}`);
   });
 });
 
@@ -173,7 +189,7 @@ cenario('natal escondido e reposto', () => { escondidaNoNatal(true); const l = l
     certo(ePagina('loja/natal'), '/loja/natal/ não é uma página');
     certo(ePagina('en/shop/christmas'), '/en/shop/christmas/ não é uma página');
     certo(pagina('').includes('href="/loja/natal/"'), 'sem círculo do natal');
-    certo(doUtil("U.reencaminhamentosDasCategorias('pt')").length === 0, 'ainda há reencaminhamentos de categorias');
+    certo(doUtil("U.reencaminhamentosDasCategorias('pt')").every((r) => r.id !== 'natal'), 'o natal ainda reencaminha');
   });
 });
 
@@ -223,7 +239,7 @@ cenario('enquadramento', () => enquadrar('parede', { foco: '50% 38%', zoom: 1.25
     certo(sizesDe(ini) === '150px', `início: sizes=${sizesDe(ini)}`);
     certo(sizesDe(loja) === '70px', `loja: sizes=${sizesDe(loja)}`);
     certo(circulo(pagina(''), 'cat', 'parede').includes('<span class="circulo">'), 'a imagem não está dentro de .circulo');
-    for (const c of lerCategorias().filter((x) => x.id !== 'parede')) {
+    for (const c of aVista().filter((x) => x.id !== 'parede' && !enquadrada(x))) {
       certo(estiloDe(imgDe(circulo(pagina(''), 'cat', c.id))) === undefined, `${c.id} tem style no início`);
       certo(estiloDe(imgDe(circulo(pagina('loja'), 'tipo', c.id))) === undefined, `${c.id} tem style na loja`);
     }
@@ -257,27 +273,34 @@ cenario('sem fotografia', () => enquadrar('pratos', { foto: 'nao-existe-nenhuma-
   });
 });
 
-const comNCategorias = (ocultar) => { for (const id of ocultar) enquadrar(id, { escondida: true }); };
-cenario('colunas: 8', () => comNCategorias(['natal']), () => {
+/** Junta uma categoria nova, com uma peça à venda. */
+function juntar(nova) {
+  const l = lerCategorias(); l.push({ ...nova, foto: umaFoto() }); gravarCategorias(l);
+  const id = escolher('(para a categoria nova)', () => true);
+  const p = lerPeca(id); p.categorias = [...categoriasDe(p), nova.id]; delete p.categoria; gravarPeca(id, p);
+}
+/** Deixa n categorias à vista: junta as que faltam ou esconde as que sobram (nunca a NOVA). */
+function deixarAVista(n) {
+  for (let i = 1; aVista().length < n; i++) juntar({ ...NOVA, id: `ensaio-${i}`, slug_en: `trial-${i}` });
+  const sobram = aVista().length - n;
+  for (const c of aVista().filter((x) => x.id !== NOVA.id).slice(0, sobram)) enquadrar(c.id, { escondida: true });
+}
+cenario('colunas: 8', () => deixarAVista(8), () => {
   prova('colunas: com 8 categorias à vista, --colunas: 8', () => certo(colunasDe(pagina('')) === '<ul class="cats" style="--colunas: 8">', colunasDe(pagina(''))));
 });
-cenario('colunas: 10', () => {
-  const l = lerCategorias();
-  const id = escolher('(para a categoria nova)', () => true);
-  l.push({ ...NOVA, foto: umaFoto() }); gravarCategorias(l);
-  const p = lerPeca(id); p.categorias = [...categoriasDe(p), NOVA.id]; delete p.categoria; gravarPeca(id, p);
-}, () => {
+cenario('colunas: 10', () => { juntar(NOVA); deixarAVista(10); }, () => {
   prova('colunas: com 10 categorias à vista, --colunas: 5', () => {
     certo(colunasDe(pagina('')) === '<ul class="cats" style="--colunas: 5">', colunasDe(pagina('')));
     certo(pagina('').includes('href="/loja/ensaio/"'), 'a nova não está à vista');
   });
 });
 cenario('o ficheiro de hoje (círculos)', () => 0, () => {
-  prova('o ficheiro de hoje: nenhum style nos círculos e --colunas: 9', () => {
-    certo(colunasDe(pagina('')) === '<ul class="cats" style="--colunas: 9">', colunasDe(pagina('')));
-    for (const c of lerCategorias()) {
-      certo(estiloDe(imgDe(circulo(pagina(''), 'cat', c.id))) === undefined, `${c.id} início`);
-      certo(estiloDe(imgDe(circulo(pagina('loja'), 'tipo', c.id))) === undefined, `${c.id} loja`);
+  prova('o ficheiro de hoje: style só nos círculos com enquadramento, e as colunas pelo número de categorias (até 9; depois, duas linhas)', () => {
+    const hoje = aVista(), n = hoje.length;
+    certo(colunasDe(pagina('')) === `<ul class="cats" style="--colunas: ${n <= 9 ? n : Math.ceil(n / 2)}">`, colunasDe(pagina('')));
+    for (const c of hoje) {
+      certo((estiloDe(imgDe(circulo(pagina(''), 'cat', c.id))) !== undefined) === enquadrada(c), `${c.id} início`);
+      certo((estiloDe(imgDe(circulo(pagina('loja'), 'tipo', c.id))) !== undefined) === enquadrada(c), `${c.id} loja`);
     }
   });
 });
