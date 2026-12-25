@@ -159,7 +159,8 @@ export async function lerEncomenda(env, id) {
 
 /* Os metadados da chave, para a lista da 2.ª entrega SEM ler cada encomenda. A Cloudflare aceita 1 024 BYTES de
    metadados — bytes de UTF-8, e não o .length (um «ã» são 2 bytes, um emoji 4): mede-se com o TextEncoder, corta-se o
-   que for preciso e diz-se quantas linhas ficaram de fora. */
+   que for preciso e diz-se quantas linhas ficaram de fora. Cada linha é [nome, qtd, peça]: é pela peça que a lista do
+   painel mostra a fotografia (há várias com o mesmo nome). As de antes de 25 dez 2026 são só [nome, qtd]. */
 export const MAX_METADADOS = 1000;
 const bytesDe = (o) => new TextEncoder().encode(JSON.stringify(o)).length;
 const cortar = (s, n) => String(s ?? '').slice(0, n);
@@ -176,7 +177,7 @@ export function metadadosDe(enc) {
     telefone: cortar(c.telefone, 20),
     email: cortar(c.email, 80),
   };
-  const todas = (enc.linhas || []).map((l) => [cortar(l.nome, 50), l.qtd]);
+  const todas = (enc.linhas || []).map((l) => [cortar(l.nome, 50), l.qtd, l.id]);
   let m = { ...base, linhas: todas };
   for (let n = todas.length - 1; n >= 0 && bytesDe(m) > MAX_METADADOS; n--) {
     m = { ...base, linhas: todas.slice(0, n), mais: todas.length - n };

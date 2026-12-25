@@ -148,6 +148,12 @@ test('os metadados do KV cabem em 1 024 bytes, mesmo com muitas linhas', () => {
   assert.equal(m.linhas.length + m.mais, 40);
 });
 
+test('os metadados levam a peça de cada linha (é por ela que a lista do painel mostra a fotografia)', () => {
+  const enc = nova();
+  enc.linhas = [{ id: 'castical-casinha-2', nome: 'Castiçal casinha', qtd: 2, preco: 1800, peso: 300, opcao: null }];
+  assert.deepEqual(metadadosDe(enc).linhas, [['Castiçal casinha', 2, 'castical-casinha-2']]);
+});
+
 test('anotarHistorico: uma linha com o estado de agora, sem o mudar', () => {
   const enc = nova();
   const antes = enc.estado;

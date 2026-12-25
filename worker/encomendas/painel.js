@@ -39,7 +39,7 @@ function corresponde(id, m, texto) {
   return algarismos.length >= 3 && soAlgarismos(m.telefone).includes(algarismos);
 }
 
-/* Os metadados guardam cada linha como [nome, qtd]; o painel recebe { nome, qtd }. */
+/* Os metadados guardam cada linha como [nome, qtd, peça] (as antigas, sem a peça); o painel recebe { nome, qtd, id? }. */
 function resumo(id, m) {
   if (!m) return { id, estado: null };
   return {
@@ -53,7 +53,7 @@ function resumo(id, m) {
     nome: m.nome,
     telefone: m.telefone,
     email: m.email,
-    linhas: (Array.isArray(m.linhas) ? m.linhas : []).map(([nome, qtd]) => ({ nome, qtd })),
+    linhas: (Array.isArray(m.linhas) ? m.linhas : []).map(([nome, qtd, peca]) => ({ nome, qtd, ...(peca ? { id: peca } : {}) })),
     mais: Number(m.mais) || 0,
   };
 }

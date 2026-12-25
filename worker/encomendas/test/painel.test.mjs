@@ -35,7 +35,7 @@ test('listar: as mais recentes primeiro, com o resumo dos metadados', async () =
   const a = r.encomendas[2];
   assert.deepEqual(a, {
     id: 'LC-20261210-AAAAAA', estado: 'pendente', entrega: 'envio', pagamento: 'mbway', total: 1700, criada: hora(1), actualizada_em: hora(1),
-    nome: 'Ana Sousa', telefone: '912 345 678', email: 'ana@exemplo.pt', linhas: [{ nome: 'prato', qtd: 1 }], mais: 0,
+    nome: 'Ana Sousa', telefone: '912 345 678', email: 'ana@exemplo.pt', linhas: [{ nome: 'prato', qtd: 1, id: 'prato' }], mais: 0,
   });
   assert.equal(r.encomendas[0].estado, 'paga');
 });
@@ -108,7 +108,14 @@ test('listar: uma encomenda com 12 peças de nomes compridos traz as que cabem e
   const [e] = (await listarEncomendas(env)).encomendas;
   assert.ok(e.linhas.length > 0 && e.linhas.length < 12);
   assert.equal(e.mais, 12 - e.linhas.length);
-  assert.deepEqual(Object.keys(e.linhas[0]), ['nome', 'qtd']);
+  assert.deepEqual(Object.keys(e.linhas[0]), ['nome', 'qtd', 'id']);
+  assert.equal(e.linhas[0].id, 'peca0');
+});
+
+test('listar: uma encomenda antiga, com as linhas só com o nome e a quantidade, continua a ler-se', async () => {
+  const env = envFalso();
+  await env.ORDERS.put(chaveKV('LC-20261210-AAAAAA'), '{}', { metadata: { estado: 'paga', entrega: 'envio', pagamento: 'mbway', total: 1700, criada: hora(0), actualizada_em: hora(0), nome: 'N', telefone: '', email: '', linhas: [['Prato', 2]] } });
+  assert.deepEqual((await listarEncomendas(env)).encomendas[0].linhas, [{ nome: 'Prato', qtd: 2 }]);
 });
 
 test('ver: a encomenda inteira, sem a chave; um id inválido ou que não existe dá null', async () => {
