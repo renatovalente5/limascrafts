@@ -3,10 +3,14 @@
 import { MARCA, CFG, PORTES, pecas, categorias, categoriaDa, maximoDe, jpgDe, aVenda, IMAGENS, absoluto, url, fotoUrl, t, tx, emIngles, esgotada } from './util.mjs';
 import { TERMOS, PRIVACIDADE, ENCOMENDAR, SOBRE, CONTACTOS, POR_ENCOMENDA, HISTORIA } from './conteudo.mjs';
 import { ldInicio } from './layout.mjs';
-import { ID_DA_LOJA } from './seo.mjs';
+import { ID_DA_LOJA, tituloDaCategoria, tituloNoGoogle } from './seo.mjs';
 import { calcularPortes } from './lib/portes.mjs';
 
 const EN = emIngles();
+const LINGUA = EN ? 'en' : 'pt';
+/** O fim da descrição de cada categoria: o que é e de onde vem, que a frase dela nem sempre diz. */
+const DE_ONDE = EN ? 'Artistic ceramics made in Paderne, in the Algarve, Portugal.' : 'Cerâmica artística feita em Paderne, no Algarve.';
+const comPonto = (s) => { const f = String(s ?? '').trim(); return !f || /[.!?…]$/.test(f) ? f : `${f}.`; };
 const migalhas = (itens) => ({
   '@context': 'https://schema.org', '@type': 'BreadcrumbList',
   itemListElement: itens.map(([nome, caminho], i) => ({ '@type': 'ListItem', position: i + 1, name: nome, item: absoluto(caminho) })),
@@ -35,6 +39,7 @@ export function listaDePaginas(v) {
   L.push({ id: 'inicio', caminho: '/', inicio: true, titulo: MARCA.nome, corpo: v.inicio(), ld: ldInicio() });
   L.push({
     id: 'loja', caminho: '/loja/', titulo: loja, corpo: v.loja(null),
+    noGoogle: EN ? 'Handmade ceramics from the Algarve, Portugal' : 'Loja de cerâmica e artesanato do Algarve',
     descricao: EN
       ? `Fish, swallows, plates, wind chimes and personalised pieces in ceramics, handmade in Paderne. ${paga ? 'Order and pay on the site.' : 'Orders by email or Instagram.'}`
       : `Peixes, andorinhas, pratos, espanta-espíritos e artigos personalizados em cerâmica, feitos à mão em Paderne. ${paga ? 'Encomende e pague no site.' : 'Pedidos por email ou Instagram.'}`,
@@ -42,10 +47,10 @@ export function listaDePaginas(v) {
   });
   for (const c of categorias) {
     const nome = tx(c, 'nome');
-    const frase = tx(c, 'frase');
+    const frase = comPonto(tx(c, 'frase'));
     L.push({
-      id: 'loja', sub: c.id, caminho: `/loja/${c.id}/`, titulo: nome, corpo: v.loja(c), classe: 'pg-categoria',
-      descricao: EN ? `${nome} by Limas’Crafts. ${frase}` : `${nome} da Limas’Crafts: ${frase.charAt(0).toLowerCase()}${frase.slice(1)}`,
+      id: 'loja', sub: c.id, caminho: `/loja/${c.id}/`, titulo: nome, noGoogle: tituloDaCategoria(c, nome, LINGUA), corpo: v.loja(c), classe: 'pg-categoria',
+      descricao: `${EN ? `${nome} by Limas’Crafts. ${frase}` : `${nome} da Limas’Crafts: ${frase.charAt(0).toLowerCase()}${frase.slice(1)}`} ${DE_ONDE}`,
       ld: [migalhas([[INICIO, '/'], [loja, '/loja/'], [nome, `/loja/${c.id}/`]])],
     });
   }
@@ -72,7 +77,7 @@ export function listaDePaginas(v) {
       }
     }
     L.push({
-      id: 'peca', peca: p, caminho: `/pecas/${p.id}/`, titulo: nome, corpo: v.peca(p), descricao: descricaoDaPeca(nome, tx(p, 'frase')),
+      id: 'peca', peca: p, caminho: `/pecas/${p.id}/`, titulo: nome, noGoogle: tituloNoGoogle(nome, LINGUA), corpo: v.peca(p), descricao: descricaoDaPeca(nome, tx(p, 'frase')),
       imagem: jpgDe(f), imagemW: IMAGENS[f].w, imagemH: IMAGENS[f].h,
       ld: [ld, migalhas([[INICIO, '/'], [loja, '/loja/'], [tx(cat, 'nome'), `/loja/${cat.id}/`], [nome, `/pecas/${p.id}/`]])],
     });
@@ -86,9 +91,13 @@ export function listaDePaginas(v) {
   if (paga) L.push({ id: 'encomenda', caminho: '/encomenda/', titulo: t('A encomenda'), corpo: v.encomenda(), indexar: false, descricao: t('Como está a sua encomenda.') });
   L.push({
     id: 'por-encomenda', caminho: '/por-encomenda/', titulo: POR_ENCOMENDA.titulo, corpo: v.porEncomenda(),
+    noGoogle: EN ? 'Personalised ceramics and gifts made to order' : 'Cerâmica personalizada e prendas por encomenda',
     descricao: POR_ENCOMENDA.descricao,
   });
-  L.push({ id: 'sobre', caminho: '/sobre/', titulo: t('Sobre'), corpo: v.sobre(), descricao: `${SOBRE.titulo} ${HISTORIA[0]}` });
+  L.push({
+    id: 'sobre', caminho: '/sobre/', titulo: t('Sobre'), corpo: v.sobre(), descricao: `${SOBRE.titulo} ${HISTORIA[0]}`,
+    noGoogle: EN ? 'Ceramics studio in Paderne, Albufeira, Algarve' : 'Cerâmica de autor e artesanato em Paderne, Albufeira',
+  });
   L.push({
     id: 'encomendar', caminho: '/como-encomendar/', titulo: ENCOMENDAR.titulo, corpo: v.encomendar(),
     descricao: EN
@@ -98,8 +107,8 @@ export function listaDePaginas(v) {
   L.push({
     id: 'contactos', caminho: '/contactos/', titulo: CONTACTOS.titulo, corpo: v.contactos(),
     descricao: EN
-      ? `Get in touch with Limas’Crafts by email, ${MARCA.telefone ? 'phone, ' : ''}Instagram or Facebook. Studio in Paderne, Albufeira.`
-      : `Fale com a Limas’Crafts por email, ${MARCA.telefone ? 'telefone, ' : ''}Instagram ou Facebook. Atelier em Paderne, Albufeira.`,
+      ? `Get in touch with Limas’Crafts by email, ${MARCA.telefone ? 'phone, ' : ''}Instagram or Facebook. Ceramics and pottery studio in Paderne, Albufeira.`
+      : `Fale com a Limas’Crafts por email, ${MARCA.telefone ? 'telefone, ' : ''}Instagram ou Facebook. Atelier de cerâmica e olaria em Paderne, Albufeira.`,
   });
   L.push({ id: 'termos', caminho: '/termos/', titulo: TERMOS.titulo, corpo: v.legal(TERMOS), classe: 'pg-legal',
     descricao: EN

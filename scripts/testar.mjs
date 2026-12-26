@@ -21,7 +21,7 @@ import * as Portes from '../src/lib/portes.mjs';
 import { PAISES_UE } from '../src/lib/paises.mjs';
 import * as R from '../src/lib/regras.mjs';
 import { PREFIXOS_ANTIGOS, CAMINHOS_ANTIGOS } from '../src/reencaminhar.mjs';
-import { VERIFICACOES, INDEXNOW, FORA_DO_GOOGLE } from '../src/seo.mjs';
+import { VERIFICACOES, INDEXNOW, FORA_DO_GOOGLE, tituloDaCategoria, tituloNoGoogle } from '../src/seo.mjs';
 
 const raiz = join(dirname(fileURLToPath(import.meta.url)), '..');
 const args = process.argv.slice(2).filter((a) => !a.startsWith('--'));
@@ -861,6 +861,44 @@ for (const [e, frase] of [['/termos/', 'Os portes para me devolver o bem são po
       if (descricaoDe(e) === descricaoDe(traduzCaminho('/', l))) falha(e, 'devia ter a sua descrição, e não a da loja');
     }
   }
+}
+
+// OS TÍTULOS NO GOOGLE (26 dez 2026, com as palavras-chave da Clarisa): o <title> da loja, das categorias, das peças, do «Por
+// encomenda» e do «Sobre» diz que é cerâmica; o nome da partilha e o <h1> continuam a ser os do painel; a descrição de cada
+// categoria acaba a dizer de onde é.
+{
+  const MATERIAL = { pt: /cerâmica|faiança|barro|terracota|azulejo/i, en: /ceramic|clay|pottery|terracotta|tile/i };
+  const DE_ONDE = { pt: 'Cerâmica artística feita em Paderne, no Algarve.', en: 'Artistic ceramics made in Paderne, in the Algarve, Portugal.' };
+  const meta = (h, p) => h.match(new RegExp(`<meta (?:name|property)="${p}" content="([^"]*)">`))?.[1] || '';
+  const conferir = (caminho, nome) => {
+    for (const l of ['pt', 'en']) {
+      const e = traduzCaminho(caminho, l);
+      const h = paginas.get(e)?.h;
+      if (!h) continue; // a página em falta já foi dita em cima
+      const titulo = h.match(/<title>([^<]*)<\/title>/)?.[1] || '';
+      if (!MATERIAL[l].test(titulo)) falha(e, `o título no Google devia dizer que é cerâmica (diz «${titulo}»)`);
+      if (!titulo.endsWith(` · ${esc(MARCA.nome)}`)) falha(e, `o título no Google devia acabar no nome da loja (diz «${titulo}»)`);
+      if (nome && meta(h, 'og:title') !== esc(nome[l])) falha(e, `na partilha devia ir o nome do painel, «${nome[l]}» (vai «${meta(h, 'og:title')}»)`);
+    }
+  };
+  for (const c of ['/loja/', '/por-encomenda/', '/sobre/']) conferir(c);
+  for (const c of categorias) {
+    conferir(`/loja/${c.id}/`, { pt: c.nome, en: c.nome_en || c.nome });
+    for (const l of ['pt', 'en']) {
+      const e = traduzCaminho(`/loja/${c.id}/`, l);
+      const d = meta(paginas.get(e)?.h || '', 'description');
+      if (!d.endsWith(DE_ONDE[l])) falha(e, `a descrição devia acabar em «${DE_ONDE[l]}» (acaba em «${d.slice(-50)}»)`);
+    }
+  }
+  for (const p of pecas) conferir(`/pecas/${p.id}/`);
+  // uma categoria a que ela mude o nome, ou nova, não fica com um título escrito para outra coisa
+  const casos = [
+    [tituloDaCategoria({ id: 'pratos', nome: 'Travessas' }, 'Travessas', 'pt'), 'Travessas em cerâmica'],
+    [tituloDaCategoria({ id: 'pratos', nome: 'Travessas' }, 'Platters', 'en'), 'Platters, handmade ceramics'],
+    [tituloDaCategoria({ id: 'mascaras', nome: 'Máscaras' }, 'Máscaras', 'pt'), 'Máscaras em cerâmica'],
+    [tituloNoGoogle('Azulejos', 'pt'), 'Azulejos'],
+  ];
+  for (const [saiu, devia] of casos) if (saiu !== devia) falha('src/seo.mjs', `o título devia ser «${devia}» e saiu «${saiu}»`);
 }
 
 // com o pagamento no site, nenhuma página da loja promete «respondo com o total e os portes» (até 10 dez 2026 a frase

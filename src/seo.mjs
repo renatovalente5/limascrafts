@@ -22,5 +22,33 @@ export const INDEXNOW = '7a3ff31529d7291c8a251bf7e873e906';
  * Merchant Center compara-os com o que a conta diz. */
 export const FORA_DO_GOOGLE = Object.freeze(['/pedido/', '/encomenda/', '/404.html']);
 
+/** O TÍTULO QUE O GOOGLE MOSTRA (26 dez 2026, com as palavras-chave que a Clarisa mandou): o <title> diz o que há na página,
+ * «Pratos de cerâmica pintados à mão» e não só «Pratos». O nome que se lê na página, nos menus e na partilha continua a ser
+ * o que ela escreveu no painel. Um nome que já diga o material fica como está. */
+const DIZ_O_MATERIAL = /cerâmic|faiança|barro|terracota|azulejo|ceramic|clay|pottery|terracotta|tile/i;
+export const tituloNoGoogle = (nome, lingua) => {
+  if (DIZ_O_MATERIAL.test(nome)) return nome;
+  return lingua === 'en' ? `${nome}, handmade ceramics` : `${nome} em cerâmica`;
+};
+
+/** Os das categorias. O `nome` é o que cada uma tinha no painel quando isto se escreveu: se a Clarisa o mudar, ou criar uma
+ * categoria nova, o título passa a ser o nome dela com «em cerâmica». */
+const DAS_CATEGORIAS = Object.freeze({
+  nauticas: { nome: 'Náuticas', pt: 'Peixes e decoração náutica em cerâmica', en: 'Ceramic fish and nautical decor' },
+  parede: { nome: 'Decorações de parede', pt: 'Andorinhas e decorações de parede em cerâmica', en: 'Ceramic swallows and wall decorations' },
+  pratos: { nome: 'Pratos', pt: 'Pratos de cerâmica pintados à mão', en: 'Hand-painted ceramic plates' },
+  'espanta-espiritos': { nome: 'Espanta-espíritos', pt: 'Espanta-espíritos de cerâmica feitos à mão', en: 'Handmade ceramic wind chimes' },
+  natal: { nome: 'Presépios e Natal', pt: 'Presépios e decorações de Natal em cerâmica', en: 'Ceramic nativity scenes and Christmas decorations' },
+  casticais: { nome: 'Castiçais', pt: 'Castiçais de cerâmica feitos à mão', en: 'Handmade ceramic candle holders' },
+  incenso: { nome: 'Incenso e óleos', pt: 'Queimadores de incenso e de óleos em cerâmica', en: 'Ceramic incense and oil burners' },
+  prendinhas: { nome: 'O canto dos encantos', pt: 'Lembranças, prendas e souvenirs de cerâmica', en: 'Handmade ceramic gifts and souvenirs' },
+  'ultimas-pecas': { nome: 'Últimas peças', pt: 'Últimas peças de cerâmica feitas à mão', en: 'Last handmade ceramic pieces' },
+  saboneteiras: { nome: 'Saboneteiras', pt: 'Saboneteiras de cerâmica feitas à mão', en: 'Handmade ceramic soap dishes' },
+});
+export const tituloDaCategoria = (c, nome, lingua) => {
+  const feito = DAS_CATEGORIAS[c.id];
+  return feito && feito.nome === c.nome ? feito[lingua] : tituloNoGoogle(nome, lingua);
+};
+
 /** O @id da loja nos dados estruturados: a oferta de cada peça diz que é ela que vende. */
 export const ID_DA_LOJA = 'https://limascrafts.pt/#loja';

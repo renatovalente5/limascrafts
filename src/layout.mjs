@@ -23,7 +23,7 @@ export function documento(v, pg) {
   const outra = LINGUAS.find((l) => l !== lingua);
   const titulo = pg.inicio
     ? `${nome} — ${emIngles() ? 'handmade artistic ceramics from the Algarve' : 'cerâmica artística feita à mão no Algarve'}`
-    : `${pg.titulo} · ${nome}`;
+    : `${pg.noGoogle || pg.titulo} · ${nome}`; // o que o Google mostra (src/seo.mjs); na partilha vai o pg.titulo
   const descricao = pg.descricao || tx(MARCA, 'descricao');
   const imagem = pg.imagem || absolutoAsset('/assets/marca/partilha.jpg');
   const indexar = !CFG.previa && pg.indexar !== false;
