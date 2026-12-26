@@ -218,7 +218,7 @@ function inicio() {
     </template>
   </div>
   <div class="capa__texto">
-    <h1 id="t-capa">${titulo}</h1>
+    ${'' /* o nome da loja, para quem ouve a página e para o Google: à vista só está no logótipo, que é uma imagem */}<h1 id="t-capa"><span class="vh">${esc(MARCA.nome)}: </span>${titulo}</h1>
     <p class="capa__frase"><span class="capa__lista">${semPartirNoHifen(esc(INICIO.lista))}</span> ${esc(INICIO.frase)}</p>
     <div class="botoes">
       <a class="botao botao--principal" href="${url('/loja/')}">${t('Ver as peças')}</a>

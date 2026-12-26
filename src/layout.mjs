@@ -1,6 +1,6 @@
 // O esqueleto de todas as páginas: o <head> (com as ligações à mesma página na outra língua), o cabeçalho e o rodapé.
 import { CFG, MARCA, TELEFONE_INT, esc, asset, absoluto, absolutoAsset, t, tx, HTML_LANG, HREFLANG, OG_LOCALE, PREFIXO, LINGUAS, emIngles } from './util.mjs';
-import { VERIFICACOES, ID_DA_LOJA } from './seo.mjs';
+import { VERIFICACOES, ID_DA_LOJA, OUTROS_NOMES, FICHA_NO_GOOGLE } from './seo.mjs';
 
 /** As mesmas páginas nas duas línguas (hreflang); o português é a predefinição. A 404 não tem. */
 function alternativas(pg) {
@@ -78,15 +78,15 @@ ${v.rodape(pg)}
 /** Os dados estruturados da página inicial (o negócio e o site). */
 export function ldInicio() {
   return [
-    { '@context': 'https://schema.org', '@type': 'WebSite', name: MARCA.nome, url: absoluto('/'), inLanguage: HTML_LANG[CFG.lingua] },
+    { '@context': 'https://schema.org', '@type': 'WebSite', name: MARCA.nome, alternateName: OUTROS_NOMES, url: absoluto('/'), inLanguage: HTML_LANG[CFG.lingua] },
     {
       // a loja: a oferta de cada peça aponta para ela (seller), e a política de devoluções vale para todas as peças (os
       // 14 dias da livre resolução, pelo correio, como nos Termos)
-      '@context': 'https://schema.org', '@type': 'OnlineStore', '@id': ID_DA_LOJA, name: MARCA.nome, url: absoluto('/'),
+      '@context': 'https://schema.org', '@type': 'OnlineStore', '@id': ID_DA_LOJA, name: MARCA.nome, alternateName: OUTROS_NOMES, url: absoluto('/'),
       logo: absolutoAsset('/assets/marca/icone-512.png'), slogan: tx(MARCA, 'lema'), email: MARCA.email, ...(TELEFONE_INT ? { telephone: TELEFONE_INT } : {}),
       founder: { '@type': 'Person', name: MARCA.dona },
       address: { '@type': 'PostalAddress', addressLocality: 'Paderne', addressRegion: 'Faro', addressCountry: 'PT' },
-      sameAs: [`https://www.instagram.com/${MARCA.instagram}/`, `https://www.facebook.com/${MARCA.facebook}/`],
+      sameAs: [`https://www.instagram.com/${MARCA.instagram}/`, `https://www.facebook.com/${MARCA.facebook}/`, FICHA_NO_GOOGLE],
       hasMerchantReturnPolicy: {
         '@type': 'MerchantReturnPolicy', applicableCountry: 'PT',
         returnPolicyCategory: 'https://schema.org/MerchantReturnFiniteReturnWindow', merchantReturnDays: 14,

@@ -110,11 +110,11 @@ export function listaDePaginas(v) {
       ? `Get in touch with Limas’Crafts by email, ${MARCA.telefone ? 'phone, ' : ''}Instagram or Facebook. Ceramics and pottery studio in Paderne, Albufeira.`
       : `Fale com a Limas’Crafts por email, ${MARCA.telefone ? 'telefone, ' : ''}Instagram ou Facebook. Atelier de cerâmica e olaria em Paderne, Albufeira.`,
   });
-  L.push({ id: 'termos', caminho: '/termos/', titulo: TERMOS.titulo, corpo: v.legal(TERMOS), classe: 'pg-legal',
+  L.push({ id: 'termos', caminho: '/termos/', titulo: TERMOS.titulo, corpo: v.legal(TERMOS), indexar: false, classe: 'pg-legal',
     descricao: EN
       ? `Who sells, how to order and pay, delivery times and costs, 14-day returns and the guarantee on ${MARCA.nome} pieces.`
       : `Quem vende, como se encomenda e paga, os prazos e os portes das entregas, as devoluções em 14 dias e a garantia das peças da ${MARCA.nome}.` });
-  L.push({ id: 'privacidade', caminho: '/privacidade/', titulo: PRIVACIDADE.titulo, corpo: v.legal(PRIVACIDADE), classe: 'pg-legal',
+  L.push({ id: 'privacidade', caminho: '/privacidade/', titulo: PRIVACIDADE.titulo, corpo: v.legal(PRIVACIDADE), indexar: false, classe: 'pg-legal',
     descricao: EN
       ? `What data I process when you visit the site or place an order with ${MARCA.nome}, what for, who receives it, and your rights.`
       : `Que dados trato quando visita o site ou faz uma encomenda na ${MARCA.nome}, para quê, quem os recebe, e os seus direitos.` });

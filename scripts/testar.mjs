@@ -22,7 +22,7 @@ import * as Portes from '../src/lib/portes.mjs';
 import { PAISES_UE } from '../src/lib/paises.mjs';
 import * as R from '../src/lib/regras.mjs';
 import { PREFIXOS_ANTIGOS, CAMINHOS_ANTIGOS } from '../src/reencaminhar.mjs';
-import { VERIFICACOES, INDEXNOW, FORA_DO_GOOGLE, tituloDaCategoria, tituloNoGoogle } from '../src/seo.mjs';
+import { VERIFICACOES, INDEXNOW, FORA_DO_GOOGLE, OUTROS_NOMES, FICHA_NO_GOOGLE, tituloDaCategoria, tituloNoGoogle } from '../src/seo.mjs';
 
 const raiz = join(dirname(fileURLToPath(import.meta.url)), '..');
 const args = process.argv.slice(2).filter((a) => !a.startsWith('--'));
@@ -190,7 +190,7 @@ for (const [e, { f, h }] of paginas) {
   const { lingua, caminho } = esperadas.get(e) || { lingua: e.startsWith('/en/') ? 'en' : 'pt', caminho: null };
   if (!/<title>[^<]{5,}<\/title>/.test(h)) falha(f, 'sem <title>');
   if (!/<meta name="description" content="[^"]{20,}">/.test(h)) falha(f, 'sem descrição');
-  // aberto ao Google (--final, desde 11 dez 2026): só o pedido, a encomenda e a 404 ficam com noindex; as
+  // aberto ao Google (--final, desde 11 dez 2026): só o pedido, a encomenda, os legais e a 404 ficam com noindex; as
   // outras têm o canonical (o próprio endereço) e nenhuma meta robots
   const fora = !caminho || FORA_DO_GOOGLE.includes(caminho);
   if (!final || fora) {
@@ -770,6 +770,16 @@ for (const p of pecas) for (const f of [...p.fotos, ...(p.opcoes?.valores || [])
   for (const e of ['/', '/en/']) {
     const loja = lds(paginas.get(e)?.h || '').flat().find((j) => j?.['@type'] === 'OnlineStore');
     if (!loja) { falha(e, 'falta a loja (OnlineStore) nos dados estruturados'); continue; }
+    // O NOME DA LOJA (26 dez 2026: com «limas crafts» o Google mostrava o Facebook e o Instagram dela, e não o site): as formas
+    // como as pessoas o escrevem, a ficha dela no Google, e o nome no título da página inicial, que antes só estava no rodapé
+    const sitio = lds(paginas.get(e)?.h || '').flat().find((j) => j?.['@type'] === 'WebSite');
+    for (const [q, j] of [['o site', sitio], ['a loja', loja]]) {
+      if (j?.name !== MARCA.nome) falha(e, `${q} devia chamar-se ${MARCA.nome} nos dados estruturados`);
+      if (JSON.stringify(j?.alternateName) !== JSON.stringify(OUTROS_NOMES)) falha(e, `${q} devia dizer os outros nomes: ${OUTROS_NOMES.join(', ')}`);
+    }
+    if (!(loja.sameAs || []).includes(FICHA_NO_GOOGLE)) falha(e, 'a loja devia apontar para a ficha dela no Google');
+    const h1 = (paginas.get(e)?.h.match(/<h1[\s\S]*?<\/h1>/)?.[0] || '').replace(/<[^>]+>/g, '').replace(/&#39;|&#x27;|&apos;/g, "'");
+    if (!h1.startsWith(MARCA.nome)) falha(e, `o título da página inicial devia começar pelo nome da loja (é «${h1.slice(0, 60)}»)`);
     if ((loja.telephone || '') !== TEL_DA_LOJA) falha(e, 'a loja devia ter nos dados estruturados o telefone do content/marca.json');
     const d = loja.hasMerchantReturnPolicy;
     if (d?.merchantReturnDays !== 14 || d?.returnPolicyCategory !== 'https://schema.org/MerchantReturnFiniteReturnWindow') falha(e, 'a loja devia ter a devolução em 14 dias');
@@ -838,8 +848,8 @@ for (const [e, frase] of [['/termos/', 'Os portes para me devolver o bem são po
 }
 
 // O QUE O GOOGLE MERCHANT CONFERE (26 dez 2026, o aviso «Deturpação»): os envios e as devoluções à vista em todas as páginas
-// (a ligação do rodapé, que leva à secção certa dos Termos) e os Termos e a Privacidade abertos ao Google, com a descrição
-// deles e não a da loja.
+// (a ligação do rodapé, que leva à secção certa dos Termos) e os Termos e a Privacidade com a descrição deles e não a da
+// loja. Ficam FORA da pesquisa (não tiram o lugar à loja), mas o Google lê-os na mesma: o robots.txt não os fecha (é a prova do robots.txt, lá em cima).
 {
   const ROTULO = { pt: 'Envios e devoluções', en: 'Shipping and returns' };
   for (const [e, { h }] of paginas) {
@@ -857,7 +867,7 @@ for (const [e, frase] of [['/termos/', 'Os portes para me devolver o bem são po
   }
   const descricaoDe = (e) => paginas.get(e)?.h.match(/<meta name="description" content="([^"]+)">/)?.[1] || '';
   for (const c of ['/termos/', '/privacidade/']) {
-    if (FORA_DO_GOOGLE.includes(c)) falha(c, 'tem as devoluções e quem vende: o Google tem de a poder ler');
+    if (!FORA_DO_GOOGLE.includes(c)) falha(c, 'os legais ficam fora da pesquisa do Google (noindex e fora do sitemap)');
     for (const l of ['pt', 'en']) {
       const e = traduzCaminho(c, l);
       if (descricaoDe(e) === descricaoDe(traduzCaminho('/', l))) falha(e, 'devia ter a sua descrição, e não a da loja');

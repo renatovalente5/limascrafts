@@ -17,10 +17,10 @@ export const VERIFICACOES = Object.freeze({
 export const INDEXNOW = '7a3ff31529d7291c8a251bf7e873e906';
 
 /** As páginas (o caminho português) que levam noindex e ficam fora do sitemap: o pedido e a encomenda (são de cada
- * pessoa) e a 404. São as de `indexar: false` em src/paginas.mjs, e o scripts/testar.mjs confere as duas listas. Os
- * Termos e a Privacidade abriram a 26 dez 2026: é nos Termos que estão os envios, as devoluções e quem vende, e o Google
- * Merchant Center compara-os com o que a conta diz. */
-export const FORA_DO_GOOGLE = Object.freeze(['/pedido/', '/encomenda/', '/404.html']);
+ * pessoa), os legais (não são para quem procura cerâmica, e tiravam o lugar à loja) e a 404. São as de `indexar: false` em
+ * src/paginas.mjs, e o scripts/testar.mjs confere as duas listas. O Google Merchant Center lê os Termos na mesma: o noindex
+ * só os tira da pesquisa, e o robots.txt não os fecha. */
+export const FORA_DO_GOOGLE = Object.freeze(['/pedido/', '/encomenda/', '/termos/', '/privacidade/', '/404.html']);
 
 /** O TÍTULO QUE O GOOGLE MOSTRA (26 dez 2026, com as palavras-chave que a Clarisa mandou): o <title> diz o que há na página,
  * «Pratos de cerâmica pintados à mão» e não só «Pratos». O nome que se lê na página, nos menus e na partilha continua a ser
@@ -52,3 +52,11 @@ export const tituloDaCategoria = (c, nome, lingua) => {
 
 /** O @id da loja nos dados estruturados: a oferta de cada peça diz que é ela que vende. */
 export const ID_DA_LOJA = 'https://limascrafts.pt/#loja';
+
+/** O NOME DA LOJA, COMO AS PESSOAS O ESCREVEM (26 dez 2026): com «limas crafts» e «limas'crafts» o Google mostrava o Facebook
+ * e o Instagram dela, e não o site. Vão nos dados estruturados da página inicial (alternateName), pela ordem de preferência,
+ * que é como o Google pede: https://developers.google.com/search/docs/appearance/site-names */
+export const OUTROS_NOMES = Object.freeze(['Limas Crafts', 'LimasCrafts', 'Limascraft']);
+
+/** A ficha dela no Google (o Perfil da Empresa, criado a 26 dez 2026): diz ao Google que a ficha e o site são a mesma loja. */
+export const FICHA_NO_GOOGLE = 'https://www.google.com/maps?cid=984555895715397684';
