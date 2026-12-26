@@ -255,8 +255,8 @@ a { text-underline-offset: .18em; text-decoration-thickness: 1.5px; }
 
 /* ——— início: a Clarisa e o convite ——— */
 .ola { display: grid; grid-template-columns: 280px minmax(0, 500px); justify-content: center; align-items: center; gap: clamp(32px, 6vw, 84px); }
-/* a fotografia dela (8 dez 2026, «esta será a minha foto de apresentação»): ao alto, a cara fica em cima */
-.ola__foto img { width: 100%; aspect-ratio: 4 / 5; object-fit: cover; object-position: 50% 0%; border-radius: var(--raio); transform: rotate(-2.5deg); }
+/* a fotografia dela, a mesma do Sobre: inteira, com a taça toda à vista (13 dez 2026: «só se der para publicar sem ficar cortada») */
+.ola__foto img { display: block; width: 100%; height: auto; border-radius: var(--raio); box-shadow: 0 20px 40px -16px rgba(18, 63, 72, .45); transform: rotate(-2.5deg); }
 .ola__texto h2 { font-size: clamp(1.9rem, 3.4vw, 2.6rem); }
 .ola__texto p { margin: 14px 0 10px; max-width: 42ch; color: var(--suave); font-size: 1.1rem; }
 .convite__dentro { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: 22px; padding: 12px 14px 12px 12px; border: 2px solid var(--turquesa); border-radius: 999px; }

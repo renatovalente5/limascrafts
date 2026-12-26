@@ -629,6 +629,19 @@ for (const pasta of ['assets/css', 'assets/fontes']) {
     }
   }
 }
+// a fotografia da Clarisa é uma só: a mesma no «Olá, sou Clarisa» do início e no Sobre, nas duas línguas. A 14 e a 26 dez 2026
+// ela viu «a foto antiga» e não era a cache: a nova só tinha entrado no Sobre, e o início ficou com a de antes.
+const fotosDela = new Map();
+for (const l of ['pt', 'en']) {
+  for (const [caminho, classe] of [['/', 'ola__foto'], ['/sobre/', 'sobre__foto']]) {
+    const onde = traduzCaminho(caminho, l);
+    const h = [...paginas].find(([e]) => semBase(e) === onde)?.[1].h ?? '';
+    const src = h.match(new RegExp(`<figure class="${classe}">\\s*<img\\b[^>]*?\\ssrc="([^"]+)"`))?.[1];
+    if (src) fotosDela.set(src, [...(fotosDela.get(src) ?? []), onde]);
+    else falha(onde, 'falta a fotografia da Clarisa');
+  }
+}
+if (fotosDela.size > 1) falha('/', `a Clarisa aparece com fotografias diferentes: ${[...fotosDela].map(([src, onde]) => `${src} em ${onde.join(' e ')}`).join('; ')}`);
 // a fotografia redonda de cada categoria (as pastilhas do início e da loja) é a «foto» do content/categorias.json: a
 // mesma que o painel mostra (as que a Clarisa escolheu a 9 dez 2026). Uma categoria sem fotografia que exista leva o
 // círculo vazio (o painel avisa); aqui só se confere o que se mostra.

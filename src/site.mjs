@@ -199,6 +199,10 @@ const fila = (lista, sizes, classe = '') => `<div class="faixa${classe ? ' ' + c
 /** As palavras com hífen («espanta-espíritos», «palavras-chave») não se partem no hífen ao mudar de linha. */
 const semPartirNoHifen = (html) => html.replace(/\p{L}+(?:-\p{L}+)+…?/gu, (w) => `<span class="sem-quebra">${w}</span>`);
 
+/** A fotografia da Clarisa (a da taça, 13 dez 2026): UMA só, para o «Olá, sou Clarisa» do início e para o Sobre. Com uma em cada
+ *  sítio, a nova só entrou no Sobre e ela continuou a ver a antiga no início. Para a trocar, é aqui. */
+const fotoDela = (opcoes) => foto('clarisa-taca', { alt: t('A Clarisa a sorrir, atrás de uma taça de cerâmica rendilhada'), ...opcoes });
+
 // ——— início ———
 function inicio() {
   const escolhidas = preferidas(5);
@@ -239,7 +243,7 @@ ${categoriasDoInicio()}
 
 <section class="seccao ola" aria-labelledby="t-ola">
   <figure class="ola__foto">
-    ${foto('clarisa', { alt: t('A Clarisa a sorrir, no campo'), sizes: '(min-width: 761px) 280px, 220px' })}
+    ${fotoDela({ sizes: '(min-width: 761px) 280px, 220px' })}
   </figure>
   <div class="ola__texto">
     <h2 id="t-ola">${esc(SOBRE.titulo)}</h2>
@@ -365,7 +369,7 @@ const porEncomenda = () => `
 const sobre = () => `
 <div class="pagina">
   <div class="sobre">
-    <figure class="sobre__foto">${foto('clarisa-taca', { alt: t('A Clarisa a sorrir, atrás de uma taça de cerâmica rendilhada'), sizes: '(min-width: 861px) 380px, 260px', prioridade: true })}</figure>
+    <figure class="sobre__foto">${fotoDela({ sizes: '(min-width: 861px) 380px, 260px', prioridade: true })}</figure>
     <div class="sobre__texto">
       <h1>${esc(SOBRE.titulo)}</h1>
       <p class="sobre__entrada">${esc(SOBRE.texto[0])}</p>
