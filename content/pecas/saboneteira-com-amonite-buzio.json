@@ -1,0 +1,25 @@
+{
+  "id": "saboneteira-com-amonite-buzio",
+  "nome": "Saboneteira com amonite búzio",
+  "nome_en": "Ammonite shell soap dish",
+  "categorias": [
+    "nauticas",
+    "saboneteiras"
+  ],
+  "preco": 13,
+  "unica": true,
+  "estado": "a-venda",
+  "frase": "Uma saboneteira redonda para o seu lavatório, em azul mar. A peça tem 4 pézinhos e muita personalidade. Material: faiança vidrada a 1000°. Peça 100% feita à mão.",
+  "frase_en": "A round soap dish for your sink, in sea blue. The piece has 4 little feet and lots of personality. Material: glazed earthenware fired at 1000°. 100% handmade piece.",
+  "medidas": "14cm diâmetro",
+  "medidas_en": "14cm in diameter",
+  "peso": 300,
+  "fotos": [
+    "peca-a5de9d9d",
+    "sa-0ec44e1c",
+    "saboneteira-d4c3b0ad"
+  ],
+  "data": "2026-12-26T11:51",
+  "slug_en": "ammonite-shell-soap-dish",
+  "ingles": "automatico"
+}
