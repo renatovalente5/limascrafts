@@ -98,8 +98,8 @@ export function listaDePaginas(v) {
   L.push({
     id: 'contactos', caminho: '/contactos/', titulo: CONTACTOS.titulo, corpo: v.contactos(),
     descricao: EN
-      ? 'Get in touch with Limas’Crafts by email, Instagram or Facebook. Studio in Paderne, Albufeira.'
-      : 'Fale com a Limas’Crafts por email, Instagram ou Facebook. Atelier em Paderne, Albufeira.',
+      ? `Get in touch with Limas’Crafts by email, ${MARCA.telefone ? 'phone, ' : ''}Instagram or Facebook. Studio in Paderne, Albufeira.`
+      : `Fale com a Limas’Crafts por email, ${MARCA.telefone ? 'telefone, ' : ''}Instagram ou Facebook. Atelier em Paderne, Albufeira.`,
   });
   L.push({ id: 'termos', caminho: '/termos/', titulo: TERMOS.titulo, corpo: v.legal(TERMOS), indexar: false, classe: 'pg-legal' });
   L.push({ id: 'privacidade', caminho: '/privacidade/', titulo: PRIVACIDADE.titulo, corpo: v.legal(PRIVACIDADE), indexar: false, classe: 'pg-legal' });

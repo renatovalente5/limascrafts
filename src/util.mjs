@@ -189,6 +189,8 @@ export const precoTexto = (p) => (typeof p.preco === 'number' ? euros(p.preco) :
 
 // ——— contactos: email (pedidos), Instagram e Facebook ———
 export const EMAIL = MARCA.email;
+/** O telefone da loja (content/marca.json) para as ligações de chamada e os dados estruturados; vazio se ela o tirar. */
+export const TELEFONE_INT = MARCA.telefone ? `+351${MARCA.telefone.replace(/\s/g, '')}` : '';
 export const mailto = (assunto, corpo = '') => `mailto:${EMAIL}?subject=${encodeURIComponent(assunto)}${corpo ? `&body=${encodeURIComponent(corpo)}` : ''}`;
 export const instagramUrl = () => `https://www.instagram.com/${MARCA.instagram}/`;
 export const instagramDm = () => `https://ig.me/m/${MARCA.instagram}`;
@@ -268,6 +270,7 @@ const ICONES = {
   certo: `<path d="M5 12.5l4.5 4.5L19 7.5" ${T}/>`,
   lixo: `<path d="M5 7h14M10 7V5h4v2M7 7l.8 12h8.4L17 7" ${T}/>`,
   email: `<rect x="3.5" y="5.5" width="17" height="13" rx="2.5" ${T}/><path d="M4.5 7l7.5 6 7.5-6" ${T}/>`,
+  telefone: `<path d="M7.6 4.5 9.8 4l1.6 3.8-1.9 1.3a10 10 0 0 0 5.4 5.4l1.3-1.9 3.8 1.6-.5 2.2A2 2 0 0 1 17.6 18 13.6 13.6 0 0 1 6 6.4a2 2 0 0 1 1.6-1.9Z" ${T}/>`,
   instagram: `<rect x="3.5" y="3.5" width="17" height="17" rx="5" ${T}/><circle cx="12" cy="12" r="4" ${T}/><circle cx="17.2" cy="6.8" r="1" fill="currentColor"/>`,
   facebook: `<path d="M14.5 8.5h2V5.2c-.4 0-1.5-.2-2.8-.2-2.8 0-4.2 1.7-4.2 4.5v2H7v3.4h2.5V21h3.4v-6.1h2.7l.4-3.4h-3.1V9.8c0-.8.4-1.3 1.6-1.3z" fill="currentColor"/>`,
   carrinha: `<path d="M3 7.5h10.5v8.5H3zM13.5 10.5h4l3 3v2.5h-7z" ${T}/><circle cx="7" cy="17.5" r="1.7" ${T}/><circle cx="17" cy="17.5" r="1.7" ${T}/>`,

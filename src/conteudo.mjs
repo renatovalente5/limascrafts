@@ -7,7 +7,7 @@ import {
   COMO_SE_FAZ_A_ENCOMENDA, BOTAO_ENCOMENDA, LIVRE_RESOLUCAO, SEM_LIVRE_RESOLUCAO_PERSONALIZADO, FORMULARIO_LIVRE_RESOLUCAO, formularioLivreResolucao, textoGarantia,
   ralHtml, destinatariosHtml, direitosHtml, LIVRO_URL, livroReclamacoes,
 } from '../legal-comum/index.mjs';
-import { MARCA, CFG, PORTES, esc, euros, url, porConfirmar, mailto, instagramUrl, instagramDm, facebookUrl, icone, emIngles, tx } from './util.mjs';
+import { MARCA, TELEFONE_INT, CFG, PORTES, esc, euros, url, porConfirmar, mailto, instagramUrl, instagramDm, facebookUrl, icone, emIngles, tx } from './util.mjs';
 import { termosEn, privacidadeEn } from './legal-en.mjs';
 import { MEIOS_DE_PAGAMENTO, NOMES_DOS_PAGAMENTOS } from './lib/pagamentos.mjs';
 
@@ -21,18 +21,23 @@ const NOMES_DOS_MEIOS = meiosPorExtenso(EN ? 'en' : 'pt');
 const e = MARCA.empresa;
 const valor = (v, falta) => (typeof v === 'string' && v.trim() ? esc(v.trim()) : porConfirmar(falta));
 export const emailHtml = `<a href="mailto:${esc(MARCA.email)}">${esc(MARCA.email)}</a>`;
+// O telefone da loja (a Clarisa, 26 dez 2026), com o custo da chamada logo por baixo de cada número, como a lei manda (DL
+// 59/2021, art. 3.º; a frase portuguesa é a da lei). Sem «telefone» no content/marca.json não aparece em lado nenhum.
+const CUSTO_DA_CHAMADA = EN ? 'Call to a Portuguese mobile' : 'Chamada para rede móvel nacional';
+const TELEFONE = EN ? 'Phone' : 'Telefone';
+const telefoneLi = TELEFONE_INT ? `\n  <li><span>${TELEFONE}</span> <a href="tel:${TELEFONE_INT}">${esc(MARCA.telefone)}</a><small>${CUSTO_DA_CHAMADA}</small></li>` : '';
 const paragrafos = (t) => t.split('\n\n').map((x) => `<p>${esc(x)}</p>`).join('');
 
 export const identificacao = () => (EN ? `<ul class="identificacao">
   <li><span>Name</span> ${valor(e.nome, 'name or business name of the seller')}</li>
   <li><span>Tax number (NIF)</span> ${valor(e.nif, 'tax number')}</li>
   <li><span>Address</span> ${valor(e.morada, 'address')}</li>
-  <li><span>Email</span> ${emailHtml}</li>
+  <li><span>Email</span> ${emailHtml}</li>${telefoneLi}
 </ul>` : `<ul class="identificacao">
   <li><span>Nome</span> ${valor(e.nome, 'nome ou firma de quem vende')}</li>
   <li><span>NIF</span> ${valor(e.nif, 'NIF')}</li>
   <li><span>Morada</span> ${valor(e.morada, 'morada')}</li>
-  <li><span>Email</span> ${emailHtml}</li>
+  <li><span>Email</span> ${emailHtml}</li>${telefoneLi}
 </ul>`);
 
 export const livro = () => (EN
@@ -197,14 +202,15 @@ export const CONTACTOS = {
   frase: EN ? 'For orders, questions about a piece or to arrange a visit to the studio.' : 'Para encomendas, dúvidas sobre uma peça ou para combinar uma visita ao atelier.',
   canais: [
     { icone: 'email', t: 'Email', d: MARCA.email, href: mailto(EN ? `Hello, ${MARCA.nome}!` : `Olá, ${MARCA.nome}!`) },
+    ...(TELEFONE_INT ? [{ icone: 'telefone', rotulo: TELEFONE, t: MARCA.telefone, d: CUSTO_DA_CHAMADA, href: `tel:${TELEFONE_INT}` }] : []),
     { icone: 'instagram', t: 'Instagram', d: '@' + MARCA.instagram, href: instagramDm(), externo: true },
     { icone: 'facebook', t: 'Facebook', d: EN ? `${MARCA.facebookRecomendacoes} recommendations` : `${MARCA.facebookRecomendacoes} recomendações`, href: facebookUrl(), externo: true },
   ],
   atelier: EN ? `Studio in ${ATELIER}. Visits by arrangement.` : `Atelier em ${ATELIER}. Visitas combinadas por mensagem.`,
 };
-export const canalHtml = (c, classe) => `<a class="${classe}" href="${esc(c.href)}"${c.externo ? ' rel="noopener" target="_blank"' : ''}>
+export const canalHtml = (c, classe) => `<a class="${classe} ${classe}--${c.icone}" href="${esc(c.href)}"${c.externo ? ' rel="noopener" target="_blank"' : ''}>
   <span class="${classe}__icone">${icone(c.icone)}</span>
-  <span class="${classe}__texto"><strong>${esc(c.t)}</strong><span>${esc(c.d)}</span></span>
+  <span class="${classe}__texto"><strong>${c.rotulo ? `<span class="vh">${esc(c.rotulo)}: </span>` : ''}${esc(c.t)}</strong><span>${esc(c.d)}</span></span>
   ${icone('seta', `icone ${classe}__seta`)}
 </a>`;
 export const REDES = [
@@ -257,7 +263,7 @@ const PRIVACIDADE_PT = {
 ${identificacao()}
 <h2>Que dados e para quê</h2>
 <ul>
-  <li><strong>Mensagens e pedidos:</strong> o nome, o contacto e o que me escreve por email, no Instagram ou no Facebook, para responder e tratar da encomenda. Guardo estas mensagens enquanto fizerem falta para isso.</li>
+  <li><strong>Mensagens e pedidos:</strong> o nome, o contacto e o que me escreve por email, no Instagram ou no Facebook${TELEFONE_INT ? ', ou me diz por telefone' : ''}, para responder e tratar da encomenda. Guardo estas mensagens enquanto fizerem falta para isso.</li>
 ${PAGA ? `  <li><strong>Encomendas:</strong> nome, email, telefone, morada de entrega e NIF (se o der), guardados para a encomenda, para a enviar e faturar (execução do contrato e obrigações fiscais). As encomendas ficam guardadas 10 anos, como a lei fiscal obriga.</li>
   <li><strong>Pagamentos:</strong> fazem-se na página segura da Stripe (cartão, MB WAY ou Multibanco); eu não vejo os dados do cartão.</li>` : `  <li><strong>Encomendas:</strong> nome, morada de entrega, contacto e NIF (se o der), para enviar e faturar a encomenda (execução do contrato e obrigações fiscais). As encomendas ficam guardadas 10 anos, como a lei fiscal obriga.</li>`}
   <li><strong>Este site</strong> não usa cookies. Para saber quantas visitas tem, conto as páginas vistas no próprio site, sem guardar nada no seu browser nem o endereço IP: só a página, de onde veio a visita (por exemplo, do Google) e o país (interesse legítimo). O pedido fica guardado só no seu browser (armazenamento local), para não se perder de página para página; não me chega nada até ${PAGA ? 'encomendar' : 'o enviar'}.</li>

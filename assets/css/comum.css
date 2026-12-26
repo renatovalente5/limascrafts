@@ -44,6 +44,7 @@ h1, h2, h3, p, ul, ol, figure, blockquote { margin: 0; }
 .legal-texto li + li { margin-top: .4em; }
 .legal-texto pre { white-space: pre-wrap; padding: 16px; border-radius: 10px; background: rgba(0,0,0,.04); font: 14px/1.5 ui-monospace, SFMono-Regular, Menlo, monospace; }
 .identificacao li span { display: inline-block; min-width: 5.5em; opacity: .7; }
+.identificacao li small { display: block; padding-left: 6.73em; font-size: .85em; opacity: .7; } /* o custo da chamada, por baixo do número */
 
 /* o Livro de Reclamações (classe da legal-comum) */
 .lr-discreto { display: inline-flex; align-items: center; gap: .4em; text-decoration: none; }

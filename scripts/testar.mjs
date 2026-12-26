@@ -4,7 +4,8 @@
 // para a mesma página na outra língua (hreflang e a escolha da língua: a lista do cabeçalho e o menu do telemóvel, que
 // só abre com o botão), sem misturar as línguas; nada de «undefined»; as
 // peças do pedido de cada língua; os portes por peso (a conta do browser é a do gerador); o Livro de Reclamações no
-// rodapé; nenhuma das frases que a lei proíbe (legal-comum) e nenhum telefone à vista. Os textos das peças são os que a
+// rodapé; nenhuma das frases que a lei proíbe (legal-comum); nenhum telefone à vista que não seja o da loja, e esse sempre
+// com o custo da chamada logo a seguir. Os textos das peças são os que a
 // Clarisa escreve: as regras (src/lib/regras.mjs) escondem a que tenha um telefone ou uma frase que a lei proíbe; o
 // resto é dela e não conta como texto do site.
 // Corre depois de construir:  node scripts/testar.mjs [_site] [/base]   (--final: falha também com «[por confirmar]»)
@@ -32,6 +33,11 @@ const site = join(raiz, args[0] || '_site');
 const base = (args[1] || '').replace(/\/$/, '');
 const erros = [];
 const falha = (f, m) => erros.push(`${f.replace(site, '')}: ${m}`);
+// o telefone da loja (content/marca.json) e o custo da chamada, que a lei manda pôr junto de cada número (DL 59/2021, art. 3.º)
+const TELEFONE = MARCA.telefone || '';
+const TEL_DA_LOJA = TELEFONE ? `+351${TELEFONE.replace(/\s/g, '')}` : '';
+const CUSTO_DA_CHAMADA = { pt: 'Chamada para rede móvel nacional', en: 'Call to a Portuguese mobile' };
+if (TELEFONE && !/^9\d{2} \d{3} \d{3}$/.test(TELEFONE)) falha('content/marca.json', 'o telefone devia ser um telemóvel, escrito «9xx xxx xxx» (num fixo, o custo da chamada diz-se de outra maneira)');
 
 // ——— que páginas devem existir (o caminho português de cada uma, e o seu endereço em cada língua) ———
 const CAMINHOS = ['/', '/loja/', ...categorias.map((c) => `/loja/${c.id}/`), ...pecas.map((p) => `/pecas/${p.id}/`),
@@ -267,7 +273,11 @@ for (const [e, { f, h }] of paginas) {
   const doSite = semOsTextosDela(texto);
   for (const fr of ['mudar de ideias', 'sem dar justificação', 'sem indicar o motivo', 'basta dizer', 'Como desistir', 'sem complicações', 'para se arrepender',
     'change your mind', 'no questions asked', 'without giving a reason', 'how to cancel']) if (doSite.toLowerCase().includes(fr.toLowerCase())) falha(f, `frase que empurra a desistir: «${fr}»`);
-  if (R.RE_TELEFONE.test(texto)) falha(f, 'número de telefone escrito à vista');
+  const semTelefone = TELEFONE ? texto.split(TELEFONE) : [texto];
+  if (semTelefone.slice(1).some((depois) => !depois.trimStart().startsWith(CUSTO_DA_CHAMADA[lingua]))) falha(f, 'o telefone da loja sem o custo da chamada logo a seguir');
+  if (TELEFONE && ['/contactos/', '/termos/', '/privacidade/'].includes(caminho) && semTelefone.length === 1) falha(f, 'falta o telefone da loja');
+  if (R.RE_TELEFONE.test(semTelefone.join(' '))) falha(f, 'número de telefone escrito à vista que não é o da loja');
+  for (const [, href] of h.matchAll(/href="tel:([^"]*)"/g)) if (!TEL_DA_LOJA || href !== TEL_DA_LOJA) falha(f, 'ligação de chamada que não é para o telefone da loja');
   if (!/href="https:\/\/www\.livroreclamacoes\.pt\//.test(h)) falha(f, 'sem a ligação ao Livro de Reclamações no rodapé');
   if (!/data-pedido-contador/.test(h)) falha(f, 'o cabeçalho não tem o contador do pedido');
   if (/(gerad[oa]s? (por|com) (IA|inteligência artificial)|AI[- ]generated)/i.test(doSite)) falha(f, 'menção a imagens de IA');
@@ -577,7 +587,7 @@ for (const [f, { h }] of paginas) {
       quer(en, hn, ['Tell me by email the items you want', 'The order is placed when you confirm, by email, the summary I send you', 'You have 14 days to withdraw']);
       nao(en, hn, ['Order and pay', 'Stripe', 'Cloudflare', 'when the payment is confirmed', 'aren’t personalised']);
       const [ep, hp] = html('/privacidade/', 'pt');
-      nao(ep, hp, ['Stripe', 'Cloudflare', 'telefone']);
+      nao(ep, hp, ['Stripe', 'Cloudflare', 'nome, email, telefone']);
       quer(ep, hp, ['nome, morada de entrega, contacto e NIF (se o der)', 'não me chega nada até o enviar']);
       const [eq, hq] = html('/privacidade/', 'en');
       nao(eq, hq, ['Stripe', 'Cloudflare']);
@@ -754,6 +764,7 @@ for (const p of pecas) for (const f of [...p.fotos, ...(p.opcoes?.valores || [])
   for (const e of ['/', '/en/']) {
     const loja = lds(paginas.get(e)?.h || '').flat().find((j) => j?.['@type'] === 'OnlineStore');
     if (!loja) { falha(e, 'falta a loja (OnlineStore) nos dados estruturados'); continue; }
+    if ((loja.telephone || '') !== TEL_DA_LOJA) falha(e, 'a loja devia ter nos dados estruturados o telefone do content/marca.json');
     const d = loja.hasMerchantReturnPolicy;
     if (d?.merchantReturnDays !== 14 || d?.returnPolicyCategory !== 'https://schema.org/MerchantReturnFiniteReturnWindow') falha(e, 'a loja devia ter a devolução em 14 dias');
     // os portes da devolução são do cliente (a Clarisa, 14 dez 2026): os termos dizem-no e o Google também o lê
