@@ -17,9 +17,10 @@ export const VERIFICACOES = Object.freeze({
 export const INDEXNOW = '7a3ff31529d7291c8a251bf7e873e906';
 
 /** As páginas (o caminho português) que levam noindex e ficam fora do sitemap: o pedido e a encomenda (são de cada
- * pessoa), os legais (não são para quem procura cerâmica) e a 404. São as de `indexar: false` em src/paginas.mjs, e
- * o scripts/testar.mjs confere as duas listas. */
-export const FORA_DO_GOOGLE = Object.freeze(['/pedido/', '/encomenda/', '/termos/', '/privacidade/', '/404.html']);
+ * pessoa) e a 404. São as de `indexar: false` em src/paginas.mjs, e o scripts/testar.mjs confere as duas listas. Os
+ * Termos e a Privacidade abriram a 26 dez 2026: é nos Termos que estão os envios, as devoluções e quem vende, e o Google
+ * Merchant Center compara-os com o que a conta diz. */
+export const FORA_DO_GOOGLE = Object.freeze(['/pedido/', '/encomenda/', '/404.html']);
 
 /** O @id da loja nos dados estruturados: a oferta de cada peça diz que é ela que vende. */
 export const ID_DA_LOJA = 'https://limascrafts.pt/#loja';

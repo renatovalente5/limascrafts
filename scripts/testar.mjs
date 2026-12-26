@@ -36,6 +36,9 @@ const falha = (f, m) => erros.push(`${f.replace(site, '')}: ${m}`);
 // o telefone da loja (content/marca.json) e o custo da chamada, que a lei manda pôr junto de cada número (DL 59/2021, art. 3.º)
 const TELEFONE = MARCA.telefone || '';
 const TEL_DA_LOJA = TELEFONE ? `+351${TELEFONE.replace(/\s/g, '')}` : '';
+// o hreflang (a língua que o Google lê): o inglês é para quem o fala, seja de que país for. Com «en-GB» as páginas em inglês
+// diziam-se para o Reino Unido, para onde a loja não envia (26 dez 2026)
+const HREFLANG = { pt: 'pt-PT', en: 'en' };
 const CUSTO_DA_CHAMADA = { pt: 'Chamada para rede móvel nacional', en: 'Call to a Portuguese mobile' };
 if (TELEFONE && !/^9\d{2} \d{3} \d{3}$/.test(TELEFONE)) falha('content/marca.json', 'o telefone devia ser um telemóvel, escrito «9xx xxx xxx» (num fixo, o custo da chamada diz-se de outra maneira)');
 
@@ -186,7 +189,7 @@ for (const [e, { f, h }] of paginas) {
   const { lingua, caminho } = esperadas.get(e) || { lingua: e.startsWith('/en/') ? 'en' : 'pt', caminho: null };
   if (!/<title>[^<]{5,}<\/title>/.test(h)) falha(f, 'sem <title>');
   if (!/<meta name="description" content="[^"]{20,}">/.test(h)) falha(f, 'sem descrição');
-  // aberto ao Google (--final, desde 11 dez 2026): só o pedido, a encomenda, os legais e a 404 ficam com noindex; as
+  // aberto ao Google (--final, desde 11 dez 2026): só o pedido, a encomenda e a 404 ficam com noindex; as
   // outras têm o canonical (o próprio endereço) e nenhuma meta robots
   const fora = !caminho || FORA_DO_GOOGLE.includes(caminho);
   if (!final || fora) {
@@ -228,15 +231,16 @@ for (const [e, { f, h }] of paginas) {
   // a mesma página na outra língua: hreflang (com a própria) e o botão PT/EN
   if (caminho && caminho !== '/404.html') {
     for (const l of ['pt', 'en']) {
-      const m = h.match(new RegExp(`<link rel="alternate" hreflang="${HTML_LANG[l]}" href="([^"]+)">`));
-      if (!m) { falha(f, `sem hreflang ${HTML_LANG[l]}`); continue; }
+      const m = h.match(new RegExp(`<link rel="alternate" hreflang="${HREFLANG[l]}" href="([^"]+)">`));
+      if (!m) { falha(f, `sem hreflang ${HREFLANG[l]}`); continue; }
       const alvo = semOrigem(m[1]);
-      if (semBase(alvo) !== traduzCaminho(caminho, l)) falha(f, `hreflang ${HTML_LANG[l]} aponta para ${alvo}`);
-      if (!ehPagina(alvo)) falha(f, `hreflang ${HTML_LANG[l]} para uma página que não existe: ${alvo}`);
+      if (semBase(alvo) !== traduzCaminho(caminho, l)) falha(f, `hreflang ${HREFLANG[l]} aponta para ${alvo}`);
+      if (!ehPagina(alvo)) falha(f, `hreflang ${HREFLANG[l]} para uma página que não existe: ${alvo}`);
     }
     const xd = h.match(/<link rel="alternate" hreflang="x-default" href="([^"]+)">/);
     if (!xd || semBase(semOrigem(xd[1])) !== caminho) falha(f, 'hreflang x-default devia ser a página em português');
   }
+  if (/hreflang="en-GB"/.test(h)) falha(f, 'hreflang="en-GB" diz ao Google que a página é para o Reino Unido, e a loja não envia para lá');
   // a escolha da língua (o pedido do Renato a 7 dez 2026): no computador, um botão com a língua de agora que abre a
   // lista; no telemóvel, dentro do menu, que só abre com o botão (as pílulas debaixo da cápsula saíram). Nas duas, as
   // duas línguas, cada uma para a mesma página nessa língua e só a de agora marcada.
@@ -264,7 +268,7 @@ for (const [e, { f, h }] of paginas) {
     for (const x of ls) {
       const alvo = caminho && caminho !== '/404.html' ? traduzCaminho(caminho, x.l) : traduzCaminho('/', x.l);
       if (semBase(x.href) !== alvo) falha(f, `${onde}: ${x.l.toUpperCase()} aponta para ${x.href} (devia ser ${alvo})`);
-      if (x.hreflang !== HTML_LANG[x.l] || x.lang !== HTML_LANG[x.l]) falha(f, `${onde}: ${x.l.toUpperCase()} devia ter hreflang e lang dessa língua`);
+      if (x.hreflang !== HREFLANG[x.l] || x.lang !== HTML_LANG[x.l]) falha(f, `${onde}: ${x.l.toUpperCase()} devia ter hreflang e lang dessa língua`);
       if (x.atual !== (x.l === lingua)) falha(f, `${onde}: só a língua da página (${lingua.toUpperCase()}) fica marcada com aria-current="true"`);
     }
   }
@@ -515,7 +519,7 @@ for (const [f, { h }] of paginas) {
       quer(e, h, ['Escolha as peças e junte-as ao pedido.', `A encomenda fica feita quando carrega em «Encomendar e pagar» e o pagamento é confirmado. Pode pagar por ${MEIOS.pt}.`, 'Stripe', R49.pt,
         'o prazo de desistência', 'o contrato fica feito quando o pagamento é confirmado', 'a confirmação chega-lhe por email', 'Tem 14 dias para desistir',
         'As peças da loja não são personalizadas, por isso tem os 14 dias.', 'Não há livre resolução nos artigos feitos segundo as suas especificações']);
-      if (!/<a href="[^"]*\/por-encomenda\/">Por encomenda<\/a>/.test(secao(h, 'Direito de livre resolução'))) falha(e, 'a livre resolução devia ligar a «Por encomenda»');
+      if (!/<a href="[^"]*\/por-encomenda\/">Por encomenda<\/a>/.test(secao(h, 'Devoluções: direito de livre resolução'))) falha(e, 'a livre resolução devia ligar a «Por encomenda»');
       if (!textoDe(secao(h, 'Preços e pagamento')).includes(`Formas de pagamento: ${MEIOS.pt}.`)) falha(e, 'o «Preços e pagamento» devia dizer os três meios');
       if (!textoDe(secao(h, 'Preços e pagamento')).includes('No site, o total, com os portes, aparece no pedido antes de pagar')) falha(e, 'o «Preços e pagamento» devia dizer que, no site, o total se vê antes de pagar');
       if (textoDe(secao(h, 'Preços e pagamento')).includes(R49.pt)) falha(e, 'a frase dos pedidos por mensagem é do §2, não do §3');
@@ -535,7 +539,7 @@ for (const [f, { h }] of paginas) {
         `The order is placed when you click “Order and pay” and the payment is confirmed. You can pay by ${MEIOS.en}.`, R49.en,
         'you receive the order confirmation by email, with the summary, the withdrawal period and a link', 'the contract is concluded when the payment is confirmed', 'the confirmation reaches you by email', 'You have 14 days to withdraw',
         'The pieces in the shop aren’t personalised, so the 14 days apply to them.', 'made from your own ideas', 'There is no right of withdrawal for items made to your specifications']);
-      if (!/<a href="[^"]*\/en\/custom-orders\/">Custom orders<\/a>/.test(secao(h, 'Right of withdrawal'))) falha(e, 'o direito de livre resolução devia ligar a «Custom orders»');
+      if (!/<a href="[^"]*\/en\/custom-orders\/">Custom orders<\/a>/.test(secao(h, 'Returns: right of withdrawal'))) falha(e, 'o direito de livre resolução devia ligar a «Custom orders»');
       if (!textoDe(secao(h, 'Prices and payment')).includes(`Payment methods: ${MEIOS.en}.`)) falha(e, 'o «Prices and payment» devia dizer os três meios');
       if (!textoDe(secao(h, 'Prices and payment')).includes('On the site, the total, with the delivery costs, appears in your order before you pay')) falha(e, 'o «Prices and payment» devia dizer que, no site, o total se vê antes de pagar');
       if (textoDe(secao(h, 'Prices and payment')).includes(R49.en)) falha(e, 'a frase dos pedidos por mensagem é do §2, não do §3');
@@ -727,7 +731,7 @@ for (const p of pecas) for (const f of [...p.fotos, ...(p.opcoes?.valores || [])
 // ——— o mapa do site, a posse nos motores de busca e o IndexNow (11 dez 2026) ———
 // O sitemap.xml tem, nas duas línguas, EXATAMENTE as páginas abertas ao Google (a guarda corre nos dois sentidos: uma
 // página aberta que falta no mapa, e um endereço no mapa que não é uma página aberta), cada uma com as alternativas
-// (pt-PT, en-GB e x-default) e, se tiver data, uma data ISO com hora.
+// (pt-PT, en e x-default) e, se tiver data, uma data ISO com hora.
 {
   const fMapa = join(site, 'sitemap.xml');
   const xml = existsSync(fMapa) ? readFileSync(fMapa, 'utf8') : '';
@@ -742,7 +746,7 @@ for (const p of pecas) for (const f of [...p.fotos, ...(p.opcoes?.valores || [])
   for (const u of abertas) if (!doMapa.has(u)) falha('/sitemap.xml', `falta ${u}`);
   for (const [u, corpo] of doMapa) {
     if (!abertas.has(u)) falha('/sitemap.xml', `${u} não é uma página aberta ao Google`);
-    for (const l of ['pt-PT', 'en-GB', 'x-default']) if (!corpo.includes(`hreflang="${l}"`)) falha('/sitemap.xml', `${u} sem a alternativa ${l}`);
+    for (const l of ['pt-PT', 'en', 'x-default']) if (!corpo.includes(`hreflang="${l}"`)) falha('/sitemap.xml', `${u} sem a alternativa ${l}`);
     const d = corpo.match(/<lastmod>([^<]+)<\/lastmod>/)?.[1];
     if (d && !/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}([+-]\d{2}:\d{2}|Z)$/.test(d)) falha('/sitemap.xml', `${u}: a data «${d}» não é ISO com hora`);
   }
@@ -829,6 +833,34 @@ for (const e of ['/termos/', traduzCaminho('/termos/', 'en')]) {
 for (const [e, frase] of [['/termos/', 'Os portes para me devolver o bem são por sua conta.'], [traduzCaminho('/termos/', 'en'), 'You pay the cost of sending the goods back to me.']]) {
   const sec = (paginas.get(e)?.h || '').split('id="livre-resolucao"')[1]?.split('<h2')[0] || '';
   if (!sec.includes(frase)) falha(e, `a livre resolução devia dizer «${frase}»`);
+}
+
+// O QUE O GOOGLE MERCHANT CONFERE (26 dez 2026, o aviso «Deturpação»): os envios e as devoluções à vista em todas as páginas
+// (a ligação do rodapé, que leva à secção certa dos Termos) e os Termos e a Privacidade abertos ao Google, com a descrição
+// deles e não a da loja.
+{
+  const ROTULO = { pt: 'Envios e devoluções', en: 'Shipping and returns' };
+  for (const [e, { h }] of paginas) {
+    const l = e.startsWith('/en/') ? 'en' : 'pt';
+    const rodape = h.match(/<footer class="rodape">[\s\S]*?<\/footer>/)?.[0] || '';
+    const destino = `${base}${traduzCaminho('/termos/', l)}#entregas`;
+    if (!rodape.includes(`<a href="${destino}">${ROTULO[l]}</a>`)) falha(e, `o rodapé devia ter «${ROTULO[l]}», a apontar para ${destino}`);
+    // e qualquer ligação com # para dentro do site chega a um sítio que existe
+    for (const [, href] of h.matchAll(/<a [^>]*href="([^"]*#[^"]+)"/g)) {
+      if (/^(https?:|mailto:|tel:)/.test(href)) continue;
+      const [onde, id] = href.split('#');
+      const alvo = onde ? paginas.get(semBase(onde))?.h : h;
+      if (alvo !== undefined && !alvo.includes(`id="${id}"`)) falha(e, `a ligação ${href} aponta para um sítio que não existe`);
+    }
+  }
+  const descricaoDe = (e) => paginas.get(e)?.h.match(/<meta name="description" content="([^"]+)">/)?.[1] || '';
+  for (const c of ['/termos/', '/privacidade/']) {
+    if (FORA_DO_GOOGLE.includes(c)) falha(c, 'tem as devoluções e quem vende: o Google tem de a poder ler');
+    for (const l of ['pt', 'en']) {
+      const e = traduzCaminho(c, l);
+      if (descricaoDe(e) === descricaoDe(traduzCaminho('/', l))) falha(e, 'devia ter a sua descrição, e não a da loja');
+    }
+  }
 }
 
 // com o pagamento no site, nenhuma página da loja promete «respondo com o total e os portes» (até 10 dez 2026 a frase

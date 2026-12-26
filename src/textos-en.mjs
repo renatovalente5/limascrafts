@@ -17,6 +17,7 @@ export const EN = {
   Contactos: 'Contact',
   Ajuda: 'Help',
   'Como encomendar': 'How to order',
+  'Envios e devoluções': 'Shipping and returns',
   Encomendas: 'Orders',
   'Pedidos por email ou Instagram': 'Orders by email or Instagram',
   'Pagamento no site: cartão, MB WAY ou Multibanco': 'Payment on the site: card, MB WAY or Multibanco',

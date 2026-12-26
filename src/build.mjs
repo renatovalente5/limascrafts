@@ -9,7 +9,7 @@ import { join, dirname } from 'node:path';
 import { execFileSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 import {
-  CFG, MARCA, LINGUAS, PREFIXO, FALTA, PROBLEMAS, IMAGENS, HTML_LANG, traduzCaminho, absoluto, urlNaLingua, esc, reencaminhamentosDasEscondidas, reencaminhamentosDasCategorias,
+  CFG, MARCA, LINGUAS, PREFIXO, FALTA, PROBLEMAS, IMAGENS, HTML_LANG, HREFLANG, traduzCaminho, absoluto, urlNaLingua, esc, reencaminhamentosDasEscondidas, reencaminhamentosDasCategorias,
   pecasDe,
 } from './util.mjs';
 import { VERIFICACOES, INDEXNOW, FORA_DO_GOOGLE } from './seo.mjs';
@@ -115,7 +115,7 @@ if (CFG.lingua === 'pt') {
     : pg.sub ? pecasDe(pg.sub).map((p) => `content/pecas/${p.id}.json`)
       : pg.inicio || pg.id === 'loja' ? ['content/pecas'] : []);
   const alternativas = (pg) => [
-    ...LINGUAS.map((l) => `<xhtml:link rel="alternate" hreflang="${HTML_LANG[l]}" href="${absoluto(pg.caminho, l)}"/>`),
+    ...LINGUAS.map((l) => `<xhtml:link rel="alternate" hreflang="${HREFLANG[l]}" href="${absoluto(pg.caminho, l)}"/>`),
     `<xhtml:link rel="alternate" hreflang="x-default" href="${absoluto(pg.caminho, 'pt')}"/>`,
   ].join('');
   const entradas = paginas.filter((pg) => pg.indexar !== false).flatMap((pg) => {

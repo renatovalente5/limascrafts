@@ -1,12 +1,12 @@
 // O esqueleto de todas as páginas: o <head> (com as ligações à mesma página na outra língua), o cabeçalho e o rodapé.
-import { CFG, MARCA, TELEFONE_INT, esc, asset, absoluto, absolutoAsset, t, tx, HTML_LANG, OG_LOCALE, PREFIXO, LINGUAS, emIngles } from './util.mjs';
+import { CFG, MARCA, TELEFONE_INT, esc, asset, absoluto, absolutoAsset, t, tx, HTML_LANG, HREFLANG, OG_LOCALE, PREFIXO, LINGUAS, emIngles } from './util.mjs';
 import { VERIFICACOES, ID_DA_LOJA } from './seo.mjs';
 
 /** As mesmas páginas nas duas línguas (hreflang); o português é a predefinição. A 404 não tem. */
 function alternativas(pg) {
   if (pg.id === 'erro') return '';
   return [
-    ...LINGUAS.map((l) => `<link rel="alternate" hreflang="${HTML_LANG[l]}" href="${absoluto(pg.caminho, l)}">`),
+    ...LINGUAS.map((l) => `<link rel="alternate" hreflang="${HREFLANG[l]}" href="${absoluto(pg.caminho, l)}">`),
     `<link rel="alternate" hreflang="x-default" href="${absoluto(pg.caminho, 'pt')}">`,
   ].join('\n');
 }

@@ -7,7 +7,7 @@
 // t() e o tx()).
 import {
   MARCA, CFG, ANO, esc, url, urlNaLingua, foto, proporcao, preco, icone, logotipo, categorias, categoriaDa, pecasDe, preferidas, urlCategoria,
-  urlPeca, peca, altPeca, t, tx, emIngles, HTML_LANG, esgotada, IMAGENS, estiloDoCirculo, colunasDoInicio,
+  urlPeca, peca, altPeca, t, tx, emIngles, HTML_LANG, HREFLANG, esgotada, IMAGENS, estiloDoCirculo, colunasDoInicio,
 } from './util.mjs';
 import {
   INICIO, ENCOMENDAR, POR_ENCOMENDA, SOBRE, CONTACTOS, ERRO, LEMA, canalHtml, redesHtml, livro, identificacao,
@@ -74,7 +74,7 @@ const NOME_LINGUA = { pt: 'Português', en: 'English' };
 function linguas(pg, classe) {
   const agora = EN ? 'en' : 'pt';
   const caminho = pg.id === 'erro' ? '/' : pg.caminho;
-  return ['pt', 'en'].map((l) => `<li><a class="${classe}" href="${urlNaLingua(caminho, l)}" hreflang="${HTML_LANG[l]}" lang="${HTML_LANG[l]}" data-lingua="${l}"${l === agora ? ' aria-current="true"' : ''}>${NOME_LINGUA[l]}${l === agora ? icone('certo') : ''}</a></li>`).join('');
+  return ['pt', 'en'].map((l) => `<li><a class="${classe}" href="${urlNaLingua(caminho, l)}" hreflang="${HREFLANG[l]}" lang="${HTML_LANG[l]}" data-lingua="${l}"${l === agora ? ' aria-current="true"' : ''}>${NOME_LINGUA[l]}${l === agora ? icone('certo') : ''}</a></li>`).join('');
 }
 
 // ——— cabeçalho: a cápsula (o mesmo em todas as páginas). No computador, o menu ao meio e a língua num botão que mostra
@@ -124,6 +124,7 @@ function rodape() {
         <h2>${t('Ajuda')}</h2>
         <ul>
           <li><a href="${url('/como-encomendar/')}">${t('Como encomendar')}</a></li>
+          <li><a href="${url('/termos/')}#entregas">${t('Envios e devoluções')}</a></li>
           <li><a href="${url('/por-encomenda/')}">${t('Por encomenda')}</a></li>
           <li><a href="${url('/sobre/')}">${t('Sobre')}</a></li>
           <li><a href="${url('/contactos/')}">${t('Contactos')}</a></li>
@@ -416,7 +417,7 @@ const erro = () => `
   <div class="erro__cara">${logotipo('simbolo', { classe: 'erro__simbolo', alt: '' })}</div>
   ${cabeca(esc(ERRO.titulo), esc(ERRO.frase))}
   <a class="botao botao--principal" href="${url('/loja/')}">${t('Ir para a loja')}</a>
-  ${EN ? '' : `<p class="erro__outra" lang="en">This page doesn’t exist. <a href="${urlNaLingua('/loja/', 'en')}" hreflang="en-GB">See the shop in English</a></p>`}
+  ${EN ? '' : `<p class="erro__outra" lang="en">This page doesn’t exist. <a href="${urlNaLingua('/loja/', 'en')}" hreflang="en">See the shop in English</a></p>`}
 </div>`;
 
 export const variante = {

@@ -86,9 +86,9 @@ ${paga ? `<p>When an order can’t be paid on the site (for example, a piece tha
 ${paga
     ? `<p>Prices include VAT. On the site, the total, with the delivery costs, appears in your order before you pay, and the contract is concluded when the payment is confirmed; the confirmation reaches you by email. Payment methods: ${pagamentosHtml()}. Payment is made on Stripe’s secure page.</p>`
     : `<p>Prices include VAT. The total, with the delivery costs, comes in the summary I send you before you confirm. Payment methods: ${pagamentosHtml()}.</p>`}
-<h2>4. Delivery</h2>
+<h2 id="entregas">4. Delivery</h2>
 <p>${esc(envios)} Delivery costs: ${portesHtml()}. Delivery time: ${prazoHtml()}. You can also collect your order at the studio in Paderne, by arrangement.</p>
-<h2 id="livre-resolucao">5. Right of withdrawal</h2>
+<h2 id="livre-resolucao">5. Returns: right of withdrawal</h2>
 <p>${LIVRE_RESOLUCAO} You pay the cost of sending the goods back to me.</p>
 <p>${SEM_LIVRE_RESOLUCAO}</p>
 ${paga ? `<p>The pieces in the shop aren’t personalised, so the 14 days apply to them. The exclusion applies to pieces made from your own ideas, on the <a href="${esc(urlPorEncomenda)}">Custom orders</a> page.</p>

@@ -54,6 +54,9 @@ export const CFG = { lingua: 'pt', base: '', site: 'http://127.0.0.1:8981', prev
 export const LINGUAS = ['pt', 'en'];
 export const PREFIXO = { pt: '', en: '/en' };
 export const HTML_LANG = { pt: 'pt-PT', en: 'en-GB' };
+/** A língua no hreflang, a que o Google lê: o inglês é para quem o fala, seja de que país for. Com «en-GB», as páginas em
+ *  inglês diziam-se para o Reino Unido, para onde a loja não envia, e o Merchant Center mostrava-as em libras (26 dez 2026). */
+export const HREFLANG = { pt: 'pt-PT', en: 'en' };
 export const OG_LOCALE = { pt: 'pt_PT', en: 'en_GB' };
 export const emIngles = () => CFG.lingua === 'en';
 
