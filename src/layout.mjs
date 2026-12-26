@@ -1,6 +1,6 @@
 // O esqueleto de todas as páginas: o <head> (com as ligações à mesma página na outra língua), o cabeçalho e o rodapé.
 import { CFG, MARCA, TELEFONE_INT, esc, asset, absoluto, absolutoAsset, t, tx, HTML_LANG, HREFLANG, OG_LOCALE, PREFIXO, LINGUAS, emIngles } from './util.mjs';
-import { VERIFICACOES, ID_DA_LOJA, OUTROS_NOMES, FICHA_NO_GOOGLE } from './seo.mjs';
+import { VERIFICACOES, ID_DA_LOJA, OUTROS_NOMES, FICHA_NO_GOOGLE, PINTEREST } from './seo.mjs';
 
 /** As mesmas páginas nas duas línguas (hreflang); o português é a predefinição. A 404 não tem. */
 function alternativas(pg) {
@@ -86,7 +86,7 @@ export function ldInicio() {
       logo: absolutoAsset('/assets/marca/icone-512.png'), slogan: tx(MARCA, 'lema'), email: MARCA.email, ...(TELEFONE_INT ? { telephone: TELEFONE_INT } : {}),
       founder: { '@type': 'Person', name: MARCA.dona },
       address: { '@type': 'PostalAddress', addressLocality: 'Paderne', addressRegion: 'Faro', addressCountry: 'PT' },
-      sameAs: [`https://www.instagram.com/${MARCA.instagram}/`, `https://www.facebook.com/${MARCA.facebook}/`, FICHA_NO_GOOGLE],
+      sameAs: [`https://www.instagram.com/${MARCA.instagram}/`, `https://www.facebook.com/${MARCA.facebook}/`, PINTEREST, FICHA_NO_GOOGLE],
       hasMerchantReturnPolicy: {
         '@type': 'MerchantReturnPolicy', applicableCountry: 'PT',
         returnPolicyCategory: 'https://schema.org/MerchantReturnFiniteReturnWindow', merchantReturnDays: 14,

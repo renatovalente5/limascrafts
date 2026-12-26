@@ -22,7 +22,7 @@ import * as Portes from '../src/lib/portes.mjs';
 import { PAISES_UE } from '../src/lib/paises.mjs';
 import * as R from '../src/lib/regras.mjs';
 import { PREFIXOS_ANTIGOS, CAMINHOS_ANTIGOS } from '../src/reencaminhar.mjs';
-import { VERIFICACOES, INDEXNOW, FORA_DO_GOOGLE, OUTROS_NOMES, FICHA_NO_GOOGLE, tituloDaCategoria, tituloNoGoogle } from '../src/seo.mjs';
+import { VERIFICACOES, INDEXNOW, FORA_DO_GOOGLE, OUTROS_NOMES, FICHA_NO_GOOGLE, PINTEREST, tituloDaCategoria, tituloNoGoogle } from '../src/seo.mjs';
 
 const raiz = join(dirname(fileURLToPath(import.meta.url)), '..');
 const args = process.argv.slice(2).filter((a) => !a.startsWith('--'));
@@ -778,6 +778,7 @@ for (const p of pecas) for (const f of [...p.fotos, ...(p.opcoes?.valores || [])
       if (JSON.stringify(j?.alternateName) !== JSON.stringify(OUTROS_NOMES)) falha(e, `${q} devia dizer os outros nomes: ${OUTROS_NOMES.join(', ')}`);
     }
     if (!(loja.sameAs || []).includes(FICHA_NO_GOOGLE)) falha(e, 'a loja devia apontar para a ficha dela no Google');
+    if (!(loja.sameAs || []).includes(PINTEREST)) falha(e, 'a loja devia apontar para o Pinterest dela');
     const h1 = (paginas.get(e)?.h.match(/<h1[\s\S]*?<\/h1>/)?.[0] || '').replace(/<[^>]+>/g, '').replace(/&#39;|&#x27;|&apos;/g, "'");
     if (!h1.startsWith(MARCA.nome)) falha(e, `o título da página inicial devia começar pelo nome da loja (é «${h1.slice(0, 60)}»)`);
     if ((loja.telephone || '') !== TEL_DA_LOJA) falha(e, 'a loja devia ter nos dados estruturados o telefone do content/marca.json');

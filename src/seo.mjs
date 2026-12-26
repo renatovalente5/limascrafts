@@ -60,3 +60,6 @@ export const OUTROS_NOMES = Object.freeze(['Limas Crafts', 'LimasCrafts', 'Limas
 
 /** A ficha dela no Google (o Perfil da Empresa, criado a 26 dez 2026): diz ao Google que a ficha e o site são a mesma loja. */
 export const FICHA_NO_GOOGLE = 'https://www.google.com/maps?cid=984555895715397684';
+
+/** O Pinterest dela, que o Google mostra quando se procura a loja. Aponta para o site desde 26 dez 2026 (antes ia para a Etsy). */
+export const PINTEREST = 'https://www.pinterest.com/coryamor/';
