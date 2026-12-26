@@ -14,6 +14,7 @@ import {
 } from './conteudo.mjs';
 import { enquadramentoDe } from './lib/regras.mjs';
 import { cartaoPeca, formularioPeca, fichaEsgotada, miolosDoPedido, formularioEncomenda, etiquetaUnica } from './partes.mjs';
+import { assinatura } from './assinatura-r-digital.mjs';
 
 const EN = emIngles();
 const MENU = [
@@ -144,6 +145,7 @@ function rodape() {
       <span class="rodape__legais"><a href="${url('/termos/')}">${t('Termos')}</a><a href="${url('/privacidade/')}">${t('Privacidade')}</a>${livro()}</span>
     </div>
   </div>
+  ${assinatura({ lingua: emIngles() ? 'en' : 'pt' })}
 </footer>`;
 }
 

@@ -594,6 +594,7 @@ label > .rotulo ~ :is(input, select, textarea) { scroll-margin-top: 36px; }
 .rodape__copy { white-space: nowrap; }
 .rodape__legais { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 6px 18px; text-align: right; }
 .rodape__legais a { color: var(--suave); text-decoration: none; }
+.assinatura-rd { color: var(--suave); font-size: 14.5px; }
 .rodape__legais a:hover { text-decoration: underline; }
 @media (max-width: 760px) {
   .rodape__colunas { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 28px 16px; }

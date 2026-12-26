@@ -14,6 +14,7 @@ import { join, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import vm from 'node:vm';
 import { procurarFrasesProibidas, BOTAO_ENCOMENDA } from '../legal-comum/index.mjs';
+import { conferirAssinatura } from '../src/assinatura-r-digital.mjs';
 import {
   traduzCaminho, HTML_LANG, PREFIXO, MARCA, pecas, pecasDe, aVenda, categorias, IMAGENS, esgotada, reencaminhamentosDasEscondidas, reencaminhamentosDasCategorias, todasAsCategorias, PORTES, esc,
 } from '../src/util.mjs';
@@ -283,6 +284,7 @@ for (const [e, { f, h }] of paginas) {
   if (R.RE_TELEFONE.test(semTelefone.join(' '))) falha(f, 'número de telefone escrito à vista que não é o da loja');
   for (const [, href] of h.matchAll(/href="tel:([^"]*)"/g)) if (!TEL_DA_LOJA || href !== TEL_DA_LOJA) falha(f, 'ligação de chamada que não é para o telefone da loja');
   if (!/href="https:\/\/www\.livroreclamacoes\.pt\//.test(h)) falha(f, 'sem a ligação ao Livro de Reclamações no rodapé');
+  for (const e of conferirAssinatura(h)) falha(f, e);
   if (!/data-pedido-contador/.test(h)) falha(f, 'o cabeçalho não tem o contador do pedido');
   if (/(gerad[oa]s? (por|com) (IA|inteligência artificial)|AI[- ]generated)/i.test(doSite)) falha(f, 'menção a imagens de IA');
   if (final && /por-confirmar/.test(h)) falha(f, 'ainda tem «[por confirmar]» (não pode ir para o ar assim)');
