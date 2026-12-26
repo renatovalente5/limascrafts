@@ -113,7 +113,7 @@ ${NOTA}
 ${identificacao()}
 <h2>What data and what for</h2>
 <ul>
-  <li><strong>Messages and orders:</strong> your name, your contact details and what you write to me by email, on Instagram or on Facebook, so that I can reply and handle the order (12 months).</li>
+  <li><strong>Messages and orders:</strong> your name, your contact details and what you write to me by email, on Instagram or on Facebook, so that I can reply and handle the order. I keep these messages for as long as I need them for that.</li>
 ${paga ? `  <li><strong>Orders:</strong> name, email, phone number, delivery address and tax number (NIF, if you give it), kept for the order, to send and invoice it (performance of the contract and tax obligations). Orders are kept for 10 years, as tax law requires.</li>
   <li><strong>Payments:</strong> you pay on Stripe’s secure page (card, MB WAY or Multibanco); I don’t see your card details.</li>` : `  <li><strong>Orders:</strong> name, delivery address, contact details and tax number (NIF, if you give it), to send and invoice the order (performance of the contract and tax obligations). Orders are kept for 10 years, as tax law requires.</li>`}
   <li><strong>This site</strong> doesn’t use cookies. To know how many visits it gets, I count the pages viewed on the site itself, without storing anything in your browser or your IP address: only the page, where the visit came from (for example, Google) and the country (legitimate interest). Your order is kept only in your browser (local storage), so that you don’t lose it between pages; nothing reaches me until you ${paga ? 'place the order' : 'send it'}.</li>
