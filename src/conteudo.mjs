@@ -5,7 +5,7 @@
 // Este módulo lê a língua da construção (CFG.lingua) quando é carregado: o build.mjs corre uma vez por língua.
 import {
   COMO_SE_FAZ_A_ENCOMENDA, BOTAO_ENCOMENDA, LIVRE_RESOLUCAO, SEM_LIVRE_RESOLUCAO_PERSONALIZADO, FORMULARIO_LIVRE_RESOLUCAO, formularioLivreResolucao, textoGarantia,
-  ralHtml, destinatariosHtml, direitosHtml, LIVRO_URL, livroReclamacoes,
+  ralHtml, destinatariosHtml, direitosHtml, avisoDe, LIVRO_URL, livroReclamacoes,
 } from '../legal-comum/index.mjs';
 import { MARCA, TELEFONE_INT, CFG, PORTES, esc, euros, url, porConfirmar, mailto, instagramUrl, instagramDm, facebookUrl, icone, emIngles, tx } from './util.mjs';
 import { termosEn, privacidadeEn } from './legal-en.mjs';
@@ -84,6 +84,30 @@ export const LINHAS_DA_FICHA = EN ? [
   { icone: 'mao', html: 'Feita à mão: pode ter pequenas diferenças da fotografia' },
 ];
 
+// ——— Em letra pequena, no fim da ficha (27 dez 2026): os 14 dias para desistir (DL 24/2014, art. 4.º), quem faz a peça,
+// com a morada e o email, e o aviso de segurança das que levam chama ou incenso e das que são para o quarto de uma criança
+// (Regulamento (UE) 2023/988, art. 19.º). O aviso segue a categoria e as palavras da Clarisa: uma peça nova já o traz.
+/** As chaves dos avisos da legal-comum que uma peça pede; [] se nenhuma. */
+export function avisosDaPeca(p) {
+  const t = `${p.nome || ''} ${p.frase || ''}`;
+  const chama = (p.categorias || []).includes('casticais') || /casti[çc]a(l|is)\b|queimador|suporte para (uma )?velas?\b/i.test(t);
+  const incenso = !chama && ((p.categorias || []).includes('incenso') || /\bincenso/i.test(t));
+  return [chama && 'chama', incenso && 'incenso', /\bcrianças?\b/i.test(t) && 'decoracao-infantil'].filter(Boolean);
+}
+/** Um relógio traz pilha: diz-se onde se entregam quando já não servirem (DL 152-D/2017). */
+const PILHA = /\bpilhas?\b/i;
+export function letraPequena(p) {
+  const avisos = avisosDaPeca(p);
+  const quem = [esc(MARCA.nome), valor(e.morada, EN ? 'address' : 'morada'), esc(MARCA.email)].join(' · ');
+  const devolver = url('/termos/#livre-resolucao');
+  return `<div class="compra__letra">
+    <p>${EN ? `You have 14 days to withdraw from the purchase. <a href="${devolver}">Learn more</a>` : `Tem 14 dias para desistir da compra. <a href="${devolver}">Saber mais</a>`}</p>
+    <p>${EN ? 'Made by:' : 'Peça feita por:'} ${quem}</p>${avisos.length ? `
+    <p><strong>${EN ? 'Warning:' : 'Atenção:'}</strong> ${esc(avisoDe(avisos, { lingua: EN ? 'en' : 'pt' }))}</p>` : ''}${PILHA.test(p.frase || '') ? `
+    <p>${EN ? 'When the clock or the battery no longer works, take it to a collection point, not to the household waste.' : 'Quando o relógio ou a pilha já não servirem, entregue-os num ponto de recolha: não vão para o lixo comum.'}</p>` : ''}
+  </div>`;
+}
+
 export const ENCOMENDAR = EN ? {
   titulo: 'How to order',
   frase: 'Choose the pieces, add them to your order and send it to me by email or on Instagram. I’ll reply with the total, the shipping costs and how to pay.',
@@ -142,19 +166,19 @@ const naVozDela = (texto, trocas) => trocas.reduce((r, [de, para]) => {
 }, texto);
 // Os passos da legal-comum com os emails como são (worker/encomendas/email.js): sem anexos, a confirmação chega quando o
 // pagamento é confirmado, com o resumo, a frase dos 14 dias e a ligação para os Termos (como na Chama & Calma).
-const AVISO_DOS_EMAILS = /Recebe logo um aviso de receção por email e, até [^<]*? a confirmação da encomenda com as condições inteiras em anexo\./;
+const LINGUAS_DO_CONTRATO = ['português', 'inglês'];
 const COMO_SE_ENCOMENDA_NO_SITE = () => {
-  const h = COMO_SE_FAZ_A_ENCOMENDA({ canal: 'site', pagamentos: [meiosPorExtenso('pt')], urlTermos: url('/termos/'), classe: 'passos-legais' });
-  const aviso = h.match(AVISO_DOS_EMAILS);
-  if (!aviso) throw new Error('legal-comum: a frase dos emails em «Como se faz a encomenda» mudou; rever src/conteudo.mjs');
+  const h = COMO_SE_FAZ_A_ENCOMENDA({
+    canal: 'site', pagamentos: [meiosPorExtenso('pt')], linguas: LINGUAS_DO_CONTRATO, urlTermos: url('/termos/'), classe: 'passos-legais',
+    confirmacaoTexto: 'Assim que o pagamento é confirmado, recebe por email a confirmação da encomenda, com o resumo, o prazo de desistência e a ligação para estes termos e condições.',
+  });
   return naVozDela(h, [
     ['Escolhe os artigos e junta-os ao carrinho.', 'Escolha as peças e junte-as ao pedido.'], ['vê o resumo', 'veja o resumo'],
     [`A encomenda fica feita quando carrega em «${BOTAO_ENCOMENDA}».`, `A encomenda fica feita quando carrega em «${BOTAO_ENCOMENDA}» e o pagamento é confirmado.`],
-    [aviso[0], 'Assim que o pagamento é confirmado, recebe por email a confirmação da encomenda, com o resumo, o prazo de desistência e a ligação para estes termos e condições.'],
     ['Guardamos a encomenda', 'Guardo a encomenda'], ['pode pedir-nos uma cópia', 'pode pedir-me uma cópia'],
   ]);
 };
-ENCOMENDAR.legal = () => (PAGA ? COMO_SE_ENCOMENDA_NO_SITE() : naVozDela(COMO_SE_FAZ_A_ENCOMENDA({ canal: 'email', pagamentos: PAGAMENTOS, urlTermos: url('/termos/'), classe: 'passos-legais' }), [
+ENCOMENDAR.legal = () => (PAGA ? COMO_SE_ENCOMENDA_NO_SITE() : naVozDela(COMO_SE_FAZ_A_ENCOMENDA({ canal: 'email', pagamentos: PAGAMENTOS, linguas: LINGUAS_DO_CONTRATO, urlTermos: url('/termos/'), classe: 'passos-legais' }), [
   ['Diz-nos por email', 'Diga-me por email'], ['vê o resumo', 'veja o resumo'], ['o resumo que lhe enviamos', 'o resumo que lhe envio'],
   ['Guardamos a encomenda', 'Guardo a encomenda'], ['pode pedir-nos uma cópia', 'pode pedir-me uma cópia'],
 ]));
@@ -231,8 +255,8 @@ ${identificacao()}
 ${ENCOMENDAR.legal()}
 ${PAGA ? `<p>Quando um pedido não se pode pagar no site (por exemplo, uma peça ainda sem peso) ou é uma encomenda personalizada, segue por email ou pelo Instagram: respondo com o total, os portes e a forma de pagamento, e a encomenda só fica feita quando a confirmar.</p>\n` : ''}<h2>3. Preços e pagamento</h2>
 ${PAGA
-    ? `<p>Os preços incluem IVA. No site, o total, com os portes, aparece no pedido antes de pagar, e o contrato fica feito quando o pagamento é confirmado; a confirmação chega-lhe por email. Formas de pagamento: ${pagamentosHtml()}. O pagamento faz-se na página segura da Stripe.</p>`
-    : `<p>Os preços incluem IVA. O total, com os portes, vem no resumo que lhe envio antes de confirmar. Formas de pagamento: ${pagamentosHtml()}.</p>`}
+    ? `<p>Os preços são finais, com os impostos incluídos. No site, o total, com os portes, aparece no pedido antes de pagar, e o contrato fica feito quando o pagamento é confirmado; a confirmação chega-lhe por email. Formas de pagamento: ${pagamentosHtml()}. O pagamento faz-se na página segura da Stripe.</p>`
+    : `<p>Os preços são finais, com os impostos incluídos. O total, com os portes, vem no resumo que lhe envio antes de confirmar. Formas de pagamento: ${pagamentosHtml()}.</p>`}
 <h2 id="entregas">4. Entregas</h2>
 <p>${esc(MARCA.envios)} Portes: ${portesHtml()}. Prazo: ${prazoHtml()}. Também pode levantar a encomenda no atelier, em Paderne, combinando antes.</p>
 <h2 id="livre-resolucao">5. Devoluções: direito de livre resolução</h2>
@@ -249,11 +273,13 @@ ${ralHtml({ ambito: 'nacional' })}
 };
 
 // A Cloudflare aloja o site (desde 14 dez 2026, o Worker limascrafts-site), tem o DNS e o Worker das encomendas (worker/encomendas): guarda as encomendas feitas no site e manda os
-// emails delas (Email Sending). Esta finalidade a legal-comum ainda não tem; entra pela linha do DNS, como na Chama & Calma.
+// emails delas (Email Sending). A contagem das visitas (worker/encomendas/visitas.js) junta-se à linha dela.
+const DE_SEMPRE = { alojamento: 'cloudflare', dns: 'cloudflare', email: 'google', instagram: true, facebookPage: true, faturas: true, manutencao: { nome: 'R-Digital' } };
 const destinatariosDaCompra = () => {
-  const h = destinatariosHtml({ alojamento: 'cloudflare', dns: 'cloudflare', email: 'google', pagamentos: ['stripe'], instagram: true, facebookPage: true }, { formato: 'lista' });
-  if (!h.includes('DNS do domínio.')) throw new Error('legal-comum: a linha da Cloudflare mudou; rever src/conteudo.mjs');
-  return h.replace('DNS do domínio.', 'DNS do domínio; guardar as encomendas feitas no site e enviar os emails delas; contar as visitas ao site, sem cookies.');
+  const h = destinatariosHtml({ ...DE_SEMPRE, encomendas: 'cloudflare', pagamentos: ['stripe'] }, { formato: 'lista' });
+  const emails = 'enviar os emails delas.';
+  if (!h.includes(emails)) throw new Error('legal-comum: a linha da Cloudflare mudou; rever src/conteudo.mjs');
+  return h.replace(emails, 'enviar os emails delas; contar as visitas ao site, sem cookies.');
 };
 const PRIVACIDADE_PT = {
   titulo: 'Política de privacidade',
@@ -264,12 +290,12 @@ ${identificacao()}
 <h2>Que dados e para quê</h2>
 <ul>
   <li><strong>Mensagens e pedidos:</strong> o nome, o contacto e o que me escreve por email, no Instagram ou no Facebook${TELEFONE_INT ? ', ou me diz por telefone' : ''}, para responder e tratar da encomenda. Guardo estas mensagens enquanto fizerem falta para isso.</li>
-${PAGA ? `  <li><strong>Encomendas:</strong> nome, email, telefone, morada de entrega e NIF (se o der), guardados para a encomenda, para a enviar e faturar (execução do contrato e obrigações fiscais). As encomendas ficam guardadas 10 anos, como a lei fiscal obriga.</li>
-  <li><strong>Pagamentos:</strong> fazem-se na página segura da Stripe (cartão, MB WAY ou Multibanco); eu não vejo os dados do cartão.</li>` : `  <li><strong>Encomendas:</strong> nome, morada de entrega, contacto e NIF (se o der), para enviar e faturar a encomenda (execução do contrato e obrigações fiscais). As encomendas ficam guardadas 10 anos, como a lei fiscal obriga.</li>`}
+${PAGA ? `  <li><strong>Encomendas:</strong> nome, email, telefone, morada de entrega e NIF (se o der), guardados para a encomenda, para a enviar e faturar (execução do contrato e obrigações fiscais). As encomendas ficam guardadas o tempo que a lei obriga; as faturas, 10 anos.</li>
+  <li><strong>Pagamentos:</strong> fazem-se na página segura da Stripe (cartão, MB WAY ou Multibanco); eu não vejo os dados do cartão.</li>` : `  <li><strong>Encomendas:</strong> nome, morada de entrega, contacto e NIF (se o der), para enviar e faturar a encomenda (execução do contrato e obrigações fiscais). As encomendas ficam guardadas o tempo que a lei obriga; as faturas, 10 anos.</li>`}
   <li><strong>Este site</strong> não usa cookies. Para saber quantas visitas tem, conto as páginas vistas no próprio site, sem guardar nada no seu browser nem o endereço IP: só a página, de onde veio a visita (por exemplo, do Google) e o país (interesse legítimo). O pedido fica guardado só no seu browser (armazenamento local), para não se perder de página para página; não me chega nada até ${PAGA ? 'encomendar' : 'o enviar'}.</li>
 </ul>
 <h2>A quem os dou</h2>
-${naVozDela(PAGA ? destinatariosDaCompra() : destinatariosHtml({ alojamento: 'cloudflare', dns: 'cloudflare', email: 'google', instagram: true, facebookPage: true }, { formato: 'lista' }), [['os emails que nos envia', 'os emails que me envia']])}
+${naVozDela(PAGA ? destinatariosDaCompra() : destinatariosHtml(DE_SEMPRE, { formato: 'lista' }), [['os emails que nos envia', 'os emails que me envia']])}
 <p>Para as entregas, o nome e a morada seguem para a transportadora ou para os CTT — Correios de Portugal.</p>
 <h2>Os seus direitos</h2>
 ${naVozDela(direitosHtml({ email: MARCA.email }), [['Respondemos no prazo', 'Respondo no prazo'], ['os dados que nos deu', 'os dados que me deu'], ['no nosso interesse legítimo', 'no meu interesse legítimo'],

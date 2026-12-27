@@ -1,18 +1,18 @@
 // As páginas legais em inglês (inglês britânico, «you»; quem vende fala na 1.ª pessoa, como no português): os termos e a
 // privacidade. São o texto português de src/conteudo.mjs e da legal-comum, traduzido, com as mesmas condições.
-// Prevalece o português: cada página abre com a nota. Adaptado das páginas inglesas da Franja Kids (src/legal/en.mjs).
+// Se as duas versões forem diferentes, vale a mais favorável ao cliente: cada página abre com a nota (27 dez 2026). Adaptado das páginas inglesas da Franja Kids (src/legal/en.mjs).
 // - O formulário de livre resolução é o modelo oficial em inglês da Diretiva 2011/83/UE (anexo I, B).
 // - Os nomes das leis e das entidades portuguesas ficam em português, com uma explicação curta onde ajuda.
 // QUANDO O PORTUGUÊS MUDAR (conteudo.mjs ou uma legal-comum nova), rever esta página.
 import { ralHtml, LIVRO_URL, CNPD_URL } from '../legal-comum/index.mjs';
 import { esc, MARCA, TELEFONE_INT, porConfirmar } from './util.mjs';
 
-const NOTA = '<p class="aviso-legal">In case of any discrepancy, the Portuguese version prevails.</p>';
+const NOTA = '<p class="aviso-legal">If the language versions ever differ, the one more favourable to you applies.</p>';
 
 const LIVRE_RESOLUCAO = 'You have 14 days to withdraw from the purchase, counting from the day you receive the goods. To withdraw, tell me by email or send the withdrawal form; return the goods within 14 days and I will refund everything, including the standard delivery costs, within 14 days and using the same means of payment (Decreto-Lei n.º 24/2014, Articles 10 to 13).';
-const SEM_LIVRE_RESOLUCAO = 'There is no right of withdrawal for items made to your specifications or clearly personalised — with your name, a text, a photograph, a drawing or your own measurements (Decreto-Lei n.º 24/2014, Article 17(1)). Choosing a colour or a model from the catalogue is not personalisation: in those cases you have the 14 days.';
+const SEM_LIVRE_RESOLUCAO = 'There is no right of withdrawal for items made to your specifications or clearly personalised — with your name, a text, a photograph, a drawing or your own measurements (Decreto-Lei n.º 24/2014, Article 17(1)). Choosing a colour, a size or a model from the catalogue is not personalisation: in those cases you have the 14 days.';
 const GARANTIA = 'Goods have a legal guarantee of 3 years from delivery (Decreto-Lei n.º 84/2021). During the first 2 years, a defect is presumed to have already existed at the time of delivery. Each repair adds 6 months to the guarantee of the repaired item.';
-const FEITO_A_MAO = 'The natural variations of the material and of handwork are described on the page of each piece. This does not affect the legal guarantee.';
+const FEITO_A_MAO = 'What is made by hand can vary a little from piece to piece, in colour, size or finish. This does not affect the legal guarantee.';
 
 const FORMULARIO = (vendedor) => `Withdrawal form
 (complete and return this form only if you wish to withdraw from the contract)
@@ -43,6 +43,8 @@ const DESTINATARIOS = (paga) => `<ul class="destinatarios">
 <li><strong>Google LLC (EU contracting party: Google Ireland Ltd.)</strong> (USA / Ireland) — mailbox (Gmail): the emails you send me and my replies. ${DPF}</li>${paga ? `
 <li><strong>Stripe Payments Europe, Ltd. (Ireland) and Stripe, LLC (USA)</strong> (Ireland / USA) — online payments (your payment details go directly to Stripe). ${DPF}</li>` : ''}
 <li><strong>Meta Platforms, Inc. (EU contracting party: Meta Platforms Ireland Ltd.)</strong> (USA / Ireland) — Instagram and Facebook messages, and the statistics of the Instagram profile and the Facebook page (joint controllership for ‘Page Insights’). ${DPF}</li>
+<li><strong>Autoridade Tributária e Aduaneira</strong> (Portugal) — invoice details, as the law requires (it is the Portuguese tax authority). No transfer: the data stays in the European Union.</li>
+<li><strong>R-Digital</strong> (Portugal) — maintenance of the site and the back office, as a processor (GDPR, Article 28). No transfer: the data stays in the European Union.</li>
 </ul>`;
 
 const direitos = (email) => `<div class="direitos">
@@ -72,20 +74,20 @@ ${identificacao()}
 <h2>2. How to place an order</h2>
 <ol class="passos-legais" lang="en">
 ${paga ? `<li>Choose the pieces and add them to your order.</li>
-<li>Before confirming, you see a summary with the items, the quantities, the total price including VAT and the delivery costs, and you can correct any error.</li>
+<li>Before confirming, you see a summary with the items, the quantities, the total price, with taxes, and the delivery costs, and you can correct any error.</li>
 <li>The order is placed when you click “Order and pay” and the payment is confirmed. You can pay by ${pagamentosHtml()}.</li>
 <li>As soon as the payment is confirmed, you receive the order confirmation by email, with the summary, the withdrawal period and a link to these terms and conditions.</li>` : `<li>Tell me by email the items you want (name, quantity and, where applicable, the options) — the site writes the message for you from your order.</li>
-<li>Before confirming, you see a summary with the items, the quantities, the total price including VAT and the delivery costs, and you can correct any error.</li>
-<li>The order is placed when you confirm, by email, the summary I send you with the items, the total including VAT and the payment method.</li>
-<li>You immediately receive an acknowledgement of receipt by email and, within 5 days and always before delivery, the order confirmation with the full conditions attached.</li>`}
-<li>The contract is concluded in Portuguese or English. I keep the order and the confirmation for 10 years, and you can ask me for a copy at any time.</li>
+<li>Before confirming, you see a summary with the items, the quantities, the total price, with taxes, and the delivery costs, and you can correct any error.</li>
+<li>The order is placed when you confirm, by email, the summary I send you with the items, the total with taxes and the payment method.</li>
+<li>The summary and the link to these conditions stay in the emails we exchange: keep them.</li>`}
+<li>The contract is concluded in Portuguese or English. I keep the order and the confirmation for as long as the law requires, and you can ask me for a copy at any time.</li>
 <li>The general terms and conditions can be saved and printed: <a href="${esc(urlTermos)}">general terms and conditions</a>.</li>
 </ol>
 ${paga ? `<p>When an order can’t be paid on the site (for example, a piece that has no weight yet) or is a personalised order, it goes by email or Instagram: I reply with the total, the shipping and how to pay, and the order is only made once I confirm it.</p>
 ` : ''}<h2>3. Prices and payment</h2>
 ${paga
-    ? `<p>Prices include VAT. On the site, the total, with the delivery costs, appears in your order before you pay, and the contract is concluded when the payment is confirmed; the confirmation reaches you by email. Payment methods: ${pagamentosHtml()}. Payment is made on Stripe’s secure page.</p>`
-    : `<p>Prices include VAT. The total, with the delivery costs, comes in the summary I send you before you confirm. Payment methods: ${pagamentosHtml()}.</p>`}
+    ? `<p>Prices are final, with taxes included. On the site, the total, with the delivery costs, appears in your order before you pay, and the contract is concluded when the payment is confirmed; the confirmation reaches you by email. Payment methods: ${pagamentosHtml()}. Payment is made on Stripe’s secure page.</p>`
+    : `<p>Prices are final, with taxes included. The total, with the delivery costs, comes in the summary I send you before you confirm. Payment methods: ${pagamentosHtml()}.</p>`}
 <h2 id="entregas">4. Delivery</h2>
 <p>${esc(envios)} Delivery costs: ${portesHtml()}. Delivery time: ${prazoHtml()}. You can also collect your order at the studio in Paderne, by arrangement.</p>
 <h2 id="livre-resolucao">5. Returns: right of withdrawal</h2>
@@ -114,8 +116,8 @@ ${identificacao()}
 <h2>What data and what for</h2>
 <ul>
   <li><strong>Messages and orders:</strong> your name, your contact details and what you write to me by email, on Instagram or on Facebook${TELEFONE_INT ? ', or tell me by phone' : ''}, so that I can reply and handle the order. I keep these messages for as long as I need them for that.</li>
-${paga ? `  <li><strong>Orders:</strong> name, email, phone number, delivery address and tax number (NIF, if you give it), kept for the order, to send and invoice it (performance of the contract and tax obligations). Orders are kept for 10 years, as tax law requires.</li>
-  <li><strong>Payments:</strong> you pay on Stripe’s secure page (card, MB WAY or Multibanco); I don’t see your card details.</li>` : `  <li><strong>Orders:</strong> name, delivery address, contact details and tax number (NIF, if you give it), to send and invoice the order (performance of the contract and tax obligations). Orders are kept for 10 years, as tax law requires.</li>`}
+${paga ? `  <li><strong>Orders:</strong> name, email, phone number, delivery address and tax number (NIF, if you give it), kept for the order, to send and invoice it (performance of the contract and tax obligations). Orders are kept for as long as the law requires; invoices, for 10 years.</li>
+  <li><strong>Payments:</strong> you pay on Stripe’s secure page (card, MB WAY or Multibanco); I don’t see your card details.</li>` : `  <li><strong>Orders:</strong> name, delivery address, contact details and tax number (NIF, if you give it), to send and invoice the order (performance of the contract and tax obligations). Orders are kept for as long as the law requires; invoices, for 10 years.</li>`}
   <li><strong>This site</strong> doesn’t use cookies. To know how many visits it gets, I count the pages viewed on the site itself, without storing anything in your browser or your IP address: only the page, where the visit came from (for example, Google) and the country (legitimate interest). Your order is kept only in your browser (local storage), so that you don’t lose it between pages; nothing reaches me until you ${paga ? 'place the order' : 'send it'}.</li>
 </ul>
 <h2>Who I share it with</h2>

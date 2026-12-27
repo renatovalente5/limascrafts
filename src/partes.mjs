@@ -5,7 +5,7 @@ import {
   MARCA, CFG, esc, url, foto, fotoUrl, preco, precoTexto, icone, categoriaDa, maximoDe, pecasDe, urlPeca, altPeca, mailPeca, t, tx,
   esgotada, mailVoltaAFazer, PORTES, emIngles, asset,
 } from './util.mjs';
-import { LINHAS_DA_FICHA } from './conteudo.mjs';
+import { LINHAS_DA_FICHA, letraPequena } from './conteudo.mjs';
 import { BOTAO_ENCOMENDA } from '../legal-comum/index.mjs';
 import { PAISES_UE } from './lib/paises.mjs';
 
@@ -53,6 +53,7 @@ export function formularioPeca(p, { classe = 'compra' } = {}) {
     ${LINHAS_DA_FICHA.map((l) => `<li>${icone(l.icone)}<span>${l.html}</span></li>`).join('\n    ')}
   </ul>
   <p class="${classe}__pergunta"><a href="${esc(mailPeca(p))}">${icone('email')} ${t('Perguntar sobre esta peça')}</a></p>
+  ${letraPequena(p)}
 </form>`;
 }
 

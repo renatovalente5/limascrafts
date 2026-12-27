@@ -502,6 +502,34 @@ for (const [f, { h }] of paginas) {
     if (/href="[^"]*\/(encomenda|order-status)\/"/.test(menu)) falha(e, 'a página da encomenda não entra no menu');
   }
 }
+// ——— 27 dez 2026: cada ficha à venda diz os 14 dias, quem faz a peça (com a morada e o email) e, nas que levam chama ou
+// incenso, o aviso; e as páginas legais só o que acontece (sem «10 anos» de encomendas guardadas, com todos os que recebem os
+// dados, e o inglês igual ao português). ———
+{
+  const limpo = (h) => h.replace(/<(script|style)\b[\s\S]*?<\/\1>/g, ' ').replace(/<[^>]+>/g, ' ').replace(/&#39;|&#x27;/g, "'").replace(/&quot;/g, '"').replace(/&amp;/g, '&').replace(/\s+/g, ' ');
+  const le = (c, l) => { const e = traduzCaminho(c, l); return [e, limpo(paginas.get(e)?.h || '')]; };
+  const T = {
+    pt: { dias: 'Tem 14 dias para desistir da compra.', quem: `Peça feita por: ${MARCA.nome} · `, aviso: /Atenção: .*nunca sem ninguém a ver\./ },
+    en: { dias: 'You have 14 days to withdraw from the purchase.', quem: `Made by: ${MARCA.nome} · `, aviso: /Warning: .*never unattended\./ },
+  };
+  for (const p of pecas) for (const l of ['pt', 'en']) {
+    const [e, x] = le(`/pecas/${p.id}/`, l);
+    if (esgotada(p)) continue;
+    if (!x.includes(T[l].dias)) falha(e, 'a ficha não diz os 14 dias para desistir');
+    if (!x.includes(T[l].quem) || !x.includes(`${MARCA.empresa.morada} · ${MARCA.email}`)) falha(e, 'a ficha não diz quem faz a peça, com a morada e o email');
+    const chama = (p.categorias || []).some((c) => c === 'casticais' || c === 'incenso');
+    if (chama && !T[l].aviso.test(x)) falha(e, 'leva chama ou incenso, e a ficha não traz o aviso');
+  }
+  const [et, termos] = le('/termos/', 'pt'); const [eti, terms] = le('/termos/', 'en');
+  const [ep, priv] = le('/privacidade/', 'pt'); const [epi, privacy] = le('/privacidade/', 'en');
+  for (const [e, x] of [[et, termos], [eti, terms]]) if (/durante 10 anos|for 10 years|incluem IVA|include VAT/.test(x)) falha(e, 'ainda diz o que o site não cumpre («10 anos») ou o que pode não ser verdade («IVA»)');
+  if (!/O contrato é feito em português ou inglês\./.test(termos)) falha(et, 'a língua do contrato não é a mesma da versão inglesa');
+  if (/Portuguese version prevails/.test(terms + privacy) || !/more favourable to you applies/.test(terms)) falha(eti, 'entre as duas línguas, vale a mais favorável ao cliente');
+  if (!/a size or a model/.test(terms)) falha(eti, 'falta o tamanho no que não é personalização');
+  for (const f of ['Autoridade Tributária', 'manutenção do site e dos painéis', 'as faturas, 10 anos']) if (!priv.includes(f)) falha(ep, `falta «${f}»`);
+  for (const f of ['Autoridade Tributária', 'maintenance of the site and the back office', 'invoices, for 10 years']) if (!privacy.includes(f)) falha(epi, `falta «${f}»`);
+  for (const l of ['en']) { const [e, x] = le('/', l); if (/abre numa nova janela/.test(x)) falha(e, 'o rodapé inglês ainda tem português'); }
+}
 // ——— os textos da compra no site (Tarefa 15): com o Worker das encomendas, os Termos, a Privacidade, o rodapé, a descrição
 // da loja e o «Como encomendar» dizem que se compra e paga no site; sem ele, são os de sempre (o canal «email»). ———
 {
