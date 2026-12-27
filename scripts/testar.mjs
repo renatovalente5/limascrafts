@@ -504,22 +504,25 @@ for (const [f, { h }] of paginas) {
 }
 // ——— 27 dez 2026: cada ficha à venda diz os 14 dias, quem faz a peça (com a morada e o email) e, nas que levam chama ou
 // incenso, o aviso; e as páginas legais só o que acontece (sem «10 anos» de encomendas guardadas, com todos os que recebem os
-// dados, e o inglês igual ao português). ———
+// dados, e o inglês igual ao português). Na ficha, lê-se só o que o código escreve (compra__letra e compra__linhas): o que a
+// Clarisa grave no painel não pára aqui a publicação. ———
 {
   const limpo = (h) => h.replace(/<(script|style)\b[\s\S]*?<\/\1>/g, ' ').replace(/<[^>]+>/g, ' ').replace(/&#39;|&#x27;/g, "'").replace(/&quot;/g, '"').replace(/&amp;/g, '&').replace(/\s+/g, ' ');
   const le = (c, l) => { const e = traduzCaminho(c, l); return [e, limpo(paginas.get(e)?.h || '')]; };
   const T = {
-    pt: { dias: 'Tem 14 dias para desistir da compra.', quem: `Peça feita por: ${MARCA.nome} · `, aviso: /Atenção: .*nunca sem ninguém a ver\./ },
-    en: { dias: 'You have 14 days to withdraw from the purchase.', quem: `Made by: ${MARCA.nome} · `, aviso: /Warning: .*never unattended\./ },
+    pt: { dias: 'Tem 14 dias para desistir da compra.', quem: 'Peça feita por:', aviso: /Atenção: .*nunca sem ninguém a ver\./, diferente: /pode ter pequenas diferenças da fotografia/ },
+    en: { dias: 'You have 14 days to withdraw from the purchase.', quem: 'Made by:', aviso: /Warning: .*never unattended\./, diferente: /may differ slightly from the photo/ },
   };
+  const { avisosDaPeca } = await import('../src/conteudo.mjs');
+  const quemFaz = limpo([MARCA.nome, MARCA.empresa.morada, MARCA.email].map((v) => esc(String(v ?? '').trim())).join(' · ')).trim();
   for (const p of pecas) for (const l of ['pt', 'en']) {
-    const [e, x] = le(`/pecas/${p.id}/`, l);
     if (esgotada(p)) continue;
-    if (!x.includes(T[l].dias)) falha(e, 'a ficha não diz os 14 dias para desistir');
-    if (!x.includes(T[l].quem) || !x.includes(`${MARCA.empresa.morada} · ${MARCA.email}`)) falha(e, 'a ficha não diz quem faz a peça, com a morada e o email');
-    if (/pode ter pequenas diferenças da fotografia|may differ slightly from the photo/.test(x) !== !p.unica) falha(e, 'só uma peça que se volta a fazer pode ser diferente da fotografia');
-    const chama = (p.categorias || []).some((c) => c === 'casticais' || c === 'incenso');
-    if (chama && !T[l].aviso.test(x)) falha(e, 'leva chama ou incenso, e a ficha não traz o aviso');
+    const e = traduzCaminho(`/pecas/${p.id}/`, l), h = paginas.get(e)?.h || '';
+    const letra = limpo(h.match(/<div class="compra__letra">([\s\S]*?)<\/div>/)?.[1] || ''), linhas = limpo(h.match(/<ul class="compra__linhas">([\s\S]*?)<\/ul>/)?.[1] || '');
+    if (!letra.includes(T[l].dias)) falha(e, 'a ficha não diz os 14 dias para desistir');
+    if (!letra.includes(`${T[l].quem} ${quemFaz}`)) falha(e, 'a ficha não diz quem faz a peça, com a morada e o email');
+    if (T[l].diferente.test(linhas) !== !p.unica) falha(e, 'só uma peça que se volta a fazer pode ser diferente da fotografia');
+    if (avisosDaPeca(p).some((a) => a !== 'decoracao-infantil') && !T[l].aviso.test(letra)) falha(e, 'leva chama ou incenso, e a ficha não traz o aviso');
   }
   const [et, termos] = le('/termos/', 'pt'); const [eti, terms] = le('/termos/', 'en');
   const [ep, priv] = le('/privacidade/', 'pt'); const [epi, privacy] = le('/privacidade/', 'en');
