@@ -75,14 +75,15 @@ export const portesHtml = () => {
 const comMaiuscula = (s) => s.charAt(0).toUpperCase() + s.slice(1);
 export const prazoHtml = () => (MARCA.prazo ? esc(tx(MARCA, 'prazo')) : porConfirmar(EN ? 'delivery time' : 'prazo de envio'));
 
-/** As duas linhas por baixo do botão da ficha de uma peça: o envio e o feito à mão. */
-export const LINHAS_DA_FICHA = EN ? [
+/** As duas linhas por baixo do botão da ficha de uma peça: o envio e o feito à mão. Uma peça única é a da fotografia: só
+ *  as outras, que se voltam a fazer, podem sair com pequenas diferenças. */
+export const linhasDaFicha = (p) => (EN ? [
   { icone: 'carrinha', html: 'Shipping across Portugal and to Europe' },
-  { icone: 'mao', html: 'Handmade: it may differ slightly from the photo' },
+  { icone: 'mao', html: p.unica ? 'Handmade' : 'Handmade: it may differ slightly from the photo' },
 ] : [
   { icone: 'carrinha', html: 'Envio para todo o país e para a Europa' },
-  { icone: 'mao', html: 'Feita à mão: pode ter pequenas diferenças da fotografia' },
-];
+  { icone: 'mao', html: p.unica ? 'Feita à mão' : 'Feita à mão: pode ter pequenas diferenças da fotografia' },
+]);
 
 // ——— Em letra pequena, no fim da ficha (27 dez 2026): os 14 dias para desistir (DL 24/2014, art. 4.º), quem faz a peça,
 // com a morada e o email, e o aviso de segurança das que levam chama ou incenso e das que são para o quarto de uma criança

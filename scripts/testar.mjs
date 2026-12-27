@@ -517,6 +517,7 @@ for (const [f, { h }] of paginas) {
     if (esgotada(p)) continue;
     if (!x.includes(T[l].dias)) falha(e, 'a ficha não diz os 14 dias para desistir');
     if (!x.includes(T[l].quem) || !x.includes(`${MARCA.empresa.morada} · ${MARCA.email}`)) falha(e, 'a ficha não diz quem faz a peça, com a morada e o email');
+    if (/pode ter pequenas diferenças da fotografia|may differ slightly from the photo/.test(x) !== !p.unica) falha(e, 'só uma peça que se volta a fazer pode ser diferente da fotografia');
     const chama = (p.categorias || []).some((c) => c === 'casticais' || c === 'incenso');
     if (chama && !T[l].aviso.test(x)) falha(e, 'leva chama ou incenso, e a ficha não traz o aviso');
   }
