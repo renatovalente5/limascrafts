@@ -1,0 +1,27 @@
+{
+  "id": "conjunto-decorativo",
+  "nome": "Conjunto decorativo",
+  "nome_en": "Decorative set",
+  "categorias": [
+    "prendinhas",
+    "feito-na-roda"
+  ],
+  "preco": 20,
+  "unica": true,
+  "estado": "a-venda",
+  "frase": "Um conjunto de 2 potinhos decorativos feitos na roda, em faiança vidrada a 1000°C. Têm formas orgânicas e, no fundo, cristais de vidro colorido, derretidos.",
+  "frase_en": "A set of 2 decorative little pots made on the wheel, in earthenware glazed at 1000°C. They have organic shapes and, at the bottom, melted colourful glass crystals.",
+  "medidas": "Verde 6cm alt., 11.50 diâm., vermelho 5.50cm alt., 9.50cm diâm.",
+  "medidas_en": "Green 6cm height, 11.50cm diameter, red 5.50cm height, 9.50cm diameter.",
+  "peso": 600,
+  "fotos": [
+    "peca-c0f78ed1",
+    "peca-08ba31cf",
+    "peca-8c08883c",
+    "peca-dba2ea14",
+    "con-a7b23765"
+  ],
+  "data": "2026-12-28T17:57",
+  "slug_en": "decorative-set",
+  "ingles": "automatico"
+}
