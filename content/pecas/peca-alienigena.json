@@ -1,0 +1,29 @@
+{
+  "id": "peca-alienigena",
+  "nome": "Peça \"alienígena\"",
+  "nome_en": "“Alien” piece",
+  "categorias": [
+    "prendinhas",
+    "feito-na-roda"
+  ],
+  "preco": 35,
+  "unica": true,
+  "estado": "a-venda",
+  "frase": "Uma peça decorativa, única e original, feita em grés, na roda. Os vidros coloridos são cristais de vidro, derretidos a 1300°C.",
+  "frase_en": "A unique and original decorative piece, handmade on the wheel in stoneware. The colourful glazes are glass crystals, melted at 1300°C.",
+  "medidas": "9cm altura, 13cm diâmetro",
+  "medidas_en": "9cm height, 13cm diameter",
+  "peso": 850,
+  "fotos": [
+    "peca-422c5957",
+    "peca-10506cf2",
+    "peca-26a203e4",
+    "peca-12d2d622",
+    "peca-1dcf2df6",
+    "peca-b36bc43c",
+    "peca-d9c3f2fa"
+  ],
+  "data": "2026-12-28T17:51",
+  "slug_en": "alien-piece",
+  "ingles": "automatico"
+}
