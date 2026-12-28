@@ -1,0 +1,26 @@
+{
+  "id": "pote-com-maozinhas",
+  "nome": "Pote com mãozinhas",
+  "nome_en": "Little pot with hands",
+  "categorias": [
+    "prendinhas",
+    "feito-na-roda"
+  ],
+  "preco": 6,
+  "unica": true,
+  "estado": "a-venda",
+  "frase": "Um potinho em barro vermelho, decorativo, que pode usar para pôr uma plantinha. Feito à mão,  na roda, em barro vidrado a 1000°C.",
+  "frase_en": "A decorative little red clay pot that you can use to hold a small plant. Handmade on the wheel, in clay glazed at 1000°C.",
+  "medidas": "8cm altura, 8.50cm diâmetro",
+  "medidas_en": "8cm height, 8.50cm diameter",
+  "peso": 400,
+  "fotos": [
+    "peca-6e18e5dc",
+    "peca-47e3c521",
+    "peca-a6dc46fb",
+    "peca-381394f0"
+  ],
+  "data": "2026-12-28T17:28",
+  "slug_en": "little-pot-with-hands",
+  "ingles": "automatico"
+}
