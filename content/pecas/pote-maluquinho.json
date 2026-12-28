@@ -1,0 +1,29 @@
+{
+  "id": "pote-maluquinho",
+  "nome": "Pote maluquinho",
+  "nome_en": "Crazy pot",
+  "categorias": [
+    "prendinhas",
+    "feito-na-roda"
+  ],
+  "preco": 30,
+  "unica": true,
+  "estado": "a-venda",
+  "frase": "Uma peça original, irrepetível e muito decorativa,  feita na roda, depois decorada com a técnica dos rolos. Material: faiança vidrada a 1000°C.",
+  "frase_en": "An original, unique and very decorative piece, made on the wheel and then decorated using the coil technique. Material: glazed earthenware fired at 1000°C.",
+  "medidas": "8cm altura, 13cm diâmetro",
+  "medidas_en": "8cm height, 13cm diameter",
+  "peso": 800,
+  "fotos": [
+    "peca-1e17e3b3",
+    "peca-a279dcc1",
+    "peca-90cdcc7c",
+    "peca-840f5269",
+    "peca-cb29fa5b",
+    "peca-f48e034e",
+    "peca-177a4fe0"
+  ],
+  "data": "2026-12-28T17:46",
+  "slug_en": "crazy-pot",
+  "ingles": "automatico"
+}
