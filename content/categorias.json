@@ -14,12 +14,13 @@
     "id": "parede",
     "nome": "Decorações de parede",
     "curto": "Parede",
-    "frase": "Peixes e bichos de barro que dão vida a uma parede branca.",
+    "frase": "Decorações que dão vida e personalidade a uma parede branca.",
     "foto": "peca-d319f6e3",
     "nome_en": "Wall decorations",
     "curto_en": "Wall",
-    "frase_en": "Fish and clay creatures that bring a white wall to life.",
-    "slug_en": "wall"
+    "frase_en": "Decorations that bring life and personality to a white wall.",
+    "slug_en": "wall",
+    "ingles": "automatico"
   },
   {
     "id": "pratos",
