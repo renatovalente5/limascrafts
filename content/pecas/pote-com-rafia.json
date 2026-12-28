@@ -1,0 +1,28 @@
+{
+  "id": "pote-com-rafia",
+  "nome": "Pote com ráfia",
+  "nome_en": "Pot with raffia",
+  "categorias": [
+    "prendinhas",
+    "feito-na-roda"
+  ],
+  "preco": 10,
+  "unica": true,
+  "estado": "a-venda",
+  "frase": "Um potinho decorativo, feito na roda em barro vermelho, vidrado a 1000°C. A ráfia dá-lhe um toque rústico.",
+  "frase_en": "A small decorative pot, thrown on the wheel in red clay and glazed at 1000°C. The raffia gives it a rustic touch.",
+  "medidas": "10.50cm altura, 12cm diâmetro",
+  "medidas_en": "10.50cm height, 12cm diameter",
+  "peso": 600,
+  "fotos": [
+    "peca-86641c11",
+    "peca-d05917bb",
+    "peca-2620fcc5",
+    "peca-0b79e44d",
+    "peca-19dcacc7",
+    "po-ff34fe7f"
+  ],
+  "data": "2026-12-28T17:32",
+  "slug_en": "pot-with-raffia",
+  "ingles": "automatico"
+}
