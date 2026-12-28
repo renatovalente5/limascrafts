@@ -1,0 +1,26 @@
+{
+  "id": "pote-jarrinha",
+  "nome": "Pote-jarrinha",
+  "nome_en": "Small jar pot",
+  "categorias": [
+    "prendinhas",
+    "feito-na-roda"
+  ],
+  "preco": 8,
+  "unica": true,
+  "estado": "a-venda",
+  "frase": "Uma jarrinha feita na roda, em barro vermelho, vidrado a 1000°C. Fica muito bem com flores secas (as da foto não estão incluídas no preço).",
+  "frase_en": "A small jar made on the wheel, in red clay and glazed at 1000°C. It looks lovely with dried flowers (those in the photo are not included in the price).",
+  "medidas": "10.50cm altura, 10.50cm diâmetro",
+  "medidas_en": "10.50cm height, 10.50cm diameter",
+  "peso": 600,
+  "fotos": [
+    "peca-754df069",
+    "peca-51e20ab7",
+    "peca-2bea5388",
+    "peca-7714cfc1"
+  ],
+  "data": "2026-12-28T17:41",
+  "slug_en": "small-jar-pot",
+  "ingles": "automatico"
+}
