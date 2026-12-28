@@ -1,0 +1,25 @@
+{
+  "id": "mini-aldeia",
+  "nome": "Mini-aldeia",
+  "nome_en": "Mini-village",
+  "categorias": [
+    "prendinhas"
+  ],
+  "preco": 18,
+  "unica": true,
+  "estado": "a-venda",
+  "frase": "Uma pequena aldeia encantadora, com casinhas de faiança vidrada a 1000°C e base de madeira envernizada.",
+  "frase_en": "A charming little village, with glazed earthenware houses fired at 1000°C and a varnished wooden base.",
+  "medidas": "7cm altura, 11cm diâmetro",
+  "medidas_en": "7cm height, 11cm diameter",
+  "peso": 350,
+  "fotos": [
+    "peca-0d0f58bb",
+    "peca-19eab7f0",
+    "peca-f4f48c26",
+    "peca-6f735684"
+  ],
+  "data": "2026-12-28T18:36",
+  "slug_en": "mini-village",
+  "ingles": "automatico"
+}
