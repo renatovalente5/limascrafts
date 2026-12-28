@@ -69,14 +69,15 @@
   },
   {
     "id": "incenso",
-    "nome": "Incenso e óleos",
+    "nome": "Queimadores de incenso e óleos",
     "curto": "Incenso",
     "frase": "Queimadores de incenso e de óleos essenciais, para perfumar a casa.",
     "foto": "peca-be4a0699",
-    "nome_en": "Incense and oils",
+    "nome_en": "Incense and oil burners",
     "curto_en": "Incense",
     "frase_en": "Incense and essential oil burners, to fill the house with scent.",
-    "slug_en": "incense"
+    "slug_en": "incense",
+    "ingles": "automatico"
   },
   {
     "id": "prendinhas",
