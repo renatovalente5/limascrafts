@@ -1,0 +1,24 @@
+{
+  "id": "jarra-assimetrica",
+  "nome": "Jarra assimétrica",
+  "nome_en": "Asymmetric vase",
+  "categorias": [
+    "prendinhas"
+  ],
+  "preco": 15,
+  "unica": true,
+  "estado": "a-venda",
+  "frase": "Uma jarra muito decorativa, para pôr flores secas, feita em faiança,  usando a técnica das lastras. Infelizmente, não se dá muito bem com a água! A ráfia serve para lhe dar um toque rustico. A peça foi vidrada a 1000°C.",
+  "frase_en": "A very decorative vase for dried flowers, made in earthenware using the slab technique. Unfortunately, it doesn’t get on very well with water! The raffia is used to give it a rustic touch. The piece was glazed at 1000°C.",
+  "medidas": "17cm altura, 12cm diâmetro",
+  "medidas_en": "17cm height, 12cm diameter",
+  "peso": 600,
+  "fotos": [
+    "peca-d4626d03",
+    "peca-7d54d312",
+    "peca-0ce3b052"
+  ],
+  "data": "2026-12-28T19:10",
+  "slug_en": "asymmetric-vase",
+  "ingles": "automatico"
+}
