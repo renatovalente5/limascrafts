@@ -1,0 +1,28 @@
+{
+  "id": "taca-fantasia-em-gres",
+  "nome": "Taça fantasia em grés",
+  "nome_en": "Fantasy stoneware bowl",
+  "categorias": [
+    "pratos",
+    "prendinhas"
+  ],
+  "preco": 8,
+  "unica": true,
+  "estado": "a-venda",
+  "frase": "Uma tacinha feita à mão com a técnica das lastras, assimétrica e irrepetível. Não se recomenda para servir comida. Material: grés vidrado a 1300°C.",
+  "frase_en": "A little handmade bowl made using the slab technique, asymmetrical and unique. It is not recommended for serving food. Material: glazed stoneware fired at 1300°C.",
+  "medidas": "7.50cm altura, 12cm diâmetro na parte de cima",
+  "medidas_en": "7.50cm height, 12cm diameter at the top",
+  "peso": 350,
+  "fotos": [
+    "peca-0b17240d",
+    "peca-c8b81524",
+    "peca-e88ccbbe",
+    "peca-a3c5307f",
+    "peca-5c1189ee",
+    "peca-be74c87c"
+  ],
+  "data": "2026-12-28T18:02",
+  "slug_en": "fantasy-stoneware-bowl",
+  "ingles": "automatico"
+}
