@@ -37,12 +37,13 @@
     "id": "espanta-espiritos",
     "nome": "Espanta-espíritos",
     "curto": "Espanta-espíritos",
-    "frase": "Para pendurar à janela e ouvir o barro a tocar com o vento.",
+    "frase": "Para pendurar à janela e ouvir o barro a tocar com o vento. Ou para decorar uma parede na sua casa.",
     "foto": "ee-gatos-1",
     "nome_en": "Wind chimes",
     "curto_en": "Wind chimes",
-    "frase_en": "To hang by the window and hear the clay chime in the breeze.",
-    "slug_en": "wind-chimes"
+    "frase_en": "To hang in the window and hear the clay chiming in the wind. Or to decorate a wall in your home.",
+    "slug_en": "wind-chimes",
+    "ingles": "automatico"
   },
   {
     "id": "natal",
