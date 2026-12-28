@@ -116,5 +116,18 @@
     "id": "promocoes",
     "slug_en": "sale",
     "apagada": true
+  },
+  {
+    "id": "feito-na-roda",
+    "nome": "Feito na roda",
+    "curto": "Feito na roda",
+    "frase": "Peças feitas na roda do oleiro.",
+    "foto": "feito-na-roda-9e8cca29",
+    "foco": "50% 60%",
+    "nome_en": "Wheel-thrown",
+    "curto_en": "Wheel-thrown",
+    "frase_en": "Pieces made on the potter’s wheel.",
+    "slug_en": "wheel-thrown",
+    "ingles": "automatico"
   }
 ]
