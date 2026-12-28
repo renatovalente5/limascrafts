@@ -101,23 +101,6 @@
     "ingles": "automatico"
   },
   {
-    "id": "ultimas-pecas",
-    "nome": "Últimas peças",
-    "curto": "Últimas peças",
-    "frase": "Peças feitas à mão, enquanto houver.",
-    "foto": "peca-2d86e023",
-    "nome_en": "Last pieces",
-    "curto_en": "Last pieces",
-    "frase_en": "Handmade pieces, while they last.",
-    "slug_en": "last-pieces",
-    "ingles": "automatico"
-  },
-  {
-    "id": "promocoes",
-    "slug_en": "sale",
-    "apagada": true
-  },
-  {
     "id": "feito-na-roda",
     "nome": "Feito na roda",
     "curto": "Feito na roda",
@@ -128,6 +111,23 @@
     "curto_en": "Wheel-thrown",
     "frase_en": "Pieces made on the potter’s wheel.",
     "slug_en": "wheel-thrown",
+    "ingles": "automatico"
+  },
+  {
+    "id": "promocoes",
+    "slug_en": "sale",
+    "apagada": true
+  },
+  {
+    "id": "ultimas-pecas",
+    "nome": "Últimas peças",
+    "curto": "Últimas peças",
+    "frase": "Peças feitas à mão, enquanto houver.",
+    "foto": "peca-2d86e023",
+    "nome_en": "Last pieces",
+    "curto_en": "Last pieces",
+    "frase_en": "Handmade pieces, while they last.",
+    "slug_en": "last-pieces",
     "ingles": "automatico"
   }
 ]
