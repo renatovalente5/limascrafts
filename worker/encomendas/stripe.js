@@ -167,6 +167,7 @@ export const EVENTOS = Object.freeze([
   'checkout.session.expired',
   'payment_intent.requires_action',
   'charge.refunded',
+  'refund.failed',
 ]);
 
 /* A referência Multibanco de um PaymentIntent (next_action), na forma que se grava: a entidade, a referência, o valor
@@ -210,10 +211,10 @@ function marcarPaga(enc, obj, em, avisos) {
   if (!enc.stripe.metodo && metodoDe(obj)) enc.stripe.metodo = metodoDe(obj);
 }
 
-/* Aplica um evento à encomenda (muda-a no sítio) e devolve os avisos que ele pede: 'paga', 'pagaDepoisDeAnulada' ou
-   'multibanco' (e 'reembolsada', no reembolso total). Quem decide se cada aviso ainda vai (já foi mandado por um evento anterior?) é o webhook, pela marca
-   enc.avisos. O «falhou», o «expirou» e o reembolso parcial não mandam avisos. Pode repetir-se com o mesmo evento (uma
-   reentrega, ou outra escrita entretanto): o resultado é o mesmo. */
+/* Aplica um evento à encomenda (muda-a no sítio) e devolve os avisos que ele pede: 'paga', 'pagaDepoisDeAnulada',
+   'multibanco', 'reembolsada' (no reembolso total) ou 'reembolsoFalhou'. Quem decide se cada aviso ainda vai (já foi
+   mandado por um evento anterior?) é o webhook, pela marca enc.avisos. O «falhou», o «expirou» e o reembolso parcial não
+   mandam avisos. Pode repetir-se com o mesmo evento (uma reentrega, ou outra escrita entretanto): o resultado é o mesmo. */
 export function aplicarEvento(enc, evento, em = new Date().toISOString()) {
   const obj = (evento.data && evento.data.object) || {};
   const avisos = [];
@@ -278,6 +279,22 @@ export function aplicarEvento(enc, evento, em = new Date().toISOString()) {
       }
       break;
     }
+    case 'refund.failed': {
+      // O banco recusou-o, ou o saldo não chegou, às vezes dias depois de a Stripe o dar como feito: o cliente não
+      // recebeu nada, e ela não volta a tentar. O estado fica; o histórico e o aviso à loja dizem-no, uma vez por
+      // reembolso. O que se pediu no painel deixa de estar pedido: numa que não chegou a «reembolsada», o botão volta.
+      if (typeof obj.payment_intent === 'string') enc.stripe.payment_intent = enc.stripe.payment_intent || obj.payment_intent;
+      const falhados = enc.stripe.reembolsos_falhados || [];
+      if (!falhados.some((x) => x.id === obj.id)) {
+        const valor = Number.isFinite(obj.amount) ? obj.amount : enc.total;
+        enc.stripe.reembolsos_falhados = [...falhados, { id: obj.id, valor_cents: valor, em, razao: obj.failure_reason || null }];
+        if (enc.stripe.reembolso && enc.stripe.reembolso.id === obj.id) enc.stripe.reembolso.estado = 'failed';
+        if (enc.avisos) delete enc.avisos.reembolsoFalhou;   // cada reembolso que falha tem o seu email
+        anotarHistorico(enc, { por: 'stripe', nota: `O reembolso de ${(valor / 100).toFixed(2).replace('.', ',')} € falhou, e o cliente não recebeu o dinheiro. É preciso devolvê-lo de outra forma.`, em });
+      }
+      avisos.push('reembolsoFalhou');
+      break;
+    }
     default:
       break;
   }
@@ -305,7 +322,7 @@ export function eDestaEncomenda(enc, evento) {
   const daMetadata = Boolean(obj.metadata) && obj.metadata.encomenda === enc.id;
   if (String(evento.type).startsWith('checkout.session.')) return Boolean(s.session_id) && obj.id === s.session_id;
   if (evento.type === 'payment_intent.requires_action') return s.payment_intent ? obj.id === s.payment_intent : daMetadata;
-  if (evento.type === 'charge.refunded') return s.payment_intent ? obj.payment_intent === s.payment_intent : daMetadata;
+  if (evento.type === 'charge.refunded' || evento.type === 'refund.failed') return s.payment_intent ? obj.payment_intent === s.payment_intent : daMetadata;
   return false;
 }
 

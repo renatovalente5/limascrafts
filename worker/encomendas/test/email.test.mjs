@@ -46,6 +46,7 @@ const CASOS = [
   ['pagaDepoisDeAnulada', enc({ estado: 'anulada' })], ['porMarcar', enc()],
   ['atencao', enc()],
   ['enviada', enc({ estado: 'enviada' })], ['pronta', enc({ estado: 'pronta' })], ['reembolsada', enc({ estado: 'reembolsada' })],
+  ['reembolsoFalhou', enc({ estado: 'reembolsada', stripe: { ...ENC.stripe, reembolsos_falhados: [{ id: 're_1', valor_cents: 3550, em: ENC.criada, razao: null }] } })],
 ];
 const SALTADAS = [{ peca: 'prato', nome: 'Prato', qtd: 1, motivo: 'fora-de-venda' }, { peca: 'caneca', nome: 'Caneca', qtd: 2, motivo: 'faltam', havia: 1 }];
 const todas = () => CASOS.flatMap(([aviso, e]) => ['pt', 'en'].flatMap((lingua) => {
@@ -57,7 +58,7 @@ let rede = null;
 afterEach(() => { if (rede) rede.repor(); rede = null; });
 
 test('os avisos da 1.ª entrega: paga (cliente e loja), multibanco (cliente), anulada (cliente)', () => {
-  assert.deepEqual([...Object.keys(AVISOS)].sort(), ['anulada', 'atencao', 'enviada', 'multibanco', 'paga', 'pagaDepoisDeAnulada', 'porMarcar', 'pronta', 'reembolsada']);
+  assert.deepEqual([...Object.keys(AVISOS)].sort(), ['anulada', 'atencao', 'enviada', 'multibanco', 'paga', 'pagaDepoisDeAnulada', 'porMarcar', 'pronta', 'reembolsada', 'reembolsoFalhou']);
   const env = envFalso();
   const quemRecebe = (aviso, e) => { const m = mensagens(env, aviso, e, { ...EXTRAS, saltadas: SALTADAS }); return [m.cliente ? 'cliente' : null, m.loja ? 'loja' : null].filter(Boolean); };
   assert.deepEqual(quemRecebe('paga', enc()), ['cliente', 'loja']);
@@ -531,4 +532,16 @@ test('reembolsada: o valor devolvido ao cliente, na língua dele, e o «Reembols
   const total = mensagens(env, 'reembolsada', enc({ estado: 'reembolsada' }), EXTRAS);
   assert.equal(total.loja.assunto, 'Reembolso feito: LC-20261207-7K2Q9M — 35,50 €');
   assert.ok(total.cliente.texto.includes('Devolvi 35,50 €'));
+});
+
+test('reembolsoFalhou: só à loja, com o valor do último que falhou, o que fazer e o contacto do cliente', () => {
+  const env = envFalso();
+  const e = enc({ estado: 'reembolsada', lingua: 'en', stripe: { payment_intent: 'pi_1', metodo: 'mb_way', reembolsado_cents: 3550, reembolsos_falhados: [{ id: 're_1', valor_cents: 1000 }, { id: 're_2', valor_cents: 1250 }] } });
+  const m = mensagens(env, 'reembolsoFalhou', e, EXTRAS);
+  assert.equal(m.cliente, null);
+  assert.equal(m.loja.assunto, 'O reembolso falhou: LC-20261207-7K2Q9M — 12,50 €');
+  for (const f of ['O reembolso de 12,50 € falhou, e o cliente não recebeu o dinheiro: ficou contigo. Devolve-o de outra forma, por exemplo por MB WAY.', '912 345 678', 'ana.sousa@exemplo.pt', 'Pagamento: MB WAY · Stripe: pi_1']) {
+    assert.ok(so(m.loja.texto).includes(f), `o texto não diz «${f}»`);
+    assert.ok(so(textoDoHtml(m.loja.html)).includes(f), `o HTML não diz «${f}»`);
+  }
 });

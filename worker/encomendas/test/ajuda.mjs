@@ -230,8 +230,11 @@ export function envFalso(extra = {}) {
 /* ---------------------------------------------------------------- a Stripe de faz-de-conta
    Guarda as sessões (cada uma com um id seu), os PaymentIntents, os reembolsos e os cancelamentos.
    `falhas.<o quê>` = uma função () => Response para fazer essa chamada falhar (sessao, expirar, ler, cancelar,
-   reembolso). `estadoReembolso` é o `status` com que o reembolso volta (por omissão, 'succeeded'). */
-const erroStripe = (mensagem, status = 400) => Response.json({ error: { message: mensagem } }, { status });
+   reembolso). `estadoReembolso` é o `status` com que o reembolso volta (por omissão, 'succeeded'), e `razaoReembolso` o
+   `failure_reason` de um que volta falhado.
+   A IDEMPOTENCY-KEY do /refunds é como a verdadeira: a primeira resposta de cada chave fica guardada, também um erro, e
+   a mesma chave repete-a (um dia, na Stripe). Um pagamento já todo devolvido não se devolve outra vez. */
+const erroStripe = (mensagem, status = 400, code) => Response.json({ error: { message: mensagem, code } }, { status });
 
 export function stripeFalsa() {
   const st = {
@@ -242,7 +245,16 @@ export function stripeFalsa() {
     canceladas: [],
     pedidos: [],
     falhas: {},
+    respostas: new Map(),
     estadoReembolso: 'succeeded',
+    razaoReembolso: null,
+    /* Devolve tudo (o /refunds e o Dashboard da Stripe). → o reembolso, ou null se já estava devolvido. */
+    devolver(pi, { params = null, idem = null } = {}) {
+      if (st.reembolsos.some((r) => r.payment_intent === pi && r.status !== 'failed' && r.status !== 'canceled')) return null;
+      const r = { id: `re_${++st.n}`, object: 'refund', status: st.estadoReembolso, failure_reason: st.razaoReembolso, payment_intent: pi, params, idem };
+      st.reembolsos.push(r);
+      return r;
+    },
     /* A pessoa pagou (ou completou com o Multibanco, sem pagar): a sessão fica completa. */
     completar(id, { paga = true, pi = `pi_${id.slice(-6)}` } = {}) {
       const s = st.sessoes.get(id);
@@ -294,10 +306,18 @@ export function stripeFalsa() {
       return pi ? Response.json(pi) : erroStripe('No such payment_intent', 404);
     }
     if (metodo === 'POST' && caminho === '/refunds') {
-      const f = falha('reembolso'); if (f) return f;
-      const r = { id: `re_${++st.n}`, status: st.estadoReembolso, params, idem };
-      st.reembolsos.push(r);
-      return Response.json({ id: r.id, status: r.status, object: 'refund' });
+      const antes = idem && st.respostas.get(idem);
+      if (antes) {
+        return antes.corpo === String(params) ? Response.json(antes.dados, { status: antes.status })
+          : erroStripe('Keys for idempotent requests can only be used with the same parameters they were first used with.');
+      }
+      const r = falha('reembolso') || (() => {
+        const feito = st.devolver(params.get('payment_intent'), { params, idem });
+        if (!feito) return erroStripe('Charge has already been refunded.', 400, 'charge_already_refunded');
+        return Response.json({ id: feito.id, object: feito.object, status: feito.status, failure_reason: feito.failure_reason });
+      })();
+      if (idem) st.respostas.set(idem, { corpo: String(params), status: r.status, dados: await r.clone().json() });
+      return r;
     }
     return erroStripe(`a Stripe de faz-de-conta não conhece ${metodo} ${caminho}`, 404);
   };
@@ -409,6 +429,15 @@ export const eventoReembolso = (encomenda, { pi = 'pi_1', devolvido, total, id, 
   type: 'charge.refunded',
   created: agora(),
   data: { object: { id: `ch_${pi}`, object: 'charge', payment_intent: pi, amount: total, amount_refunded: devolvido, metadata } },
+});
+
+/* Um reembolso que falhou depois de a Stripe o dar como feito (refund.failed), às vezes dias depois. Um que se fez no
+   Dashboard não traz a nossa metadata. */
+export const eventoReembolsoFalhado = (encomenda, { pi = 'pi_1', re = 're_1', valor = 1700, razao = 'expired_or_canceled_card', id, metadata = { encomenda } } = {}) => ({
+  id: id || `evt_reembolso_falhado_${++evento}`,
+  type: 'refund.failed',
+  created: agora(),
+  data: { object: { id: re, object: 'refund', status: 'failed', amount: valor, failure_reason: razao, payment_intent: pi, charge: `ch_${pi}`, metadata } },
 });
 
 /* ---------------------------------------------------------------- o texto dos emails */

@@ -6,7 +6,7 @@ import {
   DURACAO_SESSAO_SEGUNDOS, MARGEM_SESSAO_SEGUNDOS, formEncode, stripeFetch, assinar, verificarAssinatura, criarSessao,
   expirarSessao, lerSessao, lerPi, cancelarPi, EVENTOS, multibancoDe, aplicarEvento, idDoEvento, eDestaEncomenda,
 } from '../stripe.js';
-import { envFalso, redeFalsa, MB, SEGREDO_WEBHOOK, eventoDaSessao, eventoMultibanco, eventoReembolso } from './ajuda.mjs';
+import { envFalso, redeFalsa, MB, SEGREDO_WEBHOOK, eventoDaSessao, eventoMultibanco, eventoReembolso, eventoReembolsoFalhado } from './ajuda.mjs';
 
 let rede;
 afterEach(() => { if (rede) rede.repor(); rede = null; });
@@ -224,10 +224,10 @@ test('multibancoDe: a entidade, a referência, o valor e a validade do next_acti
 
 /* ---------------------------------------------------------------- os eventos */
 
-test('EVENTOS: os 6 da Chama & Calma', () => {
+test('EVENTOS: os 7 da Chama & Calma', () => {
   assert.deepEqual([...EVENTOS], [
     'checkout.session.completed', 'checkout.session.async_payment_succeeded', 'checkout.session.async_payment_failed',
-    'checkout.session.expired', 'payment_intent.requires_action', 'charge.refunded',
+    'checkout.session.expired', 'payment_intent.requires_action', 'charge.refunded', 'refund.failed',
   ]);
 });
 
@@ -380,6 +380,24 @@ test('aplicarEvento: o charge.refunded total dá reembolsada e o aviso «reembol
   assert.equal(sem.estado, 'reembolsada');
 });
 
+test('aplicarEvento: o refund.failed fica guardado e no histórico, uma vez por reembolso; o estado não muda, e o aviso repete-se', () => {
+  const enc = encomenda({ estado: 'reembolsada', stripe: { payment_intent: 'pi_1', reembolsado_cents: 3000, reembolso: { id: 're_1', estado: 'pending' } }, avisos: { reembolsada: { cliente: 'enviado' } } });
+  const falhou = eventoReembolsoFalhado(ID, { re: 're_1', valor: 3000, razao: 'insufficient_funds' });
+  assert.deepEqual(aplicarEvento(enc, falhou, EM), { avisos: ['reembolsoFalhou'] });
+  assert.equal(enc.estado, 'reembolsada');
+  assert.deepEqual(enc.stripe.reembolsos_falhados, [{ id: 're_1', valor_cents: 3000, em: EM, razao: 'insufficient_funds' }]);
+  assert.equal(enc.stripe.reembolso.estado, 'failed', 'o que se pediu no painel deixa de estar pedido');
+  assert.deepEqual(enc.historico.at(-1), { em: EM, estado: 'reembolsada', por: 'stripe', nota: 'O reembolso de 30,00 € falhou, e o cliente não recebeu o dinheiro. É preciso devolvê-lo de outra forma.' });
+  const linhas = enc.historico.length;
+  enc.avisos.reembolsoFalhou = { loja: 'enviado' };
+  assert.deepEqual(aplicarEvento(enc, falhou, EM), { avisos: ['reembolsoFalhou'] }, 'a reentrega repete o aviso: o avisarUmaVez é que o trava');
+  assert.deepEqual([enc.historico.length, enc.stripe.reembolsos_falhados.length, enc.avisos.reembolsoFalhou.loja], [linhas, 1, 'enviado']);
+  // outro reembolso que falha é outro aviso; sem valor, vale o total; um que se fez no Dashboard não mexe no do painel
+  aplicarEvento(enc, eventoReembolsoFalhado(ID, { re: 're_2', valor: null, razao: null }), EM);
+  assert.deepEqual(enc.stripe.reembolsos_falhados[1], { id: 're_2', valor_cents: 3000, em: EM, razao: null });
+  assert.deepEqual([enc.historico.length, enc.avisos.reembolsoFalhou, enc.stripe.reembolso.id], [linhas + 1, undefined, 're_1']);
+});
+
 /* ---------------------------------------------------------------- de quem é o evento */
 
 test('idDoEvento: a metadata, a client_reference_id ou os índices session: e pi:', async () => {
@@ -404,6 +422,8 @@ test('eDestaEncomenda: só a sessão que este Worker abriu, e o pagamento que el
   assert.equal(eDestaEncomenda(enc, eventoMultibanco(ID, { pi: 'pi_2' })), false);
   assert.equal(eDestaEncomenda(enc, eventoReembolso(ID, { pi: 'pi_1', devolvido: 1, total: 2 })), true);
   assert.equal(eDestaEncomenda(enc, eventoReembolso(ID, { pi: 'pi_2', devolvido: 1, total: 2 })), false);
+  assert.equal(eDestaEncomenda(enc, eventoReembolsoFalhado(ID, { pi: 'pi_1', metadata: {} })), true);
+  assert.equal(eDestaEncomenda(enc, eventoReembolsoFalhado(ID, { pi: 'pi_2' })), false);
   // ainda sem PaymentIntent conhecido: vale a metadata que este Worker pôs, com o id desta encomenda
   const nova = encomenda({ stripe: { session_id: 'cs_1' } });
   assert.equal(eDestaEncomenda(nova, eventoMultibanco(ID)), true);

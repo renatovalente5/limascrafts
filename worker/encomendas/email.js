@@ -7,8 +7,8 @@
  * vazios): o logótipo e as fotografias das peças vão por endereço absoluto. As notas do cliente e o NIF só vão à loja.
  * A desistência não se empurra: uma frase, a ligação aos Termos e quem vende.
  *
- * Quem chama: o webhook da Stripe e o alarme (paga, multibanco, pagaDepoisDeAnulada, porMarcar, atencao e, no reembolso
- * feito, reembolsada), a anulação das reservas (anulada) e o painel, pelo ecrã «Encomendas» (enviada, pronta e a
+ * Quem chama: o webhook da Stripe e o alarme (paga, multibanco, pagaDepoisDeAnulada, porMarcar, atencao e, no reembolso,
+ * reembolsada ou reembolsoFalhou), a anulação das reservas (anulada) e o painel, pelo ecrã «Encomendas» (enviada, pronta e a
  * anulada com origem 'painel'; o painel manda a nota: o registo da encomenda enviada, o porquê da anulada). avisar() manda e devolve o que aconteceu a cada destinatário ({ em, cliente, loja }); o loja.json (a
  * empresa, o prazo e as fotografias) lê-se uma vez por aviso, e se falhar os emails vão na mesma, sem essas partes.
  *
@@ -400,6 +400,20 @@ export const AVISOS = {
         assunto: `Reembolso feito: ${enc.id} — ${eur(valor)}`,
         titulo: 'Reembolso feito',
         frases: [`A Stripe devolveu ${eur(valor)} da encomenda ${enc.id} ao cliente.`, pagamentoTexto(enc)],
+      }),
+    };
+  },
+  // O reembolso que falhou depois de pedido (refund.failed): só à loja, com tudo do cliente, para lhe devolver o dinheiro
+  // de outra forma. O cliente ouve-o dela.
+  reembolsoFalhou: (env, enc, { loja }) => {
+    const falhado = ((enc.stripe || {}).reembolsos_falhados || []).at(-1);
+    const valor = eur(falhado ? falhado.valor_cents : enc.total);
+    return {
+      cliente: null,
+      loja: emailLojaCompleto(env, enc, loja, {
+        assunto: `O reembolso falhou: ${enc.id} — ${valor}`,
+        titulo: 'O reembolso falhou',
+        cabecalho: `O reembolso de ${valor} falhou, e o cliente não recebeu o dinheiro: ficou contigo. Devolve-o de outra forma, por exemplo por MB WAY.`,
       }),
     };
   },

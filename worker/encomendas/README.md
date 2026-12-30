@@ -36,6 +36,11 @@ refletir uma mudança), `verEncomenda(id)` (a encomenda de agora, sem a `chave`)
 no `loja.js` e no `painel.js`. Para o ecrã «Visitas»: `visitas(dias)` (7, 30 ou 90; outro valor dá `null`), no
 `visitas.js`.
 
+**Um reembolso que falha.** Logo ao pedir (sem saldo na Stripe, por exemplo): o painel diz porquê, e pode pedir-se outra
+vez. Depois de pedido (o evento `refund.failed`, às vezes dias mais tarde): a Stripe não o repete, e o dinheiro fica com a
+Clarisa; o histórico, a ficha e um email dizem-lho, e o estado não muda. O webhook da Stripe tem de ter os eventos todos
+da lista `EVENTOS` (`stripe.js`).
+
 ## As visitas do site (`POST /visita`)
 
 As páginas do site a sério (o `<body>` com `data-contar`) mandam um `sendBeacon` por página carregada: `{ c, o }`, o

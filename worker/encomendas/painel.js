@@ -160,15 +160,46 @@ const RECUSA_SEM_STRIPE = 'Esta encomenda não foi paga pela Stripe: não há na
 const RECUSA_JA_REEMBOLSADA = 'Esta encomenda já foi reembolsada.';
 const RECUSA_PERMISSAO = 'A Stripe não deixou: a chave da loja não tem a permissão dos reembolsos. Fala com o Renato.';
 const RECUSA_FALHOU = 'A Stripe não conseguiu fazer o reembolso. Fala com o Renato.';
+const RECUSA_JA_DEVOLVIDO = 'A Stripe diz que já devolveu este dinheiro. Confirma no pagamento, na Stripe, antes de o devolveres de outra forma.';
+/* Um erro dela (5xx), ou o mesmo pedido ainda a meio (409): o reembolso pode ter ficado feito. */
+const RECUSA_SEM_RESPOSTA = 'A Stripe não respondeu, e não se sabe se o reembolso ficou feito. Se daqui a um minuto a encomenda não disser «Dinheiro devolvido», tenta outra vez.';
+const recusaSemSaldo = (valor) => `O saldo da tua conta da Stripe não chega para devolver ${eur(valor)}. Tenta outra vez depois da próxima venda, ou devolve o dinheiro de outra forma.`;
 const recusa = (erro) => ({ ok: false, motivo: 'recusado', erro });
 /* Um reembolso que a Stripe já dá como perdido: nada voltou ao cliente. */
 const FALHADOS = new Set(['failed', 'canceled']);
 
+/* Porque é que a Stripe não o fez, dito à Clarisa. */
+function porqueNao({ status, codigo, message }, valor) {
+  const texto = String(message || '');
+  if (status === 401 || status === 403 || /permission/i.test(texto)) return RECUSA_PERMISSAO;
+  if (codigo === 'charge_already_refunded') return RECUSA_JA_DEVOLVIDO;
+  if (/insufficient|balance/i.test(`${codigo} ${texto}`)) return recusaSemSaldo(valor);
+  if (status === 409 || status >= 500) return RECUSA_SEM_RESPOSTA;
+  return `A Stripe recusou o reembolso: ${texto.slice(0, 200)}`;
+}
+
+/* As vezes que já falhou: as recusas ao pedir e os que falharam depois (refund.failed, no stripe.js). */
+const falhasDe = (s) => (Number(s.reembolsos_recusados) || 0) + (s.reembolsos_falhados || []).length;
+async function contarRecusa(env, id) {
+  try {
+    await alterarEncomenda(env, id, (x) => {
+      x.stripe = x.stripe || {};
+      x.stripe.reembolsos_recusados = (Number(x.stripe.reembolsos_recusados) || 0) + 1;
+      return { mudou: true };
+    });
+  } catch (e) {
+    console.error('RECUSA DO REEMBOLSO POR CONTAR', id, e && e.message);
+  }
+}
+
 /* → { ok: true, encomenda } ou { ok: false, motivo: 'nao-existe' | 'recusado', erro? }. Devolve tudo o que falta
-   devolver (os parciais fazem-se na Stripe). A Idempotency-Key leva o que já estava devolvido: dois toques seguidos
-   pedem o mesmo reembolso e a Stripe só o faz uma vez. O estado NÃO muda aqui: só o webhook (`charge.refunded`) a põe
+   devolver (os parciais fazem-se na Stripe). O estado NÃO muda aqui: só o webhook (`charge.refunded`) a põe
    «reembolsada». A Stripe chama-se fora do alterarEncomenda, que só grava o que ela respondeu. Um reembolso que ela
-   devolve `failed` ou `canceled` é recusa: não se grava nada (os outros, `pending` incluído, gravam-se). */
+   devolve `failed` ou `canceled` é recusa: só se conta a falha (os outros, `pending` incluído, gravam-se).
+   A IDEMPOTENCY-KEY leva o que já estava devolvido e quantas vezes já falhou. Dois toques seguidos pedem o mesmo
+   reembolso, e a Stripe só o faz uma vez; depois de uma falha, o pedido é outro: com a mesma chave, ela repetia aquela
+   resposta durante um dia, mesmo já com saldo. Nem assim devolve a dobrar: o pedido é «tudo o que falta», e a Stripe
+   recusa o segundo (charge_already_refunded). */
 export async function reembolsarNoPainel(env, id, pedido) {
   if (typeof id !== 'string' || !RE_ID.test(id)) return { ok: false, motivo: 'nao-existe' };
   const por = limparPor(pedido && typeof pedido === 'object' ? pedido.por : '');
@@ -184,24 +215,28 @@ export async function reembolsarNoPainel(env, id, pedido) {
   try {
     re = await stripeFetch(env, '/refunds', {
       body: { payment_intent: s.payment_intent, reason: 'requested_by_customer', metadata: { encomenda: id } },
-      idempotencyKey: `reembolso-${id}-${devolvido}`,
+      idempotencyKey: `reembolso-${id}-${devolvido}-${falhasDe(s)}`,
     });
   } catch (e) {
-    // Sem `status` não foi a Stripe a recusar (rede, avaria): isso atira-se.
+    // Sem `status` não foi a Stripe a recusar (rede, avaria): isso atira-se, e o pedido seguinte leva a mesma chave.
     if (!e || typeof e.status !== 'number') throw e;
     console.error('REEMBOLSO RECUSADO', id, e.status, e.codigo || '', String(e.message || '').slice(0, 200));
-    if (e.status === 401 || e.status === 403 || /permission/i.test(String(e.message || ''))) return recusa(RECUSA_PERMISSAO);
-    return recusa(`A Stripe recusou o reembolso: ${String(e.message || '').slice(0, 200)}`);
+    await contarRecusa(env, id);
+    return recusa(porqueNao(e, valor));
   }
   if (re && FALHADOS.has(re.status)) {
     console.error('REEMBOLSO FALHADO', id, re.status);
-    return recusa(RECUSA_FALHOU);
+    await contarRecusa(env, id);
+    // fora dos cartões, sem saldo, a Stripe aceita o pedido já falhado
+    return recusa(re.failure_reason === 'insufficient_funds' ? recusaSemSaldo(valor) : RECUSA_FALHOU);
   }
 
   const em = new Date().toISOString();
   const r = await alterarEncomenda(env, id, (x) => {
     x.stripe = x.stripe || {};
-    x.stripe.reembolso = { id: re && re.id, estado: re && re.status, valor_cents: valor, devolvido_antes: devolvido, pedido_em: em, por };
+    // o refund.failed pode chegar antes desta escrita
+    const falhou = Boolean(re) && (x.stripe.reembolsos_falhados || []).some((f) => f.id === re.id);
+    x.stripe.reembolso = { id: re && re.id, estado: falhou ? 'failed' : re && re.status, valor_cents: valor, devolvido_antes: devolvido, pedido_em: em, por };
     anotarHistorico(x, { por, nota: `Reembolso de ${eur(valor)} pedido à Stripe.`, em });
     return { mudou: true };
   });

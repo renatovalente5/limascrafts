@@ -325,7 +325,7 @@ async function paga(env, { devolvido = 0, estado = 'paga', pi = 'pi_teste_1', pa
 }
 const RECUSA_SEM_STRIPE = 'Esta encomenda não foi paga pela Stripe: não há nada a devolver.';
 
-test('reembolsar uma paga: POST /v1/refunds com o payment_intent e a Idempotency-Key reembolso-LC-…-0', async () => {
+test('reembolsar uma paga: POST /v1/refunds com o payment_intent e a Idempotency-Key reembolso-LC-…-0-0', async () => {
   rede = redeFalsa();
   const env = envFalso();
   await paga(env);
@@ -336,7 +336,7 @@ test('reembolsar uma paga: POST /v1/refunds com o payment_intent e a Idempotency
   const p = rede.stripe.pedidos.filter((x) => x.caminho === '/refunds');
   assert.equal(p.length, 1);
   assert.equal(p[0].metodo, 'POST');
-  assert.equal(p[0].idem, `reembolso-${ID_R}-0`);
+  assert.equal(p[0].idem, `reembolso-${ID_R}-0-0`);
   assert.equal(p[0].params.get('payment_intent'), 'pi_teste_1');
   assert.equal(p[0].params.get('reason'), 'requested_by_customer');
   assert.equal(p[0].params.get('metadata[encomenda]'), ID_R);
@@ -357,16 +357,17 @@ test('dois pedidos seguidos levam a mesma Idempotency-Key', async () => {
   await reembolsarNoPainel(env, ID_R, { por: POR });
   await reembolsarNoPainel(env, ID_R, { por: POR });
   const chaves = rede.stripe.pedidos.filter((x) => x.caminho === '/refunds').map((x) => x.idem);
-  assert.deepEqual(chaves, [`reembolso-${ID_R}-0`, `reembolso-${ID_R}-0`]);
+  assert.deepEqual(chaves, [`reembolso-${ID_R}-0-0`, `reembolso-${ID_R}-0-0`]);
+  assert.equal(rede.stripe.reembolsos.length, 1);
 });
 
-test('depois de um reembolso parcial de 5 €, devolve o resto, com a chave reembolso-LC-…-500', async () => {
+test('depois de um reembolso parcial de 5 €, devolve o resto, com a chave reembolso-LC-…-500-0', async () => {
   rede = redeFalsa();
   const env = envFalso();
   await paga(env, { devolvido: 500 });
   const r = await reembolsarNoPainel(env, ID_R, { por: POR });
   assert.equal(r.ok, true);
-  assert.equal(rede.stripe.pedidos.find((x) => x.caminho === '/refunds').idem, `reembolso-${ID_R}-500`);
+  assert.equal(rede.stripe.pedidos.find((x) => x.caminho === '/refunds').idem, `reembolso-${ID_R}-500-0`);
   const enc = await lerEncomenda(env, ID_R);
   assert.deepEqual([enc.stripe.reembolso.valor_cents, enc.stripe.reembolso.devolvido_antes], [1200, 500]);
   assert.equal(enc.historico.at(-1).nota, 'Reembolso de 12,00 € pedido à Stripe.');
@@ -452,6 +453,73 @@ test('um reembolso que a Stripe devolve como failed é recusa e não fica regist
     rede.repor();
   }
   rede = null;
+});
+
+/* A Stripe repete durante um dia a primeira resposta de cada Idempotency-Key, também um erro: a chave conta as falhas. */
+const SEM_SALDO = 'O saldo da tua conta da Stripe não chega para devolver 17,00 €. Tenta outra vez depois da próxima venda, ou devolve o dinheiro de outra forma.';
+const SEM_RESPOSTA = 'A Stripe não respondeu, e não se sabe se o reembolso ficou feito. Se daqui a um minuto a encomenda não disser «Dinheiro devolvido», tenta outra vez.';
+const recusaDaStripe = (message, status = 400, code) => () => Response.json({ error: { message, code } }, { status });
+
+test('o reembolso que falhou à primeira tenta-se outra vez, e faz-se', async (t) => {
+  t.mock.method(console, 'error', () => {});
+  rede = redeFalsa();
+  const env = envFalso();
+  await paga(env);
+  // com levantamentos todos os dias, o saldo da Stripe pode não chegar; depois da venda seguinte, já chega
+  rede.stripe.falhas.reembolso = recusaDaStripe('Insufficient funds in your Stripe balance.');
+  assert.deepEqual(await reembolsarNoPainel(env, ID_R, { por: POR }), { ok: false, motivo: 'recusado', erro: SEM_SALDO });
+  rede.stripe.falhas.reembolso = null;
+  const r = await reembolsarNoPainel(env, ID_R, { por: POR });
+  assert.equal(r.ok, true, r.erro);
+  assert.equal(r.encomenda.stripe.reembolso.valor_cents, 1700);
+  assert.equal(rede.stripe.reembolsos.length, 1);
+});
+
+test('um reembolso aceite já falhado, por falta de saldo: diz-se porquê, e pode pedir-se outra vez', async (t) => {
+  t.mock.method(console, 'error', () => {});
+  rede = redeFalsa();
+  const env = envFalso();
+  await paga(env);
+  Object.assign(rede.stripe, { estadoReembolso: 'failed', razaoReembolso: 'insufficient_funds' });
+  assert.deepEqual(await reembolsarNoPainel(env, ID_R, { por: POR }), { ok: false, motivo: 'recusado', erro: SEM_SALDO });
+  Object.assign(rede.stripe, { estadoReembolso: 'pending', razaoReembolso: null });
+  const r = await reembolsarNoPainel(env, ID_R, { por: POR });
+  assert.equal(r.ok, true, r.erro);
+  assert.equal(r.encomenda.stripe.reembolso.estado, 'pending');
+});
+
+test('um erro da Stripe que afinal devolveu o dinheiro: não se devolve duas vezes, e o painel di-lo', async (t) => {
+  t.mock.method(console, 'error', () => {});
+  rede = redeFalsa();
+  const env = envFalso();
+  await paga(env);
+  rede.stripe.falhas.reembolso = () => { rede.stripe.devolver('pi_teste_1'); return recusaDaStripe('An unknown error occurred', 500)(); };
+  assert.equal((await reembolsarNoPainel(env, ID_R, { por: POR })).erro, SEM_RESPOSTA);
+  rede.stripe.falhas.reembolso = null;
+  assert.equal((await reembolsarNoPainel(env, ID_R, { por: POR })).erro, 'A Stripe diz que já devolveu este dinheiro. Confirma no pagamento, na Stripe, antes de o devolveres de outra forma.');
+  assert.equal(rede.stripe.reembolsos.length, 1);
+});
+
+test('o mesmo pedido ainda a meio na Stripe (409): também não se sabe se ficou feito', async (t) => {
+  t.mock.method(console, 'error', () => {});
+  rede = redeFalsa();
+  const env = envFalso();
+  await paga(env);
+  rede.stripe.falhas.reembolso = recusaDaStripe('There is currently another in-progress request using this Idempotent Key.', 409);
+  assert.equal((await reembolsarNoPainel(env, ID_R, { por: POR })).erro, SEM_RESPOSTA);
+});
+
+test('a ligação cai depois de a Stripe devolver: atira, e o pedido seguinte é o mesmo (devolve-se uma vez)', async () => {
+  rede = redeFalsa();
+  const env = envFalso();
+  await paga(env);
+  const responder = rede.stripe.responder;
+  rede.stripe.responder = async (...pedido) => { await responder(...pedido); throw new TypeError('a ligação caiu'); };
+  await assert.rejects(reembolsarNoPainel(env, ID_R, { por: POR }), /a ligação caiu/);
+  rede.stripe.responder = responder;
+  const r = await reembolsarNoPainel(env, ID_R, { por: POR });
+  assert.equal(r.ok, true, r.erro);
+  assert.equal(rede.stripe.reembolsos.length, 1);
 });
 
 test('a Loja.reembolsar só chama o reembolsarNoPainel', async () => {
