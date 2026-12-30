@@ -876,6 +876,12 @@
     // não ao carregar, para o toque não seguir para o que estava por baixo.
     d.addEventListener('click', function (e) { if (e.target === d) fechar(d); });
   });
+  // com o menu aberto, a faixa da hora do Safari do iPhone fica da cor da peça de cima do cabeçalho (.topo__borda, no CSS): a da
+  // página, ou a do rodapé quando já é ele que passa ali por trás. Diz-se antes de o menu abrir, que é quando o Safari a lê.
+  var movel = $('.menu-movel');
+  if (movel) $('summary', movel).addEventListener('click', function () {
+    $('.topo').classList.toggle('topo--no-rodape', $('.rodape').getBoundingClientRect().top < 0);
+  });
   document.addEventListener('keydown', function (e) {
     if (e.key === 'Escape') gavetas.forEach(function (d) { fechar(d, true); });
   });

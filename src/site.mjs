@@ -81,10 +81,11 @@ function linguas(pg, classe) {
 // ——— cabeçalho: a cápsula (o mesmo em todas as páginas). No computador, o menu ao meio e a língua num botão que mostra
 // a de agora e abre a lista. No telemóvel, um botão abre o menu na própria cápsula, com as páginas e as línguas (o
 // pedido do Renato a 7 dez 2026: nada do menu debaixo da cápsula). Abrem e fecham sem JS (<details>); o site.js fecha-os
-// com Escape e com um toque fora. ———
+// com Escape e com um toque fora. As três primeiras peças (.topo__borda) não se veem: são para o Safari do iPhone (ver o CSS). ———
 function cabecalho(pg) {
   const itens = (classe, fim = '') => MENU.map(([id, txt, h]) => `<li><a class="${classe}" href="${url(h)}"${atual(pg, id)}>${t(txt)}${fim}</a></li>`).join('');
   return `<header class="topo">
+  <i class="topo__borda topo__borda--saida" aria-hidden="true"></i><i class="topo__borda topo__borda--cima" aria-hidden="true"></i><i class="topo__borda topo__borda--baixo" aria-hidden="true"></i>
   <div class="capsula">
     <a class="capsula__marca" href="${url('/')}" aria-label="${esc(MARCA.nome)}, ${t('página inicial')}">${logotipo('logo', { classe: 'capsula__logo', alt: '' })}</a>
     <nav class="capsula__menu" aria-label="${t('Principal')}"><ul>${itens('capsula__ligacao')}</ul></nav>

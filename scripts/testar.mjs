@@ -43,6 +43,8 @@ const HREFLANG = { pt: 'pt-PT', en: 'en' };
 const CUSTO_DA_CHAMADA = { pt: 'Chamada para rede móvel nacional', en: 'Call to a Portuguese mobile' };
 if (TELEFONE && !/^9\d{2} \d{3} \d{3}$/.test(TELEFONE)) falha('content/marca.json', 'o telefone devia ser um telemóvel, escrito «9xx xxx xxx» (num fixo, o custo da chamada diz-se de outra maneira)');
 
+const BORDAS = `<header class="topo">\n  ${['saida', 'cima', 'baixo'].map((x) => `<i class="topo__borda topo__borda--${x}" aria-hidden="true"></i>`).join('')}\n`;
+
 // ——— que páginas devem existir (o caminho português de cada uma, e o seu endereço em cada língua) ———
 const CAMINHOS = ['/', '/loja/', ...categorias.map((c) => `/loja/${c.id}/`), ...pecas.map((p) => `/pecas/${p.id}/`),
   '/pedido/', ...(apiEsperada ? ['/encomenda/'] : []), '/por-encomenda/', '/sobre/', '/como-encomendar/', '/contactos/', '/termos/', '/privacidade/'];
@@ -251,6 +253,7 @@ for (const [e, { f, h }] of paginas) {
   const nomeL = lingua === 'en' ? 'Language' : 'Linguagem';
   if (!listaL) falha(f, 'sem a lista das línguas no cabeçalho (details.lingua com o botão)');
   else if (!listaL[1].includes(`>${lingua.toUpperCase()}<`) || !listaL[1].includes(nomeL)) falha(f, `o botão das línguas devia mostrar ${lingua.toUpperCase()} e dizer «${nomeL}» aos leitores de ecrã`);
+  if (!h.includes(BORDAS)) falha(f, 'faltam ao cabeçalho as três peças que, com o menu do telemóvel aberto, escurecem as pontas do ecrã no Safari do iPhone');
   if (!menuM) falha(f, 'sem o menu do telemóvel (details.menu-movel com o botão)');
   else {
     if (menuM[1] !== 'Menu') falha(f, `o botão do menu devia chamar-se «Menu» (chama-se «${menuM[1]}»)`);
@@ -660,6 +663,33 @@ for (const pasta of ['assets/css', 'assets/fontes']) {
       if (!existsSync(join(site, pasta, u.split(/[?#]/)[0]))) falha(`/${pasta}/${n}`, `o CSS chama um ficheiro que não existe: ${u}`);
     }
   }
+}
+// com o menu do telemóvel aberto, a faixa da hora e a zona por trás da barra do Safari do iPhone escurecem com a página: ele não
+// lê o véu (ficavam brancas, até 30 dez 2026), lê a cor de peças que não se veem. Só existem com o menu aberto, e a cor delas é a
+// do véu, com a mesma força, por cima do que está ali atrás: a página, o rodapé ou a faixa do fim.
+{
+  const css = readFileSync(join(site, 'assets/css/site.css'), 'utf8');
+  const folha = (m) => falha('/assets/css/site.css', m);
+  const regra = (nome) => css.match(new RegExp(`\\n  \\.${nome} \\{([^}]*)\\}`))?.[1] ?? '';
+  const veu = css.match(/\.menu-movel\[open\]::before \{[^}]*background: rgba\((\d+), (\d+), (\d+), (0?\.\d+)\)/);
+  const cor = regra('topo__borda').match(/background-color: color-mix\(in srgb, rgb\((\d+) (\d+) (\d+)\) (\d+)%, var\(--atras\)\)/);
+  if (!veu) folha('não encontro o véu do menu do telemóvel');
+  else if (!cor) folha('as peças das pontas do ecrã não têm a cor do véu por cima do que está atrás');
+  else if (veu.slice(1, 4).join() !== cor.slice(1, 4).join() || Math.round(veu[4] * 100) !== +cor[4]) folha(`o véu do menu é ${veu.slice(1, 5).join(', ')} e as peças das pontas ${cor.slice(1, 5).join(', ')}%: têm de ser iguais`);
+  if (!/display: none/.test(regra('topo__borda')) || !css.includes('\n  .topo:has(.menu-movel[open]) .topo__borda { display: block; }')) folha('as peças das pontas do ecrã só podem existir com o menu aberto');
+  if (!/background-clip: text/.test(regra('topo__borda')) || !/pointer-events: none/.test(regra('topo__borda'))) folha('as peças das pontas do ecrã não se podem ver nem tocar');
+  if (!/z-index: 2/.test(regra('topo__borda--cima'))) folha('a peça de cima tem de ficar por cima do painel do menu, senão ao abrir a hora fica branca por um instante');
+  if (!/background-color: var\(--atras\); transition: display \S+ allow-discrete/.test(regra('topo__borda--saida'))) folha('a peça da saída tem de ficar um instante depois de o menu fechar, da cor da página, senão a hora fica com um resto de cinzento');
+  // o que está ali atrás, lido de onde ele tem a cor: o fundo do rodapé e, na faixa do fim, a letra dela a tantos % por cima dele
+  const rodape = css.match(/\n\.rodape \{[^}]*background: (var\(--[a-z-]+\));/)?.[1];
+  const letra = css.match(/\n\.assinatura-rd \{[^}]*color: (var\(--[a-z-]+\));/)?.[1];
+  const forca = readFileSync(join(site, 'assets/css/comum.css'), 'utf8').match(/\n\.assinatura-rd \{[^}]*color-mix\(in srgb, currentColor (\d+%), transparent\)/)?.[1];
+  if (!rodape || !letra || !forca) folha('não encontro a cor do rodapé e a da faixa do fim');
+  for (const [onde, atras] of [
+    ['.topo--no-rodape .topo__borda, .assinatura-rd-rodape .topo__borda--baixo', rodape],
+    ['.assinatura-rd-vista .topo__borda--baixo', `color-mix(in srgb, ${letra} ${forca}, ${rodape})`],
+  ]) if (!css.includes(`\n  ${onde} { --atras: ${atras}; }`)) folha(`${onde} devia ter por trás ${atras}`);
+  if (!readFileSync(join(site, 'assets/js/site.js'), 'utf8').includes("classList.toggle('topo--no-rodape'")) falha('/assets/js/site.js', 'ao abrir o menu do telemóvel, falta dizer se é o rodapé que está por trás da hora');
 }
 // a fotografia da Clarisa é uma só: a mesma no «Olá, sou Clarisa» do início e no Sobre, nas duas línguas. A 14 e a 26 dez 2026
 // ela viu «a foto antiga» e não era a cache: a nova só tinha entrado no Sobre, e o início ficou com a de antes.

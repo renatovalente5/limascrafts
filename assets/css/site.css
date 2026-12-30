@@ -118,6 +118,18 @@ a { text-underline-offset: .18em; text-decoration-thickness: 1.5px; }
   .menu-movel__painel { position: absolute; z-index: 0; top: 0; left: 0; right: 0; padding: calc(var(--capsula) + 2px) 8px 10px; border-radius: 28px; background: #fff; box-shadow: 0 24px 50px -14px rgba(9, 36, 42, .45), 0 1px 3px rgba(18, 63, 72, .12); transform-origin: 50% 0; }
   .menu-movel[open]::before { content: ''; position: fixed; inset: 0; z-index: -1; background: rgba(9, 36, 42, .45); cursor: pointer; }
   html:has(.menu-movel[open]) { overflow: hidden; }
+  /* No Safari do iPhone, as pontas do ecrã (a faixa da hora e a zona por trás da barra dele) escurecem com a página. O véu ele não
+     lê, e ficavam brancas; lê a cor destas peças, que não se veem e só existem com o menu aberto: a do véu por cima do que está ali
+     atrás (--atras), que é a página, o rodapé (em cima, di-lo o site.js) ou a faixa do fim. A de cima fica por cima de tudo: ao
+     abrir, o painel passa pelo sítio onde o Safari lê, e a hora ficava branca um instante. A da saída é da cor da página e só se vai
+     embora depois de o menu fechar: a hora guarda um resto da última cor lida, e ficava cinzenta até a página mexer. */
+  .topo__borda { --atras: var(--fundo); display: none; position: fixed; inset: 0 0 auto; height: 12px; background-color: color-mix(in srgb, rgb(9 36 42) 45%, var(--atras)); -webkit-background-clip: text; background-clip: text; pointer-events: none; }
+  .topo:has(.menu-movel[open]) .topo__borda { display: block; }
+  .topo__borda--saida { background-color: var(--atras); transition: display .2s allow-discrete; }
+  .topo__borda--cima { z-index: 2; }
+  .topo__borda--baixo { inset: auto 0 0; }
+  .topo--no-rodape .topo__borda, .assinatura-rd-rodape .topo__borda--baixo { --atras: var(--ceu); }
+  .assinatura-rd-vista .topo__borda--baixo { --atras: color-mix(in srgb, var(--suave) 9%, var(--ceu)); }
   .menu-movel__paginas { margin: 0; padding: 6px 0 0; list-style: none; border-top: 1.5px solid var(--linha); }
   .menu-movel__ligacao { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 52px; padding: 0 12px 0 10px; border-radius: 14px; color: var(--tinta); font: 600 19px/1.2 var(--texto); text-decoration: none; }
   .menu-movel__ligacao .icone { flex: none; width: 20px; height: 20px; color: var(--turquesa-funda); }
