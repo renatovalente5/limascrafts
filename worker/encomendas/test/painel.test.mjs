@@ -1,10 +1,10 @@
-/* A lista e a ficha que o painel pede ao Worker (listarEncomendas, verEncomenda), e a entrada Loja que as expõe. A lista
-   faz-se só dos metadados do KV; a ficha lê a encomenda de agora, sem a chave. */
+/* A lista e a ficha que o painel pede ao Worker (listarEncomendas, verEncomenda), todas de uma vez (exportarEncomendas),
+   e a entrada Loja que as expõe. A lista faz-se só dos metadados do KV; a ficha lê a encomenda de agora, sem a chave. */
 import { test, afterEach } from 'node:test';
 import assert from 'node:assert/strict';
 import { Loja } from '../loja.js';
 import { listarEncomendas, verEncomenda, mudarNoPainel, reembolsarNoPainel, porDevolver, POR_PAGINA } from '../painel.js';
-import { criarEncomenda, gravarEncomenda, mudarEstado, novaChave, chaveKV, lerEncomenda } from '../encomenda.js';
+import { criarEncomenda, gravarEncomenda, alterarEncomenda, mudarEstado, novaChave, chaveKV, lerEncomenda } from '../encomenda.js';
 import worker from '../index.js';
 import { envFalso, clienteValido, pedidoValido, peca, redeFalsa, lojaDeEnsaio, painelFalso, PORTES, encomendar, livroDeEnsaio, lerLivro } from './ajuda.mjs';
 
@@ -145,6 +145,50 @@ test('a Loja responde aos dois métodos', async () => {
   assert.equal(f.id, 'LC-20261210-AAAAAA');
   assert.ok(!('chave' in f));
   assert.equal(await l.verEncomenda('x'), null);
+});
+
+/* ---------------------------------------------------------------- todas, para o ficheiro («Descarregar todas») */
+
+test('exportar: todas, inteiras e como estão agora, 40 de cada vez, e nunca a chave', async () => {
+  const env = envFalso();
+  for (let i = 0; i < 85; i++) await nova(env, `LC-20261210-${100000 + i}`, { em: hora(i), cliente: { nome: `Conceição ${i}` } });
+  // A cópia desta no KV ficou para trás (leva até um minuto): vale a do objeto.
+  const id = 'LC-20261210-100003';
+  const deAntes = await env.ORDERS.get(chaveKV(id));
+  await alterarEncomenda(env, id, (x) => { mudarEstado(x, 'paga', { por: 'stripe' }); });
+  await env.ORDERS.put(chaveKV(id), deAntes);
+  const partes = [];
+  let cursor;
+  do {
+    const r = await loja(env).exportarEncomendas(cursor);
+    partes.push(r.encomendas);
+    cursor = r.cursor;
+  } while (cursor);
+  assert.equal(cursor, null, 'acabaram');
+  assert.deepEqual(partes.map((p) => p.length), [40, 40, 5]);
+  const todas = partes.flat();
+  assert.equal(new Set(todas.map((e) => e.id)).size, 85);
+  assert.equal(todas.find((e) => e.id === id).estado, 'paga');
+  for (const e of todas) assert.deepEqual(e, await verEncomenda(env, e.id), 'cada uma é a da ficha: inteira, e sem a chave');
+});
+
+test('exportar: uma que se apagou entre a lista e a leitura salta-se', async () => {
+  const env = envFalso();
+  await nova(env, 'LC-20261210-AAAAAA', {});
+  await env.ORDERS.put(chaveKV('LC-20261210-BBBBBB'), '');
+  assert.deepEqual(ids(await loja(env).exportarEncomendas()), ['LC-20261210-AAAAAA']);
+  assert.deepEqual(await loja(envFalso()).exportarEncomendas(), { encomendas: [], cursor: null }, 'sem nenhuma');
+});
+
+test('exportar: uma que não se lê deita a parte toda abaixo (nunca um ficheiro com encomendas a menos), e o erro só diz o número', async () => {
+  const env = envFalso();
+  await nova(env, 'LC-20261210-AAAAAA', {});
+  await env.ORDERS.put(chaveKV('LC-20261210-BBBBBB'), '{"cliente":{"nome":Rita Alves}}');
+  await assert.rejects(loja(env).exportarEncomendas(), (e) => {
+    assert.match(e.message, /LC-20261210-BBBBBB/);
+    assert.doesNotMatch(e.message, /Rita|Alves|cliente/);
+    return true;
+  });
 });
 
 /* ---------------------------------------------------------------- mudar o estado */

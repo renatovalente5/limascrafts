@@ -14,6 +14,8 @@
  *   reembolsar(id, pedido)               { ok: true, encomenda } ou { ok: false, motivo, erro? }: o pedido é { por };
  *                                        pede à Stripe tudo o que falta devolver (painel.js; o estado só muda no webhook).
  *   verEncomenda(id)                    a encomenda de agora, sem a `chave`; null se o id é inválido ou não existe.
+ *   exportarEncomendas(cursor)           { encomendas, cursor }: todas, como no verEncomenda, 40 de cada vez; a primeira
+ *                                        vez sem cursor, e as outras com o que veio, até vir null (painel.js).
  *   visitas(dias)                        as visitas do site nos últimos 7, 30 ou 90 dias (outro valor → null): { dias,
  *                                        desde, ate, inicio, total, porDia, paginas, origens, paises } (visitas.js). Sem
  *                                        a D1 VISITAS, ou se ela falha, atira (o painel diz que não estão disponíveis).
@@ -25,7 +27,7 @@ import { WorkerEntrypoint } from 'cloudflare:workers';
 import { livroDe } from './objecto.js';
 import { anularPendente } from './anular.js';
 import { RE_PECA } from './validar.js';
-import { listarEncomendas, verEncomenda, mudarNoPainel, reembolsarNoPainel } from './painel.js';
+import { listarEncomendas, verEncomenda, exportarEncomendas, mudarNoPainel, reembolsarNoPainel } from './painel.js';
 import { lerVisitas } from './visitas.js';
 
 const MAX_IDS = 50;
@@ -50,6 +52,10 @@ export class Loja extends WorkerEntrypoint {
 
   async verEncomenda(id) {
     return verEncomenda(this.env, id);
+  }
+
+  async exportarEncomendas(cursor) {
+    return exportarEncomendas(this.env, cursor);
   }
 
   async mudarEstado(id, pedido) {

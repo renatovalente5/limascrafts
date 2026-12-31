@@ -1,10 +1,11 @@
-/* O QUE O PAINEL LÊ E MUDA: a lista das encomendas (listarEncomendas), a ficha de uma (verEncomenda), a mudança de
- * estado (mudarEstado → mudarNoPainel) e o reembolso (reembolsar → reembolsarNoPainel). São funções (a entrada `Loja`
- * chama-as por RPC): não há HTTP nem segredo aqui.
+/* O QUE O PAINEL LÊ E MUDA: a lista das encomendas (listarEncomendas), a ficha de uma (verEncomenda), todas, para o
+ * ficheiro que a Clarisa descarrega (exportarEncomendas), a mudança de estado (mudarEstado → mudarNoPainel) e o reembolso
+ * (reembolsar → reembolsarNoPainel). São funções (a entrada `Loja` chama-as por RPC): não há HTTP nem segredo aqui.
  *
  * A LISTA faz-se SÓ dos metadados das chaves `order:` do KV (o `metadadosDe`): ler cada encomenda esgotava os
  * subpedidos de um pedido. Por isso uma mudança de estado pode levar até um minuto a chegar à lista. A FICHA lê a
- * encomenda de agora e nunca leva a `chave` (a da página pública). */
+ * encomenda de agora e nunca leva a `chave` (a da página pública). PARA O FICHEIRO vai cada uma como na ficha, mas aos
+ * poucos (POR_LOTE), pela mesma razão. */
 import { ESTADOS, RE_ID, lerEncomenda, alterarEncomenda, mudarEstado, razaoParaNao, anotarHistorico } from './encomenda.js';
 import { stripeFetch } from './stripe.js';
 import { eur } from './email.js';
@@ -12,6 +13,7 @@ import { anularPendente } from './anular.js';
 import { avisarUmaVez } from './webhook.js';
 
 export const POR_PAGINA = 100;
+const POR_LOTE = 40;
 const MAX_PROCURA = 120;
 
 /* Todas as chaves order:, com os metadados (o list() dá 1 000 de cada vez). */
@@ -84,6 +86,18 @@ export async function verEncomenda(env, id) {
   if (!enc) return null;
   const { chave, ...resto } = enc;   // a chave é a da página pública: nunca sai para o painel
   return resto;
+}
+
+/* Todas, inteiras, para o ficheiro: { encomendas, cursor }, e pede-se outra vez com o `cursor` até ele vir null. Uma que
+   não se lê deita a parte abaixo: um ficheiro sem ela passava por completo. O erro só leva o número (o do JSON.parse traz
+   um bocado do que leu). */
+export async function exportarEncomendas(env, cursor) {
+  const r = await env.ORDERS.list({ prefix: 'order:', cursor: cursor || undefined, limit: POR_LOTE });
+  const lidas = await Promise.all(r.keys.map(async (k) => {
+    const id = k.name.replace(/^order:/, '');
+    try { return await verEncomenda(env, id); } catch { throw new Error(`a encomenda ${id} não se leu`); }
+  }));
+  return { encomendas: lidas.filter(Boolean), cursor: r.list_complete ? null : r.cursor };
 }
 
 /* ---------------------------------------------------------------- mudar o estado */

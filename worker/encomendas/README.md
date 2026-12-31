@@ -30,7 +30,9 @@ Para o ambiente de ensaio: `--env=ensaio --outdir worker/encomendas/.wrangler/dr
 
 `reservasDe(ids)` e `anularPendentesDe(peca, cabem, por)` (as reservas). Para o ecrã «Encomendas» do painel:
 `listarEncomendas({ estados, q, pagina })` (100 por página, só dos metadados do KV, que podem levar até um minuto a
-refletir uma mudança), `verEncomenda(id)` (a encomenda de agora, sem a `chave`), `mudarEstado(id, { estado, de, nota, por })`
+refletir uma mudança), `verEncomenda(id)` (a encomenda de agora, sem a `chave`), `exportarEncomendas(cursor)` (todas, como na
+ficha, 40 de cada vez, para o ficheiro do «Descarregar todas»; pede-se outra vez com o `cursor` que veio, até vir `null`; uma
+que não se leia deita a parte abaixo, para nunca haver um ficheiro com encomendas a menos), `mudarEstado(id, { estado, de, nota, por })`
 (pronta, enviada, entregue ou anulada; o `de` é o estado que o ecrã mostrou, e o email ao cliente sai daqui) e
 `reembolsar(id, { por })` (pede à Stripe o que falta devolver; só o webhook põe a encomenda «reembolsada»). Está tudo
 no `loja.js` e no `painel.js`. Para o ecrã «Visitas»: `visitas(dias)` (7, 30 ou 90; outro valor dá `null`), no
