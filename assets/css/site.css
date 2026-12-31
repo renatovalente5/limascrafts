@@ -448,6 +448,8 @@ label > .rotulo ~ :is(input, select, textarea) { scroll-margin-top: 36px; }
 .pedido__linha > label { display: grid; gap: 6px; font-weight: 600; font-size: 15.5px; }
 .pedido__motivo { color: var(--tinta); font-weight: 600; }
 .pedido__aviso { padding: 12px 16px; border-radius: 16px; background: #fff; border: 2px solid var(--coral); color: var(--tinta); }
+[data-pedido] > .pedido__aviso { margin-bottom: 24px; }
+.pedido__aviso, [data-pagar] { scroll-margin-bottom: 20px; }
 .opcional { font-weight: 400; color: var(--suave); }
 .pedido__total strong { color: var(--preco); font-variant-numeric: lining-nums tabular-nums; }
 .pedido__botoes { display: flex; flex-wrap: wrap; gap: 12px; }

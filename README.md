@@ -31,4 +31,6 @@ total, os portes e a forma de pagamento.
 ```sh
 sh scripts/construir.sh          # as fotografias (scripts/imagens.py) e _site/ nas duas línguas (local: node scripts/servir.mjs → http://127.0.0.1:8981)
 node scripts/testar.mjs          # páginas e reencaminhamentos (contra a lista), ligações, línguas, o pedido, a lei
+node scripts/test-pagamento.mjs  # no browser: o pedido que se paga no site e a página da encomenda, com um Worker a fingir
+node scripts/test-voltar.mjs     # no browser: quem volta da página do pagamento sem pagar
 ```

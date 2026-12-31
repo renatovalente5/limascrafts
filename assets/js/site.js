@@ -12,6 +12,7 @@
   var IG = H.dataset.ig;
   var API = H.dataset.api || '';   // o Worker das encomendas (só nas construções com pagamento no site)
   var CHAVE = 'limascrafts:pedido';
+  var CHAVE_PAGAMENTO = 'limascrafts:checkout';   // a encomenda que está na página da Stripe: só neste separador, sem dados pessoais
   var $ = function (s, r) { return (r || document).querySelector(s); };
   var $$ = function (s, r) { return Array.prototype.slice.call((r || document).querySelectorAll(s)); };
   var dinheiro = function (n) { return Number.isInteger(n) ? String(n) : n.toFixed(2); };
@@ -95,6 +96,7 @@
     validade: 'Valid until',
     naoFeito: function (um) { return 'The payment didn’t go through. ' + (um ? 'The piece is' : 'The pieces are') + ' still in your order.'; },
     cancelou: function (um) { return 'You cancelled the payment. ' + (um ? 'The piece is' : 'The pieces are') + ' still in your order.'; },
+    porSaber: 'I couldn’t check whether the payment went through. If it did, I’ll email you a summary. If not, please try again shortly.',
     aConfirmar: 'Confirming the payment…',
     semConfirmacao: 'I haven’t had confirmation of the payment yet. As soon as it arrives, I’ll email you a summary.',
     naoEncontrei: 'I couldn’t find this order.',
@@ -176,6 +178,7 @@
     validade: 'Validade',
     naoFeito: function (um) { return 'O pagamento não chegou a ser feito. ' + (um ? 'A peça continua' : 'As peças continuam') + ' no seu pedido.'; },
     cancelou: function (um) { return 'Cancelou o pagamento. ' + (um ? 'A peça continua' : 'As peças continuam') + ' no seu pedido.'; },
+    porSaber: 'Não consegui ver se o pagamento ficou feito. Se pagou, mando-lhe um email com o resumo. Se não, tente outra vez daqui a pouco.',
     aConfirmar: 'A confirmar o pagamento…',
     semConfirmacao: 'Ainda não recebi a confirmação do pagamento. Quando chegar, mando-lhe um email com o resumo.',
     naoEncontrei: 'Não encontrei esta encomenda.',
@@ -223,6 +226,7 @@
   // única e 20 nas outras, como antes. As opções de uma peça contam juntas.
   function maximoDe(p) { return typeof p.maximo === 'number' && p.maximo >= 1 ? p.maximo : (p.unica ? 1 : 20); }
   function noPedido(l, id) { return l.reduce(function (s, i) { return s + (i.id === id ? i.qtd || 1 : 0); }, 0); }
+  function umaPeca() { return ler().reduce(function (n, i) { return n + (i.qtd || 1); }, 0) === 1; }
   function contar() {
     var n = ler().reduce(function (s, i) { return s + (i.qtd || 1); }, 0);
     $$('[data-pedido-contador]').forEach(function (c) { c.textContent = n; c.hidden = n < 1; });
@@ -449,17 +453,38 @@
       else ls[k].qtd = Math.max(1, ls[k].qtd - 1);
       gravar(ls); desenhar();
     });
+    // Quem volta da Stripe sem pagar com a seta do browser (o «Voltar» da página dela vai para a página da encomenda):
+    // primeiro fecha-se a encomenda que ficou a meio, que segura as peças; só depois se vê o que está livre, e diz-se o que
+    // aconteceu. Sem resposta não se pergunta: as peças da própria pessoa apareciam como reservadas por outra.
+    // Só se sabe onde a pessoa está com a página parada: no iPhone, a que vem da memória volta ao topo e só uns 100 ms depois
+    // desce para onde estava; a que se abre de novo só lá volta quando acaba de carregar. No máximo, espera-se 6 segundos.
+    var parada = function () {
+      return new Promise(function (ok) {
+        var quieta = function () { setTimeout(ok, 300); };
+        if (document.readyState === 'complete') { quieta(); return; }
+        window.addEventListener('load', quieta, { once: true });
+        setTimeout(ok, 6000);
+      });
+    };
+    var verAMeio = function (fechar) {
+      var quieta = parada();
+      fechar.then(function (ficou) {
+        if (ficou !== 'aberta') carregarDisponivel();
+        if (ficou) quieta.then(function () { dizerVolta(ficou === 'fechada' ? T.cancelou(umaPeca()) : T.porSaber); });
+      });
+    };
+    var aoAbrir = PAGAR ? fecharAMeio() : Promise.resolve('');
     fetch(BASE + '/pecas.json').then(function (r) { return r.json(); }).then(function (j) {
       catalogo = {}; j.forEach(function (p) { catalogo[p.id] = p; }); desenhar();
-      carregarDisponivel();
+      verAMeio(aoAbrir);
     }).catch(function () { vazio.hidden = false; });
-    // ao abrir: o que o livro das reservas diz das peças do pedido. Se falhar, a página segue sem avisos (o /checkout confere tudo)
+    // o que o livro das reservas diz das peças do pedido. Se falhar, a página segue sem avisos (o /checkout confere tudo)
     var carregarDisponivel = function () {
       if (!PAGAR || !catalogo) return;
       var ids = [];
       ler().forEach(function (i) { if (catalogo[i.id] && !catalogo[i.id].esgotada && ids.indexOf(i.id) < 0) ids.push(i.id); });
       if (!ids.length) return;
-      Promise.resolve(desistindo).then(function () { return fetch(API + '/disponivel?ids=' + ids.map(encodeURIComponent).join(',')); })
+      fetch(API + '/disponivel?ids=' + ids.map(encodeURIComponent).join(','))
         .then(function (r) { return r.ok ? r.json() : null; })
         .then(function (j) { if (j && j.pecas && typeof j.pecas === 'object') { disp = j.pecas; desenhar(); } })
         .catch(function () { /* sem avisos */ });
@@ -498,8 +523,25 @@
       form.addEventListener('change', limparFrase);
     }
     var dizer = function (frase) {
+      bPagar.parentNode.before(avisoP);
       avisoP.textContent = frase;
       avisoP.hidden = false;
+      avisoP.scrollIntoView({ block: 'nearest' });
+    };
+    // O aviso a quem voltou sem pagar vê-se onde a pessoa está: no topo; ou, se voltou ao pé do botão de pagar, por cima dele
+    // (com o resumo ao lado, preso ao ecrã, no princípio do resumo: numa janela baixa, o fundo dele não se vê).
+    var dizerVolta = function (frase) {
+      if (bPagar.disabled) return;   // já carregou outra vez em pagar
+      var resumo = $('[data-pedido-resumo]', form);
+      var noTopo = form.getBoundingClientRect().top >= (parseFloat(getComputedStyle(H).scrollPaddingTop) || 0);
+      if (!noTopo && getComputedStyle(resumo).position !== 'sticky') {
+        dizer(frase);
+        bPagar.scrollIntoView({ block: 'nearest' });   // o aviso empurra-o para baixo: veem-se os dois
+      } else {
+        if (noTopo) form.before(avisoP); else resumo.prepend(avisoP);
+        avisoP.textContent = frase;
+        avisoP.hidden = false;
+      }
       avisoP.scrollIntoView({ block: 'nearest' });
     };
     var rotuloPagar = bPagar && $('span', bPagar), textoPagar = rotuloPagar && rotuloPagar.textContent;
@@ -524,21 +566,6 @@
       if (!x || !x.setCustomValidity || x.disabled || x.type === 'hidden' || x.offsetParent === null) { dizer(j.erro); return; }
       x.setCustomValidity(j.erro);
       x.reportValidity();
-    };
-    // ——— o «Voltar» do browser a partir da Stripe: fecha a página dela como o «Voltar» da própria Stripe (cancel_url). O
-    // pedido /checkout fica no separador (sem dados pessoais) até a pessoa chegar à página da encomenda. ———
-    var CHAVE_PAGAMENTO = 'limascrafts:checkout';
-    var desistindo = null;
-    var voltouDaStripe = function () {
-      var g = null;
-      try { g = JSON.parse(sessionStorage.getItem(CHAVE_PAGAMENTO) || 'null'); sessionStorage.removeItem(CHAVE_PAGAMENTO); } catch (e) { g = null; }
-      if (!g || !g.e || !g.c) return;
-      desistindo = desistir(g.e, g.c).then(function (j) {
-        // afinal ficou feita (pagou nesse instante, ou o Multibanco já tinha a referência): vai-se para a encomenda
-        // (com o número e a chave: o «Pagar de outra forma» da página da encomenda precisa deles)
-        if (j && j.feita === true && typeof j.s === 'string') location.replace(BASE + (EN ? '/order-status/' : '/encomenda/') + '?e=' + encodeURIComponent(g.e) + '&c=' + encodeURIComponent(g.c) + '&s=' + encodeURIComponent(j.s));
-        else carregarDisponivel();
-      });
     };
     var pagar = function () {
       avisoP.hidden = true;
@@ -565,13 +592,13 @@
       if (valor('notas')) corpo.notas = valor('notas');
       bPagar.disabled = true;
       rotuloPagar.textContent = T.abrindo;
-      // se a pessoa acabou de voltar da Stripe, o /checkout espera que o desistir acabe (senão a reserva dela travava a peça)
-      Promise.resolve(desistindo).then(function () { return fetch(API + '/checkout', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(corpo) }); })
+      // se a pessoa voltou da Stripe sem pagar, primeiro fecha-se essa encomenda (senão a reserva dela travava a peça)
+      fecharAMeio().then(function () { return fetch(API + '/checkout', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(corpo) }); })
         .then(function (r) { return r.json().catch(function () { return {}; }).then(function (j) { return { estado: r.status, j: j || {} }; }); })
         .then(function (x) {
           var j = x.j;
           if (x.estado === 200 && typeof j.url === 'string' && /^https?:\/\//.test(j.url)) {
-            try { if (j.encomenda && j.chave) sessionStorage.setItem(CHAVE_PAGAMENTO, JSON.stringify({ e: j.encomenda, c: j.chave })); } catch (e) { /* sem armazenamento */ }
+            if (j.encomenda && j.chave) guardarAMeio(j.encomenda, j.chave);
             location.href = j.url;
             return;
           }
@@ -584,9 +611,9 @@
     };
     // ao voltar atrás para esta página (a memória do browser), o botão não fica em «A abrir o pagamento…»
     window.addEventListener('pageshow', function (e) {
-      if (!PAGAR) return;
-      if (e.persisted) prontoPagar();
-      voltouDaStripe();
+      if (!PAGAR || !e.persisted) return;
+      prontoPagar();
+      verAMeio(fecharAMeio());
     });
     form.addEventListener('submit', function (e) {
       e.preventDefault();
@@ -613,7 +640,7 @@
     var ligacaoLoja = '<p><a class="botao botao--secundario" href="' + BASE + (EN ? '/shop/' : '/loja/') + '">' + T.verPecas + '</a></p>';
     var mostrar = function (html) { corpoQ.innerHTML = html; };
     var visto = false;
-    try { sessionStorage.removeItem('limascrafts:checkout'); } catch (err) { /* sem armazenamento */ }   // chegou: o «Voltar» já não desiste
+    largarAMeio();   // chegou: o «Voltar» já não desiste
     // O cesto esvazia-se só no regresso da Stripe (o endereço leva a sessão, `s`; o do email não), numa encomenda paga ou
     // com a referência Multibanco, e uma só vez por encomenda: o email abre-se meses depois, com outro cesto à espera.
     var VISTAS = 'limascrafts:encomendas-vistas';
@@ -626,7 +653,6 @@
       try { localStorage.setItem(VISTAS, JSON.stringify(l.slice(-20))); } catch (err) { /* sem armazenamento */ }
       gravar([]);
     };
-    var umaPeca = function () { return ler().reduce(function (n, i) { return n + (i.qtd || 1); }, 0) === 1; };
     var desenharQ = function (e, tentativa, devolvida, chaveQ) {
       visto = true;
       var id = '<strong class="encomenda__numero">' + escapar(e.id) + '</strong>';
@@ -702,13 +728,16 @@
     var e0 = qs.get('e'), c0 = qs.get('c'), s0 = qs.get('s'), cancelado = qs.get('cancelado');
     var enc = encodeURIComponent;
     if (cancelado && c0) {
-      // a pessoa voltou da Stripe sem pagar: a página dela fecha-se e a encomenda fica sem efeito (sem emails)
-      var cancelou = function () { mostrar('<p>' + T.cancelou(umaPeca()) + '</p>' + ligacaoPedido); };
+      // a pessoa voltou da Stripe sem pagar: a página dela fecha-se e a encomenda fica sem efeito (sem emails). Até se saber
+      // que se fechou, fica guardada: o pedido, aberto entretanto, fecha-a antes de ver o que está livre.
+      guardarAMeio(cancelado, c0);
       desistir(cancelado, c0)
         .then(function (j) {
+          if (!j || (j.estado === 'pendente' && j.feita !== true)) { mostrar('<p>' + T.porSaber + '</p>' + ligacaoPedido); return; }
+          largarAMeio();
           // afinal ficou feita (pagou nesse instante, ou o Multibanco já tinha a referência): mostra-se a encomenda
-          if (j && j.feita === true) ver('e=' + enc(cancelado) + '&c=' + enc(c0) + (typeof j.s === 'string' ? '&s=' + enc(j.s) : ''), 1);
-          else cancelou();
+          if (j.feita === true) ver('e=' + enc(cancelado) + '&c=' + enc(c0) + (typeof j.s === 'string' ? '&s=' + enc(j.s) : ''), 1);
+          else mostrar('<p>' + T.cancelou(umaPeca()) + '</p>' + ligacaoPedido);
         });
     } else if (e0 && c0) ver('e=' + enc(e0) + '&c=' + enc(c0) + (s0 ? '&s=' + enc(s0) : ''), 1);
     else if (s0) ver('s=' + enc(s0), 1);
@@ -721,6 +750,30 @@
     return fetch(API + '/encomenda/desistir', { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=UTF-8' }, body: JSON.stringify(corpo), keepalive: true })
       .then(function (r) { return r.ok ? r.json() : null; })
       .catch(function () { return null; });
+  }
+  // ——— a encomenda que ficou a meio na página da Stripe ———
+  function guardarAMeio(e, c) { try { sessionStorage.setItem(CHAVE_PAGAMENTO, JSON.stringify({ e: e, c: c })); } catch (err) { /* sem armazenamento */ } }
+  function largarAMeio() { try { sessionStorage.removeItem(CHAVE_PAGAMENTO); } catch (err) { /* sem armazenamento */ } }
+  // Fecha-a. → '' (não havia nenhuma); 'fechada'; ou 'aberta', sem resposta ou se a página da Stripe não se fechou: não se
+  // sabe se ficou paga, e fica guardada para tentar outra vez. Se afinal ficou feita (pagou nesse instante, ou o Multibanco
+  // já tinha a referência), a pessoa vai para a página da encomenda, com o número e a chave (o «Pagar de outra forma» precisa deles).
+  var aFechar;   // sem valor aqui: a página do pedido, lá em cima, já a pode ter começado
+  function fecharAMeio() {
+    if (aFechar) return aFechar;
+    var g = null;
+    try { g = JSON.parse(sessionStorage.getItem(CHAVE_PAGAMENTO) || 'null'); } catch (err) { g = null; }
+    if (!g || !g.e || !g.c) return Promise.resolve('');
+    aFechar = desistir(g.e, g.c).then(function (j) {
+      aFechar = null;
+      if (j && j.feita === true) {
+        location.replace(BASE + (EN ? '/order-status/' : '/encomenda/') + '?e=' + encodeURIComponent(g.e) + '&c=' + encodeURIComponent(g.c) + (typeof j.s === 'string' ? '&s=' + encodeURIComponent(j.s) : ''));
+        return new Promise(function () {});   // a página vai sair: não há mais nada a fazer nela
+      }
+      if (!j || j.estado === 'pendente') return 'aberta';
+      largarAMeio();
+      return 'fechada';
+    });
+    return aFechar;
   }
   function escapar(s) { return String(s).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
 
