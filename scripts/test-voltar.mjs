@@ -33,11 +33,7 @@ const LOJA = {
   linhas: '[data-pedido-lista] .item:not(.item--esgotada)', botao: '[data-pagar]', aviso: '[data-pedido-aviso]', separador: 'limascrafts:checkout',
   campos: { '[data-pedido-form] [name="nome"]': 'Ana Ensaio', '[data-pedido-form] [name="email"]': 'ana@exemplo.test', '[data-pedido-form] [name="telefone"]': '912345678', '[data-pedido-form] [name="morada"]': 'Rua do Ensaio 1', '[data-pedido-form] [name="cp"]': '1000-001', '[data-pedido-form] [name="localidade"]': 'Lisboa' },
   naoSeCobrou: 'Cancelou o pagamento. A peça continua no seu pedido.', porSaber: 'ver se o pagamento ficou feito',
-  // numa página que se abre de novo, o WebKit não guarda o que estava escrito: volta-se a escrever
-  antesDePagar: async (page) => {
-    for (const [k, v] of Object.entries(LOJA.campos)) if (!(await page.inputValue(k))) await page.fill(k, v);
-    await page.check('[data-pedido-form] [name="termos"]');
-  },
+  antesDePagar: (page) => page.check('[data-pedido-form] [name="termos"]'),
   // o que fica preso à encomenda que ficou a meio é a própria peça, que é única: o /disponivel e o /checkout dizem-na reservada
   presoNoPedido: (corpo) => corpo.linhas.map((l) => l.id).join(),
   recusa: [409, { erro: `${PECA.nome}: esta peça está reservada neste momento.`, motivo: 'reservada', linha: 0, ate: RESERVADA.ate }],
@@ -79,7 +75,7 @@ async function ensaio() {
         await new Promise((ok) => { setTimeout(ok, w.demora); });
         r = w.fechar || [200, { estado: 'expirou' }];
         if (r[0] === 200 && r[1].estado === 'expirou') w.preso = false;
-      } else if (p.rota === 'GET /encomenda') r = [200, { encomenda: LOJA.id, estado: 'paga', linhas: [], total_cents: 1 }];
+      } else if (p.rota === 'GET /encomenda') r = [200, { id: LOJA.id, encomenda: LOJA.id, estado: 'paga', linhas: [], total_cents: 1 }];
       else if (LOJA.outras[p.rota]) r = LOJA.outras[p.rota](w);
       else if (p.rota === 'POST /cupao') r = [200, { cupao: { codigo: p.corpo.codigo, tipo: 'percentagem', valor: 10, categorias: [], descricao: '10% de desconto' }, desconto_cents: 0 }];
       p.respondido = Date.now();
@@ -150,9 +146,10 @@ async function provar(motor) {
     servidor.close();
   };
 
+  const tudoEscrito = (campos) => campos.join() === Object.values(LOJA.campos).join();
   /** O aviso diz a frase e vê-se onde a pessoa está, os dados ficam e o botão está pronto. `junto`: ela voltou ao pé do botão
    *  de pagar, e o aviso está por cima dele ('talvez': o WebKit às vezes volta ao topo da página, e aí é lá que se vê). */
-  const vesse = async (page, nome, frase, { junto, dados = true }) => {
+  const vesse = async (page, nome, frase, { junto }) => {
     const disse = await page.waitForFunction(([s, f]) => { const a = document.querySelector(s); return a && !a.hidden && a.textContent.includes(f); }, [LOJA.aviso, frase]).then(() => true, () => false);
     await page.waitForLoadState('load');
     await page.waitForFunction((s) => document.querySelector(s), LOJA.linhas).catch(() => {});
@@ -160,14 +157,14 @@ async function provar(motor) {
     const e = await page.evaluate((L) => {
       const cima = Math.max(0, ...[...document.querySelectorAll('body *')].filter((x) => /sticky|fixed/.test(getComputedStyle(x).position) && x.getBoundingClientRect().top <= 0 && x.getBoundingClientRect().width > innerWidth / 2 && x.getBoundingClientRect().height < 200).map((x) => x.getBoundingClientRect().bottom));
       const ve = (s) => { const r = document.querySelector(s).getBoundingClientRect(); return { altura: Math.round(r.height), topo: Math.round(r.top), fundo: Math.round(r.bottom), inteiro: r.height > 0 && r.top >= cima - 1 && r.bottom <= innerHeight + 1 }; };
-      return { cima, janela: innerHeight, aviso: ve(L.aviso), botao: ve(L.botao), parado: document.querySelector(L.botao).disabled, texto: document.querySelector(L.aviso).textContent, linhas: document.querySelectorAll(L.linhas).length, nome: document.querySelector(L.nome).value };
-    }, { aviso: LOJA.aviso, botao: LOJA.botao, linhas: LOJA.linhas, nome: Object.keys(LOJA.campos)[0] });
+      return { cima, janela: innerHeight, aviso: ve(L.aviso), botao: ve(L.botao), parado: document.querySelector(L.botao).disabled, texto: document.querySelector(L.aviso).textContent, linhas: document.querySelectorAll(L.linhas).length, campos: L.campos.map((s) => document.querySelector(s).value) };
+    }, { aviso: LOJA.aviso, botao: LOJA.botao, linhas: LOJA.linhas, campos: Object.keys(LOJA.campos) });
     if (process.env.CAPTURAS) { mkdirSync(process.env.CAPTURAS, { recursive: true }); await page.screenshot({ path: join(process.env.CAPTURAS, `voltar-${motor}-${nome.replace(/[^\p{L}\d]+/gu, '-')}.png`), caret: 'initial' }); }
     certo(disse, `${motor}: ${nome}: o aviso diz «${frase}»`, e.texto);
     certo(!(await page.evaluate(() => window.disseReservada)), `${motor}: ${nome}: a peça da própria pessoa nunca aparece como reservada`);
     certo(e.aviso.inteiro, `${motor}: ${nome}: o aviso vê-se onde a pessoa está`, e);
     if (junto === true || (junto === 'talvez' && e.botao.inteiro)) certo(e.botao.inteiro && Math.abs(e.botao.topo - e.aviso.fundo) < 60, `${motor}: ${nome}: a pessoa continua ao pé do botão de pagar, com o aviso por cima dele`, e);
-    certo(!e.parado && e.linhas === LOJA.cesto[1].length && (!dados || e.nome === Object.values(LOJA.campos)[0]), `${motor}: ${nome}: o cesto e os dados ficam, e o botão está pronto`, e);
+    certo(!e.parado && e.linhas === LOJA.cesto[1].length && tudoEscrito(e.campos), `${motor}: ${nome}: o cesto e os dados ficam, e o botão está pronto`, e);
     return e.texto;
   };
 
@@ -178,7 +175,7 @@ async function provar(motor) {
     await page.waitForURL((u) => u.pathname === LOJA.pagina);
     await page.waitForFunction((s) => document.querySelector(s), LOJA.linhas).catch(() => {});
     await page.waitForTimeout(900);
-    return page.evaluate((L) => ({ livres: document.querySelectorAll(L.linhas).length, disseReservada: Boolean(window.disseReservada), parado: document.querySelector(L.botao).disabled }), { linhas: LOJA.linhas, botao: LOJA.botao });
+    return page.evaluate((L) => ({ livres: document.querySelectorAll(L.linhas).length, disseReservada: Boolean(window.disseReservada), parado: document.querySelector(L.botao).disabled, campos: L.campos.map((s) => document.querySelector(s).value) }), { linhas: LOJA.linhas, botao: LOJA.botao, campos: Object.keys(LOJA.campos) });
   };
   const livre = (e) => e.livres === 1 && !e.disseReservada && !e.parado;
   caso('o «Voltar» da Stripe', async ({ page, site, nome }) => {
@@ -187,12 +184,52 @@ async function provar(motor) {
     await page.click('[data-encomenda-corpo] a[href$="/pedido/"]');
     const e = await noPedido(page);
     certo(livre(e), `${motor}: ${nome}: no pedido, a peça está livre para pagar`, e);
+    certo(tudoEscrito(e.campos), `${motor}: ${nome}: no pedido, o que se escreveu continua lá`, e.campos);
+  });
+  /* O que se escreveu e escolheu volta todo, e uma correção feita depois fica: a morada antiga nunca volta sozinha. */
+  const F = (n) => `[data-pedido-form] [name="${n}"]`;
+  const doPedido = (page) => page.evaluate(() => {
+    const f = document.querySelector('[data-pedido-form]'), l = ['nome', 'nif', 'morada', 'pais', 'notas'].map((n) => f.elements[n].value);
+    for (const n of ['entrega', 'zona', 'pagamento']) l.push(f.querySelector(`[name="${n}"]:checked`)?.value);
+    return [...l, f.elements.pais.offsetParent !== null, document.querySelector('[data-pedido-total]').textContent];
+  });
+  caso('as escolhas também voltam, e o que se corrigiu depois fica', async ({ page, abrir, pagar, site, nome }) => {
+    await abrir();
+    await page.check(F('zona') + '[value="ue"]');
+    await page.selectOption(F('pais'), 'ES');
+    await page.check(F('pagamento') + '[value="mbway"]');
+    await page.fill(F('nif'), '123456789');
+    await page.fill(F('notas'), 'Para oferta');
+    const antes = await doPedido(page);
+    await pagar();
+    await daStripe(page, site);
+    await page.click('[data-encomenda-corpo] a[href$="/pedido/"]');
+    await noPedido(page);
+    const depois = await doPedido(page);
+    certo(antes.at(-2) === true && JSON.stringify(depois) === JSON.stringify(antes), `${motor}: ${nome}: o país, a entrega, o pagamento e o total são os mesmos`, { antes, depois });
+    certo(!(await page.isChecked(F('termos'))), `${motor}: ${nome}: os termos aceitam-se outra vez`);
+    await page.fill(F('morada'), 'Rua Corrigida 2');
+    await page.check(F('entrega') + '[value="atelier"]');
+    await page.goto(`${site}/loja/`);
+    await page.goto(`${site}${LOJA.pagina}`);
+    await noPedido(page);
+    const fim = await doPedido(page);
+    certo(fim[2] === 'Rua Corrigida 2' && fim[5] === 'atelier' && fim[0] === antes[0], `${motor}: ${nome}: a correção fica`, fim);
+  }, { previa: false });
+  caso('depois de paga, o pedido seguinte começa vazio', async ({ page, site, w, nome }) => {
+    w.preso = false;
+    await page.goto(`${site}/encomenda/?e=${LOJA.id}&c=${CHAVE}&s=cs_test_1234567890`);
+    await page.waitForFunction((id) => document.querySelector('[data-encomenda-corpo]').textContent.includes(id), LOJA.id);
+    await page.evaluate(([k, v]) => localStorage.setItem(k, JSON.stringify(v)), LOJA.cesto);
+    await page.goto(`${site}${LOJA.pagina}`);
+    const e = await noPedido(page);
+    certo(e.livres === 1 && e.campos.every((v) => v === ''), `${motor}: ${nome}`, e);
   });
   caso('o «Voltar» da Stripe, e logo o pedido, antes de haver resposta', async ({ page, site, w, nome }) => {
     w.demora = 1500;
     await daStripe(page, site);
     await page.goto(`${site}${LOJA.pagina}`);
-    await vesse(page, nome, LOJA.naoSeCobrou, { junto: false, dados: false });
+    await vesse(page, nome, LOJA.naoSeCobrou, { junto: false });
   });
   caso('o «Voltar» da Stripe, sem resposta do Worker', async ({ page, site, w, nome }) => {
     w.fechar = [500, {}];
@@ -200,19 +237,17 @@ async function provar(motor) {
     certo(await diz(page, LOJA.porSaber), `${motor}: ${nome}: diz que não conseguiu ver se ficou feito`, await page.textContent('[data-encomenda-corpo]'));
     w.fechar = null;
     await page.click('[data-encomenda-corpo] a[href$="/pedido/"]').catch(() => page.goto(`${site}${LOJA.pagina}`));
-    await vesse(page, `${nome}, e no pedido`, LOJA.naoSeCobrou, { junto: false, dados: false });
+    await vesse(page, `${nome}, e no pedido`, LOJA.naoSeCobrou, { junto: false });
   });
-  // uma página que se abre de novo perde os dados no WebKit (a da memória, a do iPhone, não os perde)
-  const dados = motor !== 'webkit';
-  caso('a seta do browser', async ({ page, nome }) => { await page.goBack(); await vesse(page, nome, LOJA.naoSeCobrou, { junto: 'talvez', dados }); });
-  caso('a seta do browser, num computador', async ({ page, nome }) => { await page.goBack(); await vesse(page, nome, LOJA.naoSeCobrou, { junto: false, dados }); }, { largura: 1280, altura: 640 });
+  caso('a seta do browser', async ({ page, nome }) => { await page.goBack(); await vesse(page, nome, LOJA.naoSeCobrou, { junto: 'talvez' }); });
+  caso('a seta do browser, num computador', async ({ page, nome }) => { await page.goBack(); await vesse(page, nome, LOJA.naoSeCobrou, { junto: false }); }, { largura: 1280, altura: 640 });
   /* Uma página que se abre de novo só volta ao sítio onde a pessoa estava quando acaba de carregar (no WebKit), e o cesto só se
      desenha com as peças: o aviso espera por isso, seja qual for a ordem em que chegam. */
   for (const [pecas, imagens, demora, tamanho] of [[0, 700, 600], [500, 0, 0], [500, 1500, 0], [1500, 600, 600], [500, 700, 0, { largura: 1280, altura: 640 }]]) {
     caso(`a seta do browser, ${tamanho ? 'num computador, ' : ''}com a página lenta (as peças ${pecas}, as imagens ${imagens}, o Worker ${demora})`, async ({ page, w, nome }) => {
       Object.assign(w, { pecas, imagens, demora });
       await page.goBack({ waitUntil: 'commit' });
-      await vesse(page, nome, LOJA.naoSeCobrou, { junto: tamanho ? false : 'talvez', dados });
+      await vesse(page, nome, LOJA.naoSeCobrou, { junto: tamanho ? false : 'talvez' });
     }, tamanho);
   }
   caso('a seta do iPhone', async ({ page, setaDoIphone, nome }) => { await setaDoIphone(); await vesse(page, nome, LOJA.naoSeCobrou, { junto: true }); }, { previa: false });
@@ -237,7 +272,7 @@ async function provar(motor) {
   });
   caso('ao pagar outra vez, o aviso sai', async ({ page, w, site, nome }) => {
     await page.goBack();
-    await vesse(page, nome, LOJA.naoSeCobrou, { junto: 'talvez', dados });
+    await vesse(page, nome, LOJA.naoSeCobrou, { junto: 'talvez' });
     w.checkout = `${site.replace('127.0.0.1', 'localhost')}/fica`;
     await LOJA.antesDePagar(page);
     await page.click(LOJA.botao);
@@ -248,7 +283,7 @@ async function provar(motor) {
     caso(nome, async ({ page, pagar, w, pedidosDe }) => {
       w.fechar = resposta;
       await page.goBack();
-      const t = await vesse(page, nome, LOJA.porSaber, { junto: 'talvez', dados });
+      const t = await vesse(page, nome, LOJA.porSaber, { junto: 'talvez' });
       certo(!t.includes('não se cobrou') && !t.includes('não se concluiu'), `${motor}: ${nome}: não se diz que não se cobrou nada`, t);
       w.fechar = null;
       await LOJA.antesDePagar(page);

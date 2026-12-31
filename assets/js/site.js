@@ -13,6 +13,7 @@
   var API = H.dataset.api || '';   // o Worker das encomendas (só nas construções com pagamento no site)
   var CHAVE = 'limascrafts:pedido';
   var CHAVE_PAGAMENTO = 'limascrafts:checkout';   // a encomenda que está na página da Stripe: só neste separador, sem dados pessoais
+  var CHAVE_DADOS = 'limascrafts:dados';   // o que se escreveu no pedido, de quem já foi pagar: só neste separador, até ficar paga
   var $ = function (s, r) { return (r || document).querySelector(s); };
   var $$ = function (s, r) { return Array.prototype.slice.call((r || document).querySelectorAll(s)); };
   var dinheiro = function (n) { return Number.isInteger(n) ? String(n) : n.toFixed(2); };
@@ -513,7 +514,24 @@
     // com ou sem o +351). Sem ele, a frase fica no telefone ao pagar, sem chamar o Worker.
     var telefone = $('input[name="telefone"]', form);
     var telefonePortugues = function (t) { return /^9[1236]\d{7}$/.test(String(t || '').replace(/[\s\-().]/g, '').replace(/^(\+351|00351)/, '')); };
+    // Quem volta sem pagar abre o pedido de novo (o «Voltar» da Stripe passa pela página da encomenda; o Safari nem sempre
+    // guarda esta), e os campos vinham vazios. O que se escreveu guarda-se ao ir pagar e, daí em diante, a cada mudança: uma
+    // morada corrigida nunca volta à antiga. Os termos aceitam-se outra vez.
+    var ESCRITOS = ['nome', 'email', 'telefone', 'nif', 'morada', 'cp', 'localidade', 'pais', 'notas'], ESCOLHIDOS = ['entrega', 'zona', 'pagamento'];
+    var guardarDados = function () {
+      var d = {};
+      ESCRITOS.forEach(function (k) { if (form.elements[k]) d[k] = form.elements[k].value; });
+      ESCOLHIDOS.forEach(function (k) { d[k] = escolha(k); });
+      try { sessionStorage.setItem(CHAVE_DADOS, JSON.stringify(d)); } catch (err) { /* sem armazenamento */ }
+    };
+    var dadosGuardados = function () { try { return JSON.parse(sessionStorage.getItem(CHAVE_DADOS) || 'null'); } catch (err) { return null; } };
     if (PAGAR) {
+      var d0 = dadosGuardados();
+      if (d0) {
+        ESCRITOS.forEach(function (k) { if (typeof d0[k] === 'string' && form.elements[k]) form.elements[k].value = d0[k]; });
+        ESCOLHIDOS.forEach(function (k) { $$('input[name="' + k + '"]', form).forEach(function (x) { if (x.value === d0[k]) x.checked = true; }); });
+      }
+      form.addEventListener('change', function () { if (dadosGuardados()) guardarDados(); });
       // uma frase que o Worker deu a um campo sai quando a pessoa o muda
       var limparFrase = function (e) {
         $$('[name="' + e.target.name + '"]', form).forEach(function (x) { if (x.setCustomValidity) x.setCustomValidity(''); });
@@ -599,6 +617,7 @@
           var j = x.j;
           if (x.estado === 200 && typeof j.url === 'string' && /^https?:\/\//.test(j.url)) {
             if (j.encomenda && j.chave) guardarAMeio(j.encomenda, j.chave);
+            guardarDados();
             location.href = j.url;
             return;
           }
@@ -657,7 +676,7 @@
       visto = true;
       var id = '<strong class="encomenda__numero">' + escapar(e.id) + '</strong>';
       var mb = e.estado === 'pendente' && e.multibanco;
-      if (PAGAS.indexOf(e.estado) >= 0) { if (devolvida && e.estado === 'paga') esvaziarUmaVez(e.id); mostrar('<p>' + T.paga(id) + '</p>' + ligacaoLoja); }
+      if (PAGAS.indexOf(e.estado) >= 0) { largarDados(); if (devolvida && e.estado === 'paga') esvaziarUmaVez(e.id); mostrar('<p>' + T.paga(id) + '</p>' + ligacaoLoja); }
       else if (mb) {
         if (devolvida) esvaziarUmaVez(e.id);
         // várias peças (a regra do email do Worker): mais de uma linha, ou uma linha com mais de uma unidade
@@ -754,6 +773,7 @@
   // ——— a encomenda que ficou a meio na página da Stripe ———
   function guardarAMeio(e, c) { try { sessionStorage.setItem(CHAVE_PAGAMENTO, JSON.stringify({ e: e, c: c })); } catch (err) { /* sem armazenamento */ } }
   function largarAMeio() { try { sessionStorage.removeItem(CHAVE_PAGAMENTO); } catch (err) { /* sem armazenamento */ } }
+  function largarDados() { try { sessionStorage.removeItem(CHAVE_DADOS); } catch (err) { /* sem armazenamento */ } }
   // Fecha-a. → '' (não havia nenhuma); 'fechada'; ou 'aberta', sem resposta ou se a página da Stripe não se fechou: não se
   // sabe se ficou paga, e fica guardada para tentar outra vez. Se afinal ficou feita (pagou nesse instante, ou o Multibanco
   // já tinha a referência), a pessoa vai para a página da encomenda, com o número e a chave (o «Pagar de outra forma» precisa deles).
