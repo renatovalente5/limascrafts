@@ -531,7 +531,7 @@
         ESCRITOS.forEach(function (k) { if (typeof d0[k] === 'string' && form.elements[k]) form.elements[k].value = d0[k]; });
         ESCOLHIDOS.forEach(function (k) { $$('input[name="' + k + '"]', form).forEach(function (x) { if (x.value === d0[k]) x.checked = true; }); });
       }
-      form.addEventListener('change', function () { if (dadosGuardados()) guardarDados(); });
+      form.addEventListener('input', function () { if (dadosGuardados()) guardarDados(); });
       // uma frase que o Worker deu a um campo sai quando a pessoa o muda
       var limparFrase = function (e) {
         $$('[name="' + e.target.name + '"]', form).forEach(function (x) { if (x.setCustomValidity) x.setCustomValidity(''); });

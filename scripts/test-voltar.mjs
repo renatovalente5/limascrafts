@@ -210,11 +210,12 @@ async function provar(motor) {
     certo(!(await page.isChecked(F('termos'))), `${motor}: ${nome}: os termos aceitam-se outra vez`);
     await page.fill(F('morada'), 'Rua Corrigida 2');
     await page.check(F('entrega') + '[value="atelier"]');
+    await page.fill(F('nome'), 'Ana Corrigida'); // sem chegar a sair do campo
     await page.goto(`${site}/loja/`);
     await page.goto(`${site}${LOJA.pagina}`);
     await noPedido(page);
     const fim = await doPedido(page);
-    certo(fim[2] === 'Rua Corrigida 2' && fim[5] === 'atelier' && fim[0] === antes[0], `${motor}: ${nome}: a correção fica`, fim);
+    certo(fim[2] === 'Rua Corrigida 2' && fim[5] === 'atelier' && fim[0] === 'Ana Corrigida', `${motor}: ${nome}: a correção fica`, fim);
   }, { previa: false });
   caso('depois de paga, o pedido seguinte começa vazio', async ({ page, site, w, nome }) => {
     w.preso = false;
