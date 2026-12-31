@@ -164,6 +164,17 @@ export async function lerEncomenda(env, id) {
 export const MAX_METADADOS = 1000;
 const bytesDe = (o) => new TextEncoder().encode(JSON.stringify(o)).length;
 const cortar = (s, n) => String(s ?? '').slice(0, n);
+
+/* O último reembolso falhou, e depois dele não se pediu outro no painel: a lista não pode dizer que o dinheiro voltou.
+   É a regra da ficha (o reembolsoFalhado do painel, encomendas-regras.js). */
+function reembolsoFalhou(enc) {
+  const s = enc.stripe || {};
+  const falhado = (s.reembolsos_falhados || []).at(-1);
+  if (!falhado) return false;
+  const r = s.reembolso;
+  return !(r && r.id !== falhado.id && r.estado !== 'failed' && Date.parse(r.pedido_em) > Date.parse(falhado.em));
+}
+
 export function metadadosDe(enc) {
   const c = enc.cliente || {};
   const base = {
@@ -176,6 +187,7 @@ export function metadadosDe(enc) {
     nome: cortar(c.nome, 60),
     telefone: cortar(c.telefone, 20),
     email: cortar(c.email, 80),
+    ...(reembolsoFalhou(enc) ? { reembolso_falhou: true } : {}),
   };
   const todas = (enc.linhas || []).map((l) => [cortar(l.nome, 50), l.qtd, l.id]);
   let m = { ...base, linhas: todas };

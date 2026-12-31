@@ -55,6 +55,7 @@ function resumo(id, m) {
     email: m.email,
     linhas: (Array.isArray(m.linhas) ? m.linhas : []).map(([nome, qtd, peca]) => ({ nome, qtd, ...(peca ? { id: peca } : {}) })),
     mais: Number(m.mais) || 0,
+    ...(m.reembolso_falhou ? { reembolso_falhou: true } : {}),
   };
 }
 

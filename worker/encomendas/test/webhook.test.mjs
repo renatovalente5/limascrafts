@@ -5,7 +5,7 @@ import { test, afterEach } from 'node:test';
 import assert from 'node:assert/strict';
 import worker from '../index.js';
 import { lerEncomenda, alterarEncomenda, mudarEstado } from '../encomenda.js';
-import { reembolsarNoPainel } from '../painel.js';
+import { listarEncomendas, reembolsarNoPainel } from '../painel.js';
 import {
   lojaDeEnsaio, envFalso, redeFalsa, painelFalso, peca, PORTES, webhook, encomendar, eventoDaSessao, eventoMultibanco,
   eventoReembolso, eventoReembolsoFalhado, MB, piMultibanco, LOJA_EMAIL, livroDeEnsaio, lerLivro, alarmeDoLivro, correrAlarme,
@@ -474,6 +474,34 @@ test('o reembolso pedido no painel que falha antes de a encomenda ficar «reembo
     assert.deepEqual([enc.estado, enc.stripe.reembolso.estado, enc.stripe.reembolsos_falhados.length], ['paga', 'failed', vez]);
     assert.equal(assuntos(env).filter((a) => a.includes('O reembolso falhou')).length, vez);
   }
+});
+
+test('a lista do painel sabe que o reembolso falhou, e deixa de o dizer quando outro se fez', async (t) => {
+  relogio(t);
+  const env = cenario();
+  const naLista = async (id) => (await listarEncomendas(env)).encomendas.find((e) => e.id === id);
+  // uma já «reembolsada» cujo reembolso falhou dias depois
+  const x = await encomendar(worker, env);
+  await webhook(worker, env, eventoDaSessao('completed', x.encomenda, x.sessao, { paga: true }));
+  await webhook(worker, env, eventoReembolso(x.encomenda, { devolvido: 1700, total: 1700 }));
+  assert.equal('reembolso_falhou' in await naLista(x.encomenda), false, 'antes de falhar, nada');
+  await webhook(worker, env, eventoReembolsoFalhado(x.encomenda));
+  const falhada = await naLista(x.encomenda);
+  assert.deepEqual([falhada.estado, falhada.reembolso_falhou], ['reembolsada', true]);
+  // outra: o primeiro falhou, e o segundo, pedido depois, fez-se
+  const y = await encomendar(worker, env, { linhas: [COPO] });
+  await webhook(worker, env, eventoDaSessao('completed', y.encomenda, y.sessao, { paga: true }));
+  rede.stripe.estadoReembolso = 'pending';
+  assert.equal((await reembolsarNoPainel(env, y.encomenda, {})).ok, true);
+  const re = rede.stripe.reembolsos.at(-1);
+  re.status = 'failed';
+  await webhook(worker, env, eventoReembolsoFalhado(y.encomenda, { re: re.id }));
+  assert.equal((await naLista(y.encomenda)).reembolso_falhou, true);
+  t.mock.timers.tick(60e3);
+  assert.equal((await reembolsarNoPainel(env, y.encomenda, {})).ok, true);
+  await webhook(worker, env, eventoReembolso(y.encomenda, { devolvido: 1700, total: 1700 }));
+  const refeita = await naLista(y.encomenda);
+  assert.deepEqual([refeita.estado, 'reembolso_falhou' in refeita], ['reembolsada', false]);
 });
 
 test('o refund.failed que chega antes de o painel gravar o pedido: o reembolso não fica «pedido»', async (t) => {
